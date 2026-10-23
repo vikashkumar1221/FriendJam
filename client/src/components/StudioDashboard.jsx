@@ -293,33 +293,44 @@ export const StudioDashboard = ({
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-7 max-w-7xl mx-auto">
       
-      {/* 1. Warm Espresso Spotlight Showcase Carousel */}
-      <div className="rounded-3xl bg-[#5c4034] text-[#f3e9dc] p-6 sm:p-8 lg:p-10 relative overflow-hidden shadow-xl border border-[#4a3329]">
+      {/* 1. Warm Espresso Spotlight Showcase Carousel - Clean & Minimal Studio Post */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#5c4034] via-[#52382d] to-[#432d24] text-[#f3e9dc] p-6 sm:p-8 relative overflow-hidden shadow-xl border border-[#4a3329]">
         
         {/* Subtle background ambient overlay */}
-        <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-gradient-to-l from-[#4a3329]/40 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-gradient-to-l from-[#3a251c]/40 via-transparent to-transparent pointer-events-none" />
 
-        {/* Top Header & Search Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#f3e9dc]/15 pb-6 mb-6">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm sm:text-base font-bold font-sans tracking-wide text-white">
-              For you
+        {/* Top Header & Carousel Slide Switcher */}
+        <div className="flex items-center justify-between border-b border-[#f3e9dc]/15 pb-4 mb-6">
+          <div className="flex items-center space-x-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#a67c52] animate-pulse" />
+            <span className="text-xs font-mono font-bold tracking-widest text-[#a67c52] uppercase">
+              STUDIO SPOTLIGHT
             </span>
-            <span className="text-[#f3e9dc]/50">•</span>
-            <span className="text-xs font-mono text-[#a67c52] uppercase tracking-wider font-bold">
-              Studio Spotlight
+            <span className="text-[#f3e9dc]/40">•</span>
+            <span className="text-xs font-mono text-[#f3e9dc]/80 uppercase tracking-wider hidden sm:inline">
+              Featured Stems & Multitrack Workspaces
             </span>
           </div>
 
-          <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-[#f3e9dc]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearch && onSearch(e.target.value)}
-              placeholder="Search instruments, genres, keyword..."
-              className="w-full pl-10 pr-4 py-2 bg-[#4a3329] border border-[#f3e9dc]/20 focus:border-[#f3e9dc] rounded-xl text-xs text-[#f3e9dc] placeholder-[#f3e9dc]/60 outline-none transition-all"
-            />
+          {/* Clean Carousel Next/Prev Controls */}
+          <div className="flex items-center space-x-2">
+            <span className="text-[11px] font-mono text-[#f3e9dc]/70 mr-1">
+              0{featuredIndex + 1} / 0{featuredProjects.length}
+            </span>
+            <button
+              onClick={() => setFeaturedIndex((featuredIndex - 1 + featuredProjects.length) % featuredProjects.length)}
+              className="w-7 h-7 rounded-lg bg-[#4a3329] hover:bg-[#f3e9dc] hover:text-[#5c4034] border border-[#f3e9dc]/20 flex items-center justify-center text-[#f3e9dc] transition-all cursor-pointer"
+              title="Previous project"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setFeaturedIndex((featuredIndex + 1) % featuredProjects.length)}
+              className="w-7 h-7 rounded-lg bg-[#4a3329] hover:bg-[#f3e9dc] hover:text-[#5c4034] border border-[#f3e9dc]/20 flex items-center justify-center text-[#f3e9dc] transition-all cursor-pointer"
+              title="Next project"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
@@ -327,29 +338,28 @@ export const StudioDashboard = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
           
           {/* Left: Project Details */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-3.5">
             
-            <div className="inline-flex items-center space-x-2 bg-[#4a3329] px-3.5 py-1 rounded-xl border border-[#f3e9dc]/20 text-[11px] font-mono font-bold tracking-wider text-[#a67c52] uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#a67c52]" />
+            <div className="inline-flex items-center space-x-2 bg-[#4a3329]/80 px-3 py-1 rounded-lg border border-[#f3e9dc]/20 text-[11px] font-mono font-bold tracking-wider text-[#a67c52] uppercase">
               <span>{currentProject.artistBadge}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-sans text-[#f3e9dc] leading-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight font-sans text-white leading-tight">
               {currentProject.title}
             </h1>
 
             {/* Tag Pills */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               {currentProject.tags.map((t, idx) => (
                 <span 
                   key={idx} 
-                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-medium bg-[#f3e9dc]/15 text-[#f3e9dc] border border-[#f3e9dc]/20"
+                  className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-[#f3e9dc]/15 text-[#f3e9dc] border border-[#f3e9dc]/20"
                 >
                   {t}
                 </span>
               ))}
               <span className="text-[11px] font-mono text-[#a67c52] ml-1 font-bold">
-                {currentProject.bpm} BPM • {currentProject.key}
+                {currentProject.bpm} BPM • {currentProject.key} • {currentProject.time}
               </span>
             </div>
 
@@ -357,110 +367,108 @@ export const StudioDashboard = ({
               {currentProject.description}
             </p>
 
-            {/* Actions */}
-            <div className="flex flex-wrap items-center gap-3 pt-3">
-              <button
-                onClick={onOpenNewRepoModal}
-                className="bg-[#f3e9dc] hover:bg-white text-[#5c4034] px-6 py-3 text-xs font-bold rounded-xl inline-flex items-center space-x-2 shadow-md transition-all"
+            {/* Audio Waveform Preview Strip */}
+            <div className="bg-[#4a3329]/90 border border-[#f3e9dc]/20 rounded-xl p-2.5 flex items-center space-x-3 max-w-lg">
+              <button 
+                onClick={() => {
+                  const target = allRepos?.find(r => r.slug === currentProject.slug);
+                  if (target && onOpenRepo) onOpenRepo(target);
+                }}
+                className="w-8 h-8 rounded-full bg-[#f3e9dc] text-[#5c4034] hover:bg-white flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 shadow-sm"
+                title="Audition Stems"
               >
-                <Plus className="w-4 h-4 stroke-[3]" />
-                <span>Create Repository</span>
+                <Disc3 className="w-4 h-4 animate-spin text-[#5c4034]" />
               </button>
+              <div className="flex-1 flex items-center space-x-0.5 h-5">
+                {[30, 45, 75, 90, 60, 40, 80, 100, 65, 85, 95, 70, 50, 80, 45, 60, 75, 40, 30].map((h, i) => (
+                  <span
+                    key={i}
+                    className="flex-1 rounded-full bg-[#f3e9dc]/60 hover:bg-[#f3e9dc] transition-all"
+                    style={{ height: `${h}%` }}
+                  />
+                ))}
+              </div>
+              <span className="text-[10px] font-mono text-[#f3e9dc]/70 pr-1">
+                {currentProject.time}
+              </span>
+            </div>
 
+            {/* Actions */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 onClick={() => {
                   const target = allRepos?.find(r => r.slug === currentProject.slug);
                   if (target && onOpenRepo) onOpenRepo(target);
                 }}
-                className="px-5 py-3 text-xs font-semibold bg-[#4a3329] hover:bg-[#3e2a22] text-[#f3e9dc] border border-[#f3e9dc]/30 rounded-xl inline-flex items-center space-x-2 transition-all"
+                className="bg-[#f3e9dc] hover:bg-white text-[#5c4034] px-6 py-2.5 text-xs sm:text-sm font-bold rounded-xl inline-flex items-center space-x-2 shadow-md transition-all cursor-pointer"
               >
                 <span>Open Workspace</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={onOpenNewRepoModal}
+                className="border border-[#f3e9dc]/30 hover:bg-[#f3e9dc]/10 text-[#f3e9dc] px-5 py-2.5 text-xs sm:text-sm font-medium rounded-xl inline-flex items-center space-x-1.5 transition-all cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Repository</span>
               </button>
             </div>
 
           </div>
 
-          {/* Right: 3D Layered Artwork Stack (LANDR Spotlight Reference) */}
+          {/* Right: Clean Modern Album Artwork Showcase */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center">
             
-            <div className="relative flex items-center justify-center h-64 sm:h-72 w-full max-w-sm select-none">
+            <div 
+              onClick={() => {
+                const target = allRepos?.find(r => r.slug === currentProject.slug);
+                if (target && onOpenRepo) onOpenRepo(target);
+              }}
+              className="relative w-full max-w-[280px] sm:max-w-[320px] aspect-square rounded-2xl overflow-hidden shadow-2xl border-2 border-[#f3e9dc]/20 cursor-pointer group transition-all duration-300 hover:scale-[1.02]"
+              title={`Click to open ${currentProject.title}`}
+            >
+              {/* Artwork Image */}
+              <img 
+                src={currentProject.artwork} 
+                alt={currentProject.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
               
-              {/* Left peeking cover */}
-              <div 
-                onClick={() => setFeaturedIndex((featuredIndex - 1 + featuredProjects.length) % featuredProjects.length)}
-                className="absolute left-1 sm:left-4 w-36 sm:w-44 h-36 sm:h-44 rounded-2xl overflow-hidden shadow-2xl opacity-50 -rotate-6 scale-90 cursor-pointer hover:opacity-75 transition-all border border-white/10"
-                title={`Previous: ${prevProject.title}`}
-              >
-                <img 
-                  src={prevProject.artwork} 
-                  alt={prevProject.title}
-                  className="w-full h-full object-cover" 
-                />
-                <div className={`absolute inset-0 bg-gradient-to-t ${prevProject.bg} opacity-60`} />
-              </div>
-
-              {/* Right peeking cover */}
-              <div 
-                onClick={() => setFeaturedIndex((featuredIndex + 1) % featuredProjects.length)}
-                className="absolute right-1 sm:right-4 w-36 sm:w-44 h-36 sm:h-44 rounded-2xl overflow-hidden shadow-2xl opacity-50 rotate-6 scale-90 cursor-pointer hover:opacity-75 transition-all border border-white/10"
-                title={`Next: ${nextProject.title}`}
-              >
-                <img 
-                  src={nextProject.artwork} 
-                  alt={nextProject.title}
-                  className="w-full h-full object-cover" 
-                />
-                <div className={`absolute inset-0 bg-gradient-to-t ${nextProject.bg} opacity-60`} />
-              </div>
-
-              {/* Center active cover */}
-              <div 
-                onClick={() => {
-                  const target = allRepos?.find(r => r.slug === currentProject.slug);
-                  if (target && onOpenRepo) onOpenRepo(target);
-                }}
-                className="relative z-10 w-44 sm:w-52 h-44 sm:h-52 rounded-2xl overflow-hidden shadow-[0_25px_50px_rgba(0,0,0,0.8)] cursor-pointer hover:scale-105 transition-all border-2 border-white/20 group"
-                title={`Click to open ${currentProject.title}`}
-              >
-                <img 
-                  src={currentProject.artwork} 
-                  alt={currentProject.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
-                />
-                <div className={`absolute inset-0 bg-gradient-to-t ${currentProject.bg} opacity-60`} />
-                
-                <div className="absolute inset-0 p-4 flex flex-col justify-between text-white">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase bg-black/50 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/15">
-                      MASTER STEM
-                    </span>
-                    <Disc3 className="w-5 h-5 text-[#f5be57] animate-spin" />
+              {/* Overlay Details */}
+              <div className="absolute inset-0 p-5 flex flex-col justify-between text-white">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20 font-bold tracking-wider text-[#a67c52]">
+                    MASTER STEMS
+                  </span>
+                  <div className="w-8 h-8 rounded-full bg-[#f3e9dc] text-[#5c4034] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                    <Disc3 className="w-4 h-4 animate-spin text-[#5c4034]" />
                   </div>
+                </div>
 
-                  <div>
-                    <span className="font-extrabold text-sm sm:text-base tracking-tight block drop-shadow-md">
-                      {currentProject.title}
-                    </span>
-                    <span className="text-[10px] text-amber-200 font-mono block">
-                      {currentProject.bpm} BPM • {currentProject.key}
-                    </span>
+                <div className="space-y-0.5">
+                  <span className="font-extrabold text-base sm:text-lg tracking-tight block text-white drop-shadow-md">
+                    {currentProject.title}
+                  </span>
+                  <div className="flex items-center justify-between text-xs font-mono text-[#f3e9dc]/80">
+                    <span>{currentProject.bpm} BPM • {currentProject.key}</span>
+                    <span>{currentProject.time}</span>
                   </div>
                 </div>
               </div>
-
             </div>
 
-            {/* Carousel navigation dots */}
-            <div className="flex items-center space-x-2 pt-3">
+            {/* Carousel Navigation Indicator Dots */}
+            <div className="flex items-center space-x-1.5 pt-4">
               {featuredProjects.map((_, idx) => (
                 <button
                   key={idx}
                   onClick={() => setFeaturedIndex(idx)}
-                  className={`h-2 rounded-full transition-all ${
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     featuredIndex === idx 
-                      ? 'w-6 bg-[#f5be57]' 
-                      : 'w-2 bg-white/25 hover:bg-white/50'
+                      ? 'w-7 bg-[#f3e9dc]' 
+                      : 'w-2 bg-[#f3e9dc]/30 hover:bg-[#f3e9dc]/60'
                   }`}
                   title={`Slide ${idx + 1}`}
                 />

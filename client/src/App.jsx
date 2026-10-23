@@ -162,105 +162,100 @@ const MainApp = () => {
   };
 
   return (
-    // Outer ambient warm almond cream framing from reference image (#f3e9dc)
-    <div className="min-h-screen bg-[#f3e9dc] p-0 md:p-3 lg:p-5 flex items-center justify-center font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc]">
+    // Flush full-screen layout touching top edge seamlessly without outer whitespace or border
+    <div className="min-h-screen w-full bg-[#fbf7f2] flex flex-col font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc] text-[#5c4034]">
       
-      {/* Inner App Window matching warm minimalist studio container */}
-      <div className="w-full max-w-[1560px] min-h-[92vh] bg-[#fbf7f2] md:rounded-3xl md:shadow-2xl md:border md:border-[#dfd3c3] overflow-hidden flex flex-col relative text-[#5c4034]">
+      <div className="flex-1 flex min-w-0 w-full">
         
-        <div className="flex-1 flex min-w-0">
+        {/* 1. Left Sidebar in Espresso Brown */}
+        <Sidebar 
+          activeNav={activeNav}
+          setActiveNav={(nav) => {
+            setActiveNav(nav);
+            setSelectedRepo(null);
+          }}
+          onOpenRepo={(r) => setSelectedRepo(r)}
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          allRepos={allRepos}
+        />
+
+        {/* 2. Main Content Area */}
+        <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbf7f2]">
           
-          {/* 1. Left Sidebar in Espresso Brown */}
-          <Sidebar 
+          {/* Top Navbar flush at top */}
+          <TopNavbar 
+            onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+            searchQuery={searchQuery}
+            onSearch={(q) => setSearchQuery(q)}
             activeNav={activeNav}
             setActiveNav={(nav) => {
               setActiveNav(nav);
               setSelectedRepo(null);
             }}
-            onOpenRepo={(r) => setSelectedRepo(r)}
-            isOpen={isSidebarOpen}
-            onClose={() => setIsSidebarOpen(false)}
-            allRepos={allRepos}
+            onToggleMessages={() => setIsMessagesOpen(!isMessagesOpen)}
           />
 
-          {/* 2. Main Content Area */}
-          <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbf7f2]">
-            
-            {/* Top Navbar */}
-            <TopNavbar 
-              onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-              searchQuery={searchQuery}
-              onSearch={(q) => setSearchQuery(q)}
-              activeNav={activeNav}
-              setActiveNav={(nav) => {
-                setActiveNav(nav);
-                setSelectedRepo(null);
-              }}
-              onToggleMessages={() => setIsMessagesOpen(!isMessagesOpen)}
-            />
-
-            {/* Content view */}
-            <main className="flex-1 overflow-x-hidden">
-              {selectedRepo ? (
-                <RepositoryView 
-                  repo={selectedRepo}
-                  onBackToDashboard={() => setSelectedRepo(null)}
-                />
-              ) : activeNav === 'repositories' || activeNav === 'radio' ? (
-                <SongsRepositoryView 
-                  allRepos={allRepos}
-                  onOpenRepo={(r) => setSelectedRepo(r)}
-                  onOpenNewRepoModal={() => setShowCreateModal(true)}
-                />
-              ) : activeNav === 'collaborations' ? (
-                <CollaborationsView 
-                  allRepos={allRepos}
-                  onOpenRepo={(r) => setSelectedRepo(r)}
-                  onInviteModal={() => setShowInviteModal(true)}
-                />
-              ) : activeNav === 'projects' ? (
-                <ArtistsDirectoryView 
-                  allRepos={allRepos}
-                  onOpenRepo={(r) => setSelectedRepo(r)}
-                />
-              ) : activeNav === 'recently-played' || activeNav === 'liked' ? (
-                <LikedSongsView 
-                  allRepos={allRepos}
-                  onOpenRepo={(r) => setSelectedRepo(r)}
-                />
-              ) : activeNav === 'templates' ? (
-                <TemplatesView 
-                  onOpenNewRepoModal={() => setShowCreateModal(true)}
-                />
-              ) : activeNav === 'shared' ? (
-                <SharedWithMeView 
-                  allRepos={allRepos}
-                  onOpenRepo={(r) => setSelectedRepo(r)}
-                />
-              ) : activeNav === 'analytics' ? (
-                <StudioAnalyticsView />
-              ) : activeNav === 'settings' ? (
-                <StudioSettingsView />
-              ) : activeNav === 'help' ? (
-                <StudioHelpView />
-              ) : (
-                <StudioDashboard 
-                  allRepos={allRepos}
-                  onOpenRepo={(repo) => setSelectedRepo(repo)}
-                  onOpenNewRepoModal={() => setShowCreateModal(true)}
-                  onInviteModal={() => setShowInviteModal(true)}
-                  searchQuery={searchQuery}
-                  onSearch={(q) => setSearchQuery(q)}
-                  onRefreshRepos={loadRepositories}
-                  onOpenMessage={(username) => {
-                    setActiveCollaboratorChat(username);
-                    setIsMessagesOpen(true);
-                  }}
-                />
-              )}
-            </main>
-
-          </div>
+          {/* Content view */}
+          <main className="flex-1 overflow-x-hidden">
+            {selectedRepo ? (
+              <RepositoryView 
+                repo={selectedRepo}
+                onBackToDashboard={() => setSelectedRepo(null)}
+              />
+            ) : activeNav === 'repositories' || activeNav === 'radio' ? (
+              <SongsRepositoryView 
+                allRepos={allRepos}
+                onOpenRepo={(r) => setSelectedRepo(r)}
+                onOpenNewRepoModal={() => setShowCreateModal(true)}
+              />
+            ) : activeNav === 'collaborations' ? (
+              <CollaborationsView 
+                allRepos={allRepos}
+                onOpenRepo={(r) => setSelectedRepo(r)}
+                onInviteModal={() => setShowInviteModal(true)}
+              />
+            ) : activeNav === 'projects' ? (
+              <ArtistsDirectoryView 
+                allRepos={allRepos}
+                onOpenRepo={(r) => setSelectedRepo(r)}
+              />
+            ) : activeNav === 'recently-played' || activeNav === 'liked' ? (
+              <LikedSongsView 
+                allRepos={allRepos}
+                onOpenRepo={(r) => setSelectedRepo(r)}
+              />
+            ) : activeNav === 'templates' ? (
+              <TemplatesView 
+                onOpenNewRepoModal={() => setShowCreateModal(true)}
+              />
+            ) : activeNav === 'shared' ? (
+              <SharedWithMeView 
+                allRepos={allRepos}
+                onOpenRepo={(r) => setSelectedRepo(r)}
+              />
+            ) : activeNav === 'analytics' ? (
+              <StudioAnalyticsView />
+            ) : activeNav === 'settings' ? (
+              <StudioSettingsView />
+            ) : activeNav === 'help' ? (
+              <StudioHelpView />
+            ) : (
+              <StudioDashboard 
+                allRepos={allRepos}
+                onOpenRepo={(repo) => setSelectedRepo(repo)}
+                onOpenNewRepoModal={() => setShowCreateModal(true)}
+                onInviteModal={() => setShowInviteModal(true)}
+                searchQuery={searchQuery}
+                onSearch={(q) => setSearchQuery(q)}
+                onRefreshRepos={loadRepositories}
+                onOpenMessage={(username) => {
+                  setActiveCollaboratorChat(username);
+                  setIsMessagesOpen(true);
+                }}
+              />
+            )}
+          </main>
 
         </div>
 
