@@ -293,48 +293,48 @@ export const StudioDashboard = ({
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-7 max-w-7xl mx-auto">
       
-      {/* 1. LANDR-Inspired "For you" Spotlight Showcase Carousel */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#181a20] via-[#20232b] to-[#121418] text-white p-6 sm:p-8 lg:p-10 relative overflow-hidden shadow-2xl border border-white/10">
+      {/* 1. Warm Espresso Spotlight Showcase Carousel */}
+      <div className="rounded-3xl bg-[#5c4034] text-[#f3e9dc] p-6 sm:p-8 lg:p-10 relative overflow-hidden shadow-xl border border-[#4a3329]">
         
-        {/* Subtle background ambient glow */}
-        <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-gradient-to-l from-[#a84c26]/20 via-transparent to-transparent pointer-events-none" />
+        {/* Subtle background ambient overlay */}
+        <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-gradient-to-l from-[#4a3329]/40 via-transparent to-transparent pointer-events-none" />
 
-        {/* Top Header & Search Bar (from LANDR screenshot) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6 mb-6">
+        {/* Top Header & Search Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#f3e9dc]/15 pb-6 mb-6">
           <div className="flex items-center space-x-2">
             <span className="text-sm sm:text-base font-bold font-sans tracking-wide text-white">
               For you
             </span>
-            <span className="text-neutral-500">•</span>
-            <span className="text-xs font-mono text-[#e5a83b] uppercase tracking-wider">
+            <span className="text-[#f3e9dc]/50">•</span>
+            <span className="text-xs font-mono text-[#a67c52] uppercase tracking-wider font-bold">
               Studio Spotlight
             </span>
           </div>
 
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#f3e9dc]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearch && onSearch(e.target.value)}
               placeholder="Search instruments, genres, keyword..."
-              className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 focus:border-[#e5a83b] rounded-full text-xs text-white placeholder-neutral-400 outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 bg-[#4a3329] border border-[#f3e9dc]/20 focus:border-[#f3e9dc] rounded-xl text-xs text-[#f3e9dc] placeholder-[#f3e9dc]/60 outline-none transition-all"
             />
           </div>
         </div>
 
-        {/* Showcase Grid: Left Details + Right 3D Layered Artwork Stack */}
+        {/* Showcase Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
           
-          {/* Left: Project Details & Single Primary Action */}
+          {/* Left: Project Details */}
           <div className="lg:col-span-7 space-y-4">
             
-            <div className="inline-flex items-center space-x-2 bg-black/40 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10 text-[11px] font-mono font-bold tracking-wider text-[#e5a83b] uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#e5a83b]" />
+            <div className="inline-flex items-center space-x-2 bg-[#4a3329] px-3.5 py-1 rounded-xl border border-[#f3e9dc]/20 text-[11px] font-mono font-bold tracking-wider text-[#a67c52] uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#a67c52]" />
               <span>{currentProject.artistBadge}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight font-sans text-white uppercase leading-none">
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-sans text-[#f3e9dc] leading-tight">
               {currentProject.title}
             </h1>
 
@@ -343,25 +343,25 @@ export const StudioDashboard = ({
               {currentProject.tags.map((t, idx) => (
                 <span 
                   key={idx} 
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-white/10 text-neutral-200 border border-white/5"
+                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-medium bg-[#f3e9dc]/15 text-[#f3e9dc] border border-[#f3e9dc]/20"
                 >
                   {t}
                 </span>
               ))}
-              <span className="text-[11px] font-mono text-[#e5a83b] ml-1">
+              <span className="text-[11px] font-mono text-[#a67c52] ml-1 font-bold">
                 {currentProject.bpm} BPM • {currentProject.key}
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-neutral-300/90 leading-relaxed font-sans max-w-xl">
+            <p className="text-xs sm:text-sm text-[#f3e9dc]/85 leading-relaxed font-sans max-w-xl">
               {currentProject.description}
             </p>
 
-            {/* Actions: The SINGLE primary "Create Repository" action + "Open Workspace" */}
+            {/* Actions */}
             <div className="flex flex-wrap items-center gap-3 pt-3">
               <button
                 onClick={onOpenNewRepoModal}
-                className="studio-btn-amber px-6 py-3 text-xs font-bold inline-flex items-center space-x-2 shadow-copper hover:brightness-105 transition-all"
+                className="bg-[#f3e9dc] hover:bg-white text-[#5c4034] px-6 py-3 text-xs font-bold rounded-xl inline-flex items-center space-x-2 shadow-md transition-all"
               >
                 <Plus className="w-4 h-4 stroke-[3]" />
                 <span>Create Repository</span>
@@ -372,7 +372,7 @@ export const StudioDashboard = ({
                   const target = allRepos?.find(r => r.slug === currentProject.slug);
                   if (target && onOpenRepo) onOpenRepo(target);
                 }}
-                className="px-5 py-3 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-full inline-flex items-center space-x-2 transition-all"
+                className="px-5 py-3 text-xs font-semibold bg-[#4a3329] hover:bg-[#3e2a22] text-[#f3e9dc] border border-[#f3e9dc]/30 rounded-xl inline-flex items-center space-x-2 transition-all"
               >
                 <span>Open Workspace</span>
                 <ArrowRight className="w-3.5 h-3.5" />

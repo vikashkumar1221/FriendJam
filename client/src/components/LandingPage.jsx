@@ -62,83 +62,66 @@ export const LandingPage = ({ onNavigate }) => {
   );
 
   return (
-    <div className="min-h-screen bg-white text-[#111111] font-sans antialiased selection:bg-[#20c9b0] selection:text-white">
+    <div className="min-h-screen bg-[#f3e9dc] text-[#5c4034] font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc] pt-3 sm:pt-5 pb-16">
       
       {/* ========================================================================= */}
-      {/* 1. NAVBAR (Exact match to screenshot)                                      */}
+      {/* 1. FLOATING PILL NAVBAR (Exact match to reference screenshot)             */}
       {/* ========================================================================= */}
-      <header className="w-full bg-white border-b border-[#eaebed] sticky top-0 z-40">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-8 h-[68px] flex items-center justify-between">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <header className="w-full bg-[#5c4034] text-[#f3e9dc] rounded-2xl sm:rounded-2xl px-5 sm:px-7 py-3.5 sm:py-4 flex items-center justify-between shadow-lg">
           
-          {/* Left: Brand Logo & Wordmark */}
-          <div className="flex items-center space-x-10">
-            <button 
-              onClick={() => navigateTo('/')}
-              className="flex items-center space-x-2 text-left cursor-pointer group"
+          {/* Left: yourbrand. style */}
+          <button 
+            onClick={() => navigateTo('/')}
+            className="flex items-center space-x-2 text-left cursor-pointer group"
+          >
+            <span className="text-lg sm:text-xl font-bold tracking-tight text-[#f3e9dc] font-sans">
+              FriendJam.
+            </span>
+          </button>
+
+          {/* Center/Right Navigation Links */}
+          <nav className="hidden md:flex items-center space-x-8 text-sm font-medium">
+            <a 
+              href="#how-it-works" 
+              className="text-[#f3e9dc]/90 hover:text-white transition-colors"
             >
-              {/* Waveform Bar Icon matching screenshot */}
-              <div className="flex items-center space-x-[2.5px] h-5">
-                <span className="w-[3px] h-3 bg-black rounded-full" />
-                <span className="w-[3px] h-5 bg-black rounded-full" />
-                <span className="w-[3px] h-3.5 bg-black rounded-full" />
-                <span className="w-[3px] h-4.5 bg-black rounded-full" />
-              </div>
-              <span className="text-lg font-bold tracking-tight text-black font-sans">
-                MusicCollab
-              </span>
-            </button>
-
-            {/* Center Navigation Links */}
-            <nav className="hidden md:flex items-center space-x-7">
-              <a 
-                href="#how-it-works" 
-                className="text-[13px] font-medium text-neutral-600 hover:text-black transition-colors"
-              >
-                Discover
-              </a>
-              <a 
-                href="#how-it-works" 
-                className="text-[13px] font-medium text-neutral-600 hover:text-black transition-colors"
-              >
-                How it works
-              </a>
-              <a 
-                href="#featured-artists" 
-                className="text-[13px] font-medium text-neutral-600 hover:text-black transition-colors"
-              >
-                For Artists
-              </a>
-              <a 
-                href="#featured-artists" 
-                className="text-[13px] font-medium text-neutral-600 hover:text-black transition-colors"
-              >
-                Community
-              </a>
-            </nav>
-          </div>
-
-          {/* Right Controls */}
-          <div className="hidden md:flex items-center space-x-5">
+              Home
+            </a>
+            <a 
+              href="#how-it-works" 
+              className="text-[#f3e9dc]/90 hover:text-white transition-colors"
+            >
+              About
+            </a>
+            <a 
+              href="#featured-artists" 
+              className="text-[#f3e9dc]/90 hover:text-white transition-colors"
+            >
+              Projects
+            </a>
             <button
               onClick={() => setSearchModalOpen(true)}
-              className="p-1.5 text-neutral-600 hover:text-black transition-colors cursor-pointer"
-              title="Search"
+              className="text-[#f3e9dc]/90 hover:text-white transition-colors cursor-pointer flex items-center space-x-1"
             >
               <Search className="w-4 h-4 stroke-[2]" />
             </button>
+          </nav>
 
+          {/* Right Controls */}
+          <div className="hidden md:flex items-center space-x-4">
             <button
               onClick={() => navigateTo('/login')}
-              className="text-[13px] font-medium text-neutral-800 hover:text-black transition-colors cursor-pointer"
+              className="text-xs sm:text-sm font-medium text-[#f3e9dc]/90 hover:text-white transition-colors cursor-pointer"
             >
               Log in
             </button>
 
             <button
               onClick={() => navigateTo('/signup')}
-              className="bg-[#20c9b0] hover:bg-[#1db8a4] active:scale-[0.98] text-white font-medium text-[13px] px-5 py-2 rounded-full transition-all cursor-pointer shadow-sm"
+              className="bg-[#f3e9dc] hover:bg-[#ffffff] text-[#5c4034] font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 rounded-xl transition-all cursor-pointer shadow-sm"
             >
-              Get Started
+              Sign Up
             </button>
           </div>
 
@@ -146,130 +129,128 @@ export const LandingPage = ({ onNavigate }) => {
           <div className="flex md:hidden items-center space-x-3">
             <button
               onClick={() => setSearchModalOpen(true)}
-              className="p-1 text-neutral-700"
+              className="p-1 text-[#f3e9dc]"
             >
               <Search className="w-4 h-4" />
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1 text-neutral-800"
+              className="p-1 text-[#f3e9dc]"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
 
-        </div>
+        </header>
 
         {/* Mobile dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-neutral-200 bg-white px-6 py-4 space-y-3 shadow-md">
+          <div className="md:hidden mt-2 bg-[#5c4034] text-[#f3e9dc] rounded-2xl px-6 py-4 space-y-3 shadow-xl">
             <a 
               href="#how-it-works" 
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-neutral-700 font-medium py-1"
+              className="block text-sm text-[#f3e9dc] font-medium py-1"
             >
-              Discover
+              Home
             </a>
             <a 
               href="#how-it-works" 
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-neutral-700 font-medium py-1"
+              className="block text-sm text-[#f3e9dc] font-medium py-1"
             >
-              How it works
+              About
             </a>
             <a 
               href="#featured-artists" 
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-neutral-700 font-medium py-1"
+              className="block text-sm text-[#f3e9dc] font-medium py-1"
             >
-              For Artists
+              Projects
             </a>
-            <a 
-              href="#featured-artists" 
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-neutral-700 font-medium py-1"
-            >
-              Community
-            </a>
-            <div className="pt-2 border-t border-neutral-100 flex items-center space-x-3">
+            <div className="pt-2 border-t border-[#f3e9dc]/20 flex items-center space-x-3">
               <button
                 onClick={() => navigateTo('/login')}
-                className="flex-1 py-2 text-center text-xs font-semibold border border-neutral-300 rounded-full text-neutral-800"
+                className="flex-1 py-2 text-center text-xs font-semibold border border-[#f3e9dc]/30 rounded-xl text-[#f3e9dc]"
               >
                 Log in
               </button>
               <button
                 onClick={() => navigateTo('/signup')}
-                className="flex-1 py-2 text-center text-xs font-semibold bg-[#20c9b0] text-white rounded-full"
+                className="flex-1 py-2 text-center text-xs font-bold bg-[#f3e9dc] text-[#5c4034] rounded-xl"
               >
-                Get Started
+                Sign Up
               </button>
             </div>
           </div>
         )}
-      </header>
+      </div>
 
       {/* ========================================================================= */}
-      {/* 2. HERO SECTION (Split Layout)                                            */}
+      {/* 2. HERO SECTION (Exact Typography & Buttons from screenshot)              */}
       {/* ========================================================================= */}
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 pt-8 sm:pt-10 pb-8 sm:pb-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 pt-12 sm:pt-16 pb-12 sm:pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Left Hero Column */}
-          <div className="lg:col-span-5 space-y-5">
+          <div className="lg:col-span-6 space-y-4">
             
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[58px] font-extrabold tracking-tight text-[#111111] leading-[1.06]">
-              Make music <br />
-              <span className="text-[#20c9b0]">together.</span>
-            </h1>
-
-            {/* Description */}
-            <p className="text-sm sm:text-base text-neutral-600 leading-relaxed max-w-[380px] font-normal">
-              Find collaborators, build tracks, and bring your next idea to life.
+            {/* Overline tag from screenshot: SIMPLE. MODERN. TIMELESS. */}
+            <p className="text-xs sm:text-sm font-mono font-bold tracking-widest text-[#a67c52] uppercase">
+              SIMPLE. MODERN. TIMELESS.
             </p>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Headline from screenshot: Build something beautiful. */}
+            <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-extrabold tracking-tight text-[#5c4034] leading-[1.08]">
+              Build something <br />
+              beautiful.
+            </h1>
+
+            {/* Subheading from screenshot: A warm, minimal design with a premium feel. */}
+            <p className="text-base sm:text-lg text-[#6e5a4a] leading-relaxed max-w-[440px] font-normal pt-1">
+              A warm, minimal design with a premium feel. Find musicians, compose stems, and bring your ideas to life.
+            </p>
+
+            {/* CTA Buttons: [Get Started ->] and [Explore] */}
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <button
                 onClick={() => navigateTo('/signup')}
-                className="bg-[#20c9b0] hover:bg-[#1db8a4] active:scale-[0.98] text-white font-medium text-xs sm:text-sm px-5 py-2.5 rounded-full flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
+                className="bg-[#5c4034] hover:bg-[#4a3329] active:scale-[0.98] text-[#f3e9dc] font-bold text-sm px-6 py-3 rounded-xl flex items-center space-x-2 transition-all shadow-md cursor-pointer"
               >
-                <span>Get started free</span>
-                <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Get Started</span>
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </button>
 
               <a
                 href="#featured-artists"
-                className="border border-neutral-300 hover:border-neutral-800 bg-white hover:bg-neutral-50 text-neutral-800 font-medium text-xs sm:text-sm px-5 py-2.5 rounded-full transition-all cursor-pointer"
+                className="border border-[#5c4034] hover:bg-[#5c4034]/10 bg-transparent text-[#5c4034] font-medium text-sm px-6 py-3 rounded-xl transition-all cursor-pointer"
               >
-                Explore the community
+                Explore
               </a>
             </div>
 
             {/* Avatars Stack & Community Text */}
-            <div className="flex items-center space-x-3 pt-2">
+            <div className="flex items-center space-x-3 pt-4">
               <div className="flex -space-x-1.5 overflow-hidden">
                 {communityAvatars.map((src, i) => (
                   <img
                     key={i}
                     src={src}
                     alt="Musician"
-                    className="inline-block h-7 w-7 rounded-full ring-2 ring-white object-cover"
+                    className="inline-block h-8 w-8 rounded-full ring-2 ring-[#f3e9dc] object-cover"
                   />
                 ))}
               </div>
-              <p className="text-[11px] text-neutral-500 font-normal leading-snug">
+              <p className="text-xs text-[#816a5d] font-normal leading-snug">
                 Join a growing community <br />
-                of musicians, producers and creators.
+                of artists, producers and songwriters.
               </p>
             </div>
 
           </div>
 
-          {/* Right Hero Column (Authentic Studio Photo) */}
-          <div className="lg:col-span-7">
-            <div className="relative rounded-2xl overflow-hidden bg-neutral-100 shadow-sm aspect-[16/10] w-full">
+          {/* Right Hero Column */}
+          <div className="lg:col-span-6">
+            <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#5c4034]/10 border-2 border-[#5c4034]/20 shadow-xl aspect-[16/11] w-full">
               <img
                 src="/images/hero_studio.jpg"
                 onError={(e) => {
@@ -277,8 +258,9 @@ export const LandingPage = ({ onNavigate }) => {
                   e.target.src = 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1600&q=80';
                 }}
                 alt="Musicians collaborating in music recording studio"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover filter contrast-[1.03] sepia-[0.1]"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#5c4034]/40 via-transparent to-transparent pointer-events-none" />
             </div>
           </div>
 
@@ -288,58 +270,54 @@ export const LandingPage = ({ onNavigate }) => {
       {/* ========================================================================= */}
       {/* 3. THREE-COLUMN FEATURE STRIP                                             */}
       {/* ========================================================================= */}
-      <section id="how-it-works" className="border-y border-[#eaebed] py-8 sm:py-9">
+      <section id="how-it-works" className="border-y border-[#5c4034]/15 py-10 sm:py-12 bg-[#ebdccb]/40">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
             {/* Title on the left */}
-            <div className="lg:col-span-3">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-950 leading-snug">
-                Everything you need <br className="hidden sm:inline" />
-                to create together.
+            <div className="lg:col-span-4 space-y-1">
+              <p className="text-xs font-mono font-bold tracking-wider text-[#a67c52] uppercase">
+                WHY FRIENDJAM
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#5c4034] leading-snug">
+                Everything you need to create together.
               </h2>
             </div>
 
             {/* 3 Feature Items */}
-            <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-4 lg:gap-6">
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-5">
               
-              {/* Feature 1: Find collaborators */}
-              <div className="flex items-center space-x-3.5">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 flex items-center justify-center flex-shrink-0">
-                  <Users className="w-4 h-4 text-neutral-700 stroke-[1.75]" />
+              {/* Feature 1 */}
+              <div className="p-4 rounded-2xl bg-[#ffffff]/80 border border-[#dfd3c3] space-y-2 shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-[#5c4034] text-[#f3e9dc] flex items-center justify-center">
+                  <Users className="w-5 h-5 stroke-[2]" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-neutral-900 leading-tight">Find collaborators</h3>
-                  <p className="text-xs text-neutral-500 mt-0.5 leading-snug">
-                    Connect with vocalists, producers, instrumentalists and more.
-                  </p>
-                </div>
+                <h3 className="text-base font-bold text-[#5c4034]">Find Collaborators</h3>
+                <p className="text-xs text-[#6e5a4a] leading-relaxed">
+                  Connect with vocalists, producers, and multi-instrumentalists.
+                </p>
               </div>
 
-              {/* Feature 2: Share tracks */}
-              <div className="flex items-center space-x-3.5">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 flex items-center justify-center flex-shrink-0">
-                  <Music className="w-4 h-4 text-neutral-700 stroke-[1.75]" />
+              {/* Feature 2 */}
+              <div className="p-4 rounded-2xl bg-[#ffffff]/80 border border-[#dfd3c3] space-y-2 shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-[#5c4034] text-[#f3e9dc] flex items-center justify-center">
+                  <Music className="w-5 h-5 stroke-[2]" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-neutral-900 leading-tight">Share tracks</h3>
-                  <p className="text-xs text-neutral-500 mt-0.5 leading-snug">
-                    Upload ideas, get feedback, and collaborate in real time.
-                  </p>
-                </div>
+                <h3 className="text-base font-bold text-[#5c4034]">Share Tracks</h3>
+                <p className="text-xs text-[#6e5a4a] leading-relaxed">
+                  Upload audio takes, get feedback, and audition multitrack stems.
+                </p>
               </div>
 
-              {/* Feature 3: Build together */}
-              <div className="flex items-center space-x-3.5">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 flex items-center justify-center flex-shrink-0">
-                  <Layers className="w-4 h-4 text-neutral-700 stroke-[1.75]" />
+              {/* Feature 3 */}
+              <div className="p-4 rounded-2xl bg-[#ffffff]/80 border border-[#dfd3c3] space-y-2 shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-[#5c4034] text-[#f3e9dc] flex items-center justify-center">
+                  <Layers className="w-5 h-5 stroke-[2]" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-neutral-900 leading-tight">Build together</h3>
-                  <p className="text-xs text-neutral-500 mt-0.5 leading-snug">
-                    Turn your ideas into finished tracks with the right people.
-                  </p>
-                </div>
+                <h3 className="text-base font-bold text-[#5c4034]">Build Together</h3>
+                <p className="text-xs text-[#6e5a4a] leading-relaxed">
+                  Version-controlled branching with zero overwrite conflicts.
+                </p>
               </div>
 
             </div>
@@ -349,91 +327,75 @@ export const LandingPage = ({ onNavigate }) => {
       </section>
 
       {/* ========================================================================= */}
-      {/* 4. FEATURED MUSICIANS SECTION (Exact Cards from Screenshot)               */}
+      {/* 4. FEATURED ARTISTS & PROJECTS                                            */}
       {/* ========================================================================= */}
-      <section id="featured-artists" className="max-w-[1240px] mx-auto px-4 sm:px-8 py-10 sm:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Info Column */}
-          <div className="lg:col-span-3 space-y-2">
-            <span className="text-[10px] font-mono font-bold tracking-wider text-neutral-400 uppercase block">
-              FEATURED ARTISTS
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-neutral-950 tracking-tight leading-snug">
-              Creators on MusicCollab
-            </h2>
-            <p className="text-xs text-neutral-500 leading-relaxed pt-0.5 max-w-xs">
-              Explore independent artists, producers and bands who are collaborating on amazing music.
-            </p>
-            
-            <div className="pt-2">
-              <button
-                onClick={() => setSearchModalOpen(true)}
-                className="inline-flex items-center space-x-1 text-xs font-semibold text-[#20c9b0] hover:text-[#19a590] transition-colors cursor-pointer"
-              >
-                <span>Explore artists</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+      <section id="featured-artists" className="max-w-[1240px] mx-auto px-4 sm:px-8 py-12 sm:py-16">
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-mono font-bold tracking-wider text-[#a67c52] uppercase">
+                FEATURED WORKSPACES
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#5c4034] tracking-tight">
+                Featured Creators on FriendJam
+              </h2>
             </div>
+            <button
+              onClick={() => setSearchModalOpen(true)}
+              className="text-sm font-bold text-[#5c4034] hover:text-[#4a3329] underline flex items-center space-x-1"
+            >
+              <span>Explore all projects</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Right 3 Photographic Cards */}
-          <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {featuredArtists.map((artist, i) => (
               <div
                 key={i}
                 onClick={() => navigateTo('/signup')}
-                className="group relative aspect-[16/10] sm:aspect-[4/3] rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer bg-neutral-900"
+                className="group rounded-2xl overflow-hidden bg-white border border-[#dfd3c3] shadow-sm hover:shadow-md transition-all cursor-pointer"
               >
-                {/* Photo */}
-                <img
-                  src={artist.image}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = artist.fallbackImage;
-                  }}
-                  alt={artist.name}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-
-                {/* Dark gradient overlay at bottom */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-                {/* Bottom details & arrow */}
-                <div className="absolute bottom-0 inset-x-0 p-3.5 flex items-end justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold text-white leading-tight">
-                      {artist.name}
-                    </h4>
-                    <p className="text-[11px] text-neutral-300 leading-tight mt-0.5 font-normal">
-                      {artist.role}
-                    </p>
+                <div className="aspect-[16/10] overflow-hidden relative">
+                  <img
+                    src={artist.image}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = artist.fallbackImage;
+                    }}
+                    alt={artist.name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#5c4034] text-[#f3e9dc] flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity">
+                    <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
                   </div>
-
-                  {/* Circular translucent arrow button */}
-                  <div className="w-7 h-7 rounded-full bg-white/20 backdrop-blur-sm group-hover:bg-[#20c9b0] group-hover:text-black text-white flex items-center justify-center transition-all flex-shrink-0">
-                    <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                  </div>
+                </div>
+                <div className="p-4 space-y-1">
+                  <h4 className="text-base font-bold text-[#5c4034]">
+                    {artist.name}
+                  </h4>
+                  <p className="text-xs text-[#816a5d] font-medium">
+                    {artist.role} • {artist.genre}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
       {/* ========================================================================= */}
-      {/* 5. MINIMAL CLEAN FOOTER                                                    */}
+      {/* 5. FOOTER (Warm Espresso Pill)                                            */}
       {/* ========================================================================= */}
-      <footer className="border-t border-[#eaebed] py-8 bg-white">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 space-y-3 sm:space-y-0">
+      <footer className="max-w-[1240px] mx-auto px-4 sm:px-8 pt-4">
+        <div className="w-full bg-[#5c4034] text-[#f3e9dc] rounded-2xl px-6 py-5 flex flex-col sm:flex-row items-center justify-between text-xs space-y-2 sm:space-y-0 shadow-md">
           <div className="flex items-center space-x-2">
-            <span className="font-semibold text-neutral-700">MusicCollab</span>
+            <span className="font-bold text-sm">FriendJam.</span>
             <span>•</span>
-            <span>Make music together</span>
+            <span className="text-[#f3e9dc]/80">Simple. Modern. Timeless.</span>
           </div>
-          <div>
-            © 2026 MusicCollab. All rights reserved.
+          <div className="text-[#f3e9dc]/70">
+            © 2026 FriendJam. All rights reserved.
           </div>
         </div>
       </footer>
@@ -442,14 +404,14 @@ export const LandingPage = ({ onNavigate }) => {
       {/* 6. DISCOVER SEARCH MODAL                                                  */}
       {/* ========================================================================= */}
       {searchModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start justify-center pt-24 px-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-neutral-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-start justify-center pt-24 px-4">
+          <div className="bg-[#fbf7f2] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[#dfd3c3] space-y-4">
             
-            <div className="flex items-center justify-between border-b border-neutral-100 pb-2.5">
-              <span className="text-sm font-bold text-neutral-900">Discover Creators & Stems</span>
+            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
+              <span className="text-sm font-bold text-[#5c4034]">Discover Creators & Stems</span>
               <button
                 onClick={() => setSearchModalOpen(false)}
-                className="text-neutral-400 hover:text-black font-bold p-1"
+                className="text-[#5c4034] hover:text-[#4a3329] font-bold p-1"
               >
                 ✕
               </button>
@@ -461,12 +423,12 @@ export const LandingPage = ({ onNavigate }) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, instrument, or genre..."
-              className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs sm:text-sm outline-none focus:border-[#20c9b0] focus:bg-white transition-all"
+              className="studio-input w-full text-xs sm:text-sm"
             />
 
-            <div className="max-h-60 overflow-y-auto space-y-1.5">
+            <div className="max-h-60 overflow-y-auto space-y-2">
               {filteredArtists.length === 0 ? (
-                <p className="text-xs text-neutral-400 text-center py-4">No artists found</p>
+                <p className="text-xs text-[#816a5d] text-center py-4">No artists found</p>
               ) : (
                 filteredArtists.map((artist, idx) => (
                   <div
@@ -475,13 +437,13 @@ export const LandingPage = ({ onNavigate }) => {
                       setSearchModalOpen(false);
                       navigateTo('/signup');
                     }}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-neutral-50 cursor-pointer transition-all"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f3e9dc] cursor-pointer transition-all border border-transparent hover:border-[#dfd3c3]"
                   >
                     <div>
-                      <p className="text-xs font-bold text-neutral-900">{artist.name}</p>
-                      <p className="text-[11px] text-neutral-500">{artist.role} • {artist.genre}</p>
+                      <p className="text-xs font-bold text-[#5c4034]">{artist.name}</p>
+                      <p className="text-[11px] text-[#816a5d]">{artist.role} • {artist.genre}</p>
                     </div>
-                    <span className="text-xs font-semibold text-[#20c9b0]">Connect ➔</span>
+                    <span className="text-xs font-bold text-[#5c4034]">Connect ➔</span>
                   </div>
                 ))
               )}

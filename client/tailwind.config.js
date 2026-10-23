@@ -8,39 +8,61 @@ export default {
     extend: {
       colors: {
         canvas: {
-          DEFAULT: '#b0a698', // dusty clay taupe ambient backdrop
-          dark: '#9a8f82',
-          light: '#c4b9ab',
+          DEFAULT: '#f3e9dc', // warm almond cream background from screenshot
+          dark: '#e5d9ca',
+          light: '#fbf7f2',
         },
-        shell: '#fbfaf8', // clean porcelain warm off-white
+        espresso: {
+          DEFAULT: '#5c4034', // rich dark espresso brown from screenshot
+          dark: '#452f26',
+          light: '#735243',
+          hover: '#4e362c',
+        },
+        cream: {
+          DEFAULT: '#f3e9dc',
+          pure: '#fdfbf7',
+          warm: '#fbf7f2',
+          muted: '#e8dcce',
+        },
+        caramel: {
+          DEFAULT: '#a67c52', // warm amber ochre overline text from screenshot
+          dark: '#8b643e',
+          light: '#c19669',
+        },
+        warmtext: {
+          DEFAULT: '#5c4034',
+          muted: '#6e5a4a',
+          subtle: '#816a5d',
+        },
+        shell: '#fbf7f2',
         surface: {
           DEFAULT: '#ffffff',
-          warm: '#f5f2ec',
-          muted: '#ebe6de',
-          border: '#e4dfd6',
+          warm: '#fbf7f2',
+          muted: '#f0e6d8',
+          border: '#e2d5c5',
         },
         sidebar: {
-          DEFAULT: '#232528', // rich basalt dark charcoal
-          hover: '#2d3034',
-          active: '#393c41',
-          text: '#9ba0a9',
-          border: '#1c1e20'
+          DEFAULT: '#5c4034', // espresso brown sidebar
+          hover: '#4e362c',
+          active: '#402c23',
+          text: '#f3e9dc',
+          border: '#4a3329'
         },
         copper: {
-          DEFAULT: '#a84c26', // warm burnt sienna/terracotta
-          glow: '#c25e2e',
-          dark: '#6e2b13',
-          amber: '#e5a83b', // golden amber highlight
+          DEFAULT: '#5c4034',
+          glow: '#a67c52',
+          dark: '#452f26',
+          amber: '#a67c52',
         },
         amber: {
-          DEFAULT: '#e5a83b',
-          light: '#f5be57',
-          dark: '#b37c22',
+          DEFAULT: '#5c4034',
+          light: '#a67c52',
+          dark: '#452f26',
         },
         ink: {
-          DEFAULT: '#1c1e21',
-          muted: '#6f7480',
-          subtle: '#9aa0aa',
+          DEFAULT: '#5c4034',
+          muted: '#6e5a4a',
+          subtle: '#816a5d',
         }
       },
       fontFamily: {
@@ -49,10 +71,10 @@ export default {
         editorial: ['"Instrument Serif"', 'Georgia', 'serif']
       },
       boxShadow: {
-        'soft': '0 4px 20px -2px rgba(28, 30, 33, 0.06), 0 2px 6px -1px rgba(28, 30, 33, 0.04)',
-        'soft-lg': '0 12px 32px -4px rgba(28, 30, 33, 0.12), 0 4px 12px -2px rgba(28, 30, 33, 0.06)',
-        'player': '0 20px 40px -10px rgba(0, 0, 0, 0.35)',
-        'copper': '0 8px 24px -4px rgba(168, 76, 38, 0.35)',
+        'soft': '0 4px 20px -2px rgba(92, 64, 52, 0.08), 0 2px 6px -1px rgba(92, 64, 52, 0.05)',
+        'soft-lg': '0 12px 32px -4px rgba(92, 64, 52, 0.15), 0 4px 12px -2px rgba(92, 64, 52, 0.08)',
+        'player': '0 20px 40px -10px rgba(92, 64, 52, 0.25)',
+        'copper': '0 8px 24px -4px rgba(92, 64, 52, 0.25)',
       }
     },
   },

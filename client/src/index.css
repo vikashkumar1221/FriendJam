@@ -4,93 +4,101 @@
 
 @layer base {
   body {
-    background-color: #b0a698; /* Warm dusty taupe clay ambient background from Dribbble shot */
-    color: #1c1e21;
+    background-color: #f3e9dc; /* Warm almond cream from user reference */
+    color: #5c4034; /* Rich espresso dark brown */
     font-family: 'Space Grotesk', -apple-system, sans-serif;
+  }
+
+  ::selection {
+    background-color: #5c4034;
+    color: #f3e9dc;
   }
 }
 
-/* Custom scrollbars */
+/* Custom scrollbars - warm minimal espresso & cream */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f3e9dc;
 }
 ::-webkit-scrollbar-thumb {
-  background: #393c41;
+  background: #5c4034;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #50545c;
+  background: #4a3329;
 }
 
-/* Studio & Dribbble Concept Palette Utility Classes */
+/* Warm Minimalist Studio Utility Classes */
 .app-window {
-  background-color: #fbfaf8;
-  border: 1px solid #d4cdc3;
-  box-shadow: 0 25px 60px -15px rgba(35, 30, 24, 0.35);
+  background-color: #fbf7f2;
+  border: 1px solid #dfd3c3;
+  box-shadow: 0 25px 60px -15px rgba(92, 64, 52, 0.18);
   border-radius: 1.5rem;
   overflow: hidden;
 }
 
 .studio-card {
   background-color: #ffffff;
-  border: 1px solid #e7e2d9;
+  border: 1px solid #e7dcce;
   border-radius: 1rem;
-  box-shadow: 0 4px 16px -2px rgba(28, 30, 33, 0.04);
+  box-shadow: 0 4px 16px -2px rgba(92, 64, 52, 0.04);
+  color: #5c4034;
 }
 
 .studio-btn-primary {
-  background-color: #1c1e21;
-  color: #ffffff;
-  border-radius: 9999px;
-  font-weight: 600;
+  background-color: #5c4034;
+  color: #f3e9dc;
+  border-radius: 0.75rem;
+  font-weight: 700;
   transition: all 0.15s ease;
 }
 .studio-btn-primary:hover {
-  background-color: #2b2e33;
+  background-color: #4a3329;
   transform: translateY(-1px);
 }
 
 .studio-btn-amber {
-  background-color: #e5a83b;
-  color: #1c1e21;
-  border-radius: 9999px;
+  background-color: #5c4034;
+  color: #f3e9dc;
+  border-radius: 0.75rem;
   font-weight: 700;
   transition: all 0.15s ease;
 }
 .studio-btn-amber:hover {
-  background-color: #f0b548;
+  background-color: #4a3329;
   transform: translateY(-1px);
 }
 
 .studio-btn-copper {
-  background-color: #a84c26;
-  color: #ffffff;
-  border-radius: 9999px;
+  background-color: transparent;
+  color: #5c4034;
+  border: 1px solid #5c4034;
+  border-radius: 0.75rem;
   font-weight: 700;
   transition: all 0.15s ease;
 }
 .studio-btn-copper:hover {
-  background-color: #ba572f;
+  background-color: rgba(92, 64, 52, 0.08);
   transform: translateY(-1px);
 }
 
 .studio-input {
-  border: 1px solid #e2ded5;
-  background-color: #f5f2ec;
+  border: 1px solid #dfd3c3;
+  background-color: #f6eee3;
+  color: #5c4034;
   border-radius: 0.75rem;
-  padding: 0.5rem 0.85rem;
+  padding: 0.55rem 0.85rem;
   font-family: 'Space Grotesk', sans-serif;
   outline: none;
   transition: all 0.15s ease;
 }
 .studio-input:focus {
   background-color: #ffffff;
-  border-color: #a84c26;
-  box-shadow: 0 0 0 2px rgba(168, 76, 38, 0.15);
+  border-color: #5c4034;
+  box-shadow: 0 0 0 2px rgba(92, 64, 52, 0.15);
 }
 
 .technical-badge {
@@ -99,8 +107,9 @@
   letter-spacing: -0.01em;
   padding: 3px 8px;
   border-radius: 9999px;
-  background-color: #ebe6de;
-  color: #4a4d54;
+  background-color: rgba(92, 64, 52, 0.08);
+  color: #5c4034;
+  border: 1px solid rgba(92, 64, 52, 0.18);
   display: inline-flex;
   align-items: center;
 }

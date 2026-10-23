@@ -77,46 +77,46 @@ export const TopNavbar = ({ onOpenNewRepoModal, onToggleSidebar, onSearch, searc
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-[#fbfaf8]/90 backdrop-blur-md border-b border-[#e7e2d9] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-[#fbf7f2]/95 backdrop-blur-md border-b border-[#dfd3c3] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       
       {/* Left: Mobile hamburger + Navigation links */}
       <div className="flex items-center space-x-3 flex-1 max-w-2xl min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="lg:hidden p-2 rounded-xl border border-[#e2ded5] bg-white shadow-sm flex-shrink-0"
+          className="lg:hidden p-2 rounded-xl border border-[#dfd3c3] bg-white text-[#5c4034] shadow-sm flex-shrink-0"
           title="Toggle Navigation Menu"
         >
-          <Menu className="w-4 h-4 text-neutral-700" />
+          <Menu className="w-4 h-4 text-[#5c4034]" />
         </button>
 
         {/* Top Navigation Links */}
-        <nav className="hidden md:flex items-center space-x-1 text-xs flex-shrink-0">
+        <nav className="hidden md:flex items-center space-x-1.5 text-xs flex-shrink-0">
           <button
             onClick={() => setActiveNav && setActiveNav('dashboard')}
-            className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
               activeNav === 'dashboard'
-                ? 'bg-[#232528] text-white shadow-sm'
-                : 'text-[#6e7279] hover:text-[#1c1e21] hover:bg-[#ede8dc]'
+                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
+                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
             }`}
           >
             Dashboard
           </button>
           <button
             onClick={() => setActiveNav && setActiveNav('repositories')}
-            className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
               activeNav === 'repositories'
-                ? 'bg-[#232528] text-white shadow-sm'
-                : 'text-[#6e7279] hover:text-[#1c1e21] hover:bg-[#ede8dc]'
+                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
+                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
             }`}
           >
             Repositories
           </button>
           <button
             onClick={() => setActiveNav && setActiveNav('collaborations')}
-            className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
               activeNav === 'collaborations'
-                ? 'bg-[#232528] text-white shadow-sm'
-                : 'text-[#6e7279] hover:text-[#1c1e21] hover:bg-[#ede8dc]'
+                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
+                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
             }`}
           >
             Collaborations
@@ -125,16 +125,16 @@ export const TopNavbar = ({ onOpenNewRepoModal, onToggleSidebar, onSearch, searc
 
         {/* Global Pill Search Bar */}
         <div className="relative w-full max-w-md ml-1">
-          <Search className="w-3.5 h-3.5 text-[#8c9099] absolute left-3.5 top-3" />
+          <Search className="w-3.5 h-3.5 text-[#816a5d] absolute left-3.5 top-3" />
           <input
             id="studio-search-input"
             type="text"
             value={searchQuery}
             onChange={e => onSearch && onSearch(e.target.value)}
             placeholder="Search songs, collaborators, genres..."
-            className="w-full pl-9 pr-14 py-2 bg-[#f3efe9] rounded-full text-xs text-[#1c1e21] placeholder-[#8c9099] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#a84c26]/20 border border-transparent focus:border-[#e2ded5] transition-all"
+            className="w-full pl-9 pr-14 py-2 bg-[#f3e9dc] rounded-xl text-xs text-[#5c4034] placeholder-[#816a5d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#5c4034]/15 border border-transparent focus:border-[#dfd3c3] transition-all"
           />
-          <div className="absolute right-3 top-2 flex items-center space-x-0.5 text-[10px] font-mono text-[#8c9099] bg-[#e8e4dc] px-1.5 py-0.5 rounded-md select-none">
+          <div className="absolute right-3 top-2 flex items-center space-x-0.5 text-[10px] font-mono text-[#816a5d] bg-[#e8dcce] px-1.5 py-0.5 rounded-md select-none">
             <span>⌘</span>
             <span>K</span>
           </div>
@@ -147,36 +147,36 @@ export const TopNavbar = ({ onOpenNewRepoModal, onToggleSidebar, onSearch, searc
         {/* Messages Button with Live Badge */}
         <button
           onClick={onToggleMessages}
-          className="w-9 h-9 rounded-full border border-[#e4dfd6] bg-white flex items-center justify-center hover:bg-[#f5f2ec] transition-colors relative shadow-sm"
+          className="w-9 h-9 rounded-xl border border-[#dfd3c3] bg-white flex items-center justify-center hover:bg-[#f3e9dc] transition-colors relative shadow-sm"
           title="Studio Messages"
         >
-          <MessageSquare className="w-4 h-4 text-[#2b2d30]" />
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#20c9b0] border-2 border-white" />
+          <MessageSquare className="w-4 h-4 text-[#5c4034]" />
+          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#5c4034] border-2 border-white" />
         </button>
 
         {/* Notifications Icon with Badge */}
         <div className="relative">
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className="w-9 h-9 rounded-full border border-[#e4dfd6] bg-white flex items-center justify-center hover:bg-[#f5f2ec] transition-colors relative shadow-sm"
+            className="w-9 h-9 rounded-xl border border-[#dfd3c3] bg-white flex items-center justify-center hover:bg-[#f3e9dc] transition-colors relative shadow-sm"
             title="Notifications"
           >
-            <Bell className="w-4 h-4 text-[#2b2d30]" />
+            <Bell className="w-4 h-4 text-[#5c4034]" />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#a84c26] border-2 border-white" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#a67c52] border-2 border-white" />
             )}
           </button>
 
           {showNotifs && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-soft-lg border border-[#e2ded5] z-50 p-3 text-xs">
-              <div className="flex items-center justify-between border-b border-[#e8e4dc] pb-2 mb-2 px-1">
-                <span className="font-bold uppercase tracking-wider text-[11px] text-[#1c1e21]">
+            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#dfd3c3] z-50 p-3 text-xs">
+              <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-2 mb-2 px-1">
+                <span className="font-bold uppercase tracking-wider text-[11px] text-[#5c4034]">
                   Activity Feed [{unreadCount} unread]
                 </span>
                 {unreadCount > 0 && (
                   <button 
                     onClick={handleMarkAllRead}
-                    className="text-[10px] text-[#a84c26] underline hover:text-[#6e2b13]"
+                    className="text-[10px] text-[#5c4034] underline hover:text-[#4a3329]"
                   >
                     Mark all read
                   </button>

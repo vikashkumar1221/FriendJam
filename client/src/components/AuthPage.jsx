@@ -96,29 +96,28 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#0d0e11] text-white flex flex-col lg:flex-row font-sans selection:bg-[#20c9b0] selection:text-black">
+    <div className="min-h-screen w-full bg-[#f3e9dc] text-[#5c4034] flex flex-col lg:flex-row font-sans selection:bg-[#5c4034] selection:text-[#f3e9dc]">
       
       {/* ========================================================================= */}
-      {/* LEFT HALF: Hero Visual & "Make music together." Typography                */}
+      {/* LEFT HALF: Hero Visual in Espresso Brown with Warm Typography             */}
       {/* ========================================================================= */}
-      <div className="relative w-full lg:w-1/2 min-h-[420px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-14 lg:p-20 overflow-hidden bg-[#111215]">
+      <div className="relative w-full lg:w-1/2 min-h-[420px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-14 lg:p-20 overflow-hidden bg-[#5c4034] text-[#f3e9dc]">
         
-        {/* Background atmospheric studio microphone image with dark cinematic overlays */}
+        {/* Background atmospheric studio image with warm tones */}
         <div 
-          className="absolute inset-0 z-0 bg-cover bg-center opacity-40 mix-blend-luminosity scale-105 transition-transform duration-1000"
+          className="absolute inset-0 z-0 bg-cover bg-center opacity-25 mix-blend-luminosity scale-105"
           style={{
             backgroundImage: `url('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=1600&auto=format&fit=crop')`
           }}
         />
-        <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0d0e11] via-[#0d0e11]/70 to-[#0d0e11]/85" />
-        <div className="absolute inset-0 z-0 bg-gradient-to-r from-[#0d0e11]/80 via-transparent to-[#0d0e11]" />
+        <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#5c4034] via-[#5c4034]/70 to-[#5c4034]/90" />
 
         {/* Top: Return to Home Link */}
         <div className="relative z-10 flex items-center justify-between">
           {onBackToHome && (
             <button
               onClick={onBackToHome}
-              className="inline-flex items-center space-x-2 text-xs font-mono tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer group px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-white/30 backdrop-blur-md"
+              className="inline-flex items-center space-x-2 text-xs font-mono tracking-wider text-[#f3e9dc] hover:text-white transition-colors cursor-pointer group px-4 py-2 rounded-xl bg-[#4a3329] border border-[#f3e9dc]/20 shadow-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
               <span>RETURN TO HOME</span>
@@ -126,46 +125,50 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
           )}
         </div>
 
-        {/* Center: Punchy Headline matching mockup */}
-        <div className="relative z-10 max-w-lg my-auto space-y-4 py-8">
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.08]">
-            Make music <br />
-            <span className="text-[#20c9b0]">together.</span>
+        {/* Center: Typography matching screenshot */}
+        <div className="relative z-10 max-w-lg my-auto space-y-3.5 py-8">
+          <p className="text-xs sm:text-sm font-mono font-bold tracking-widest text-[#a67c52] uppercase">
+            SIMPLE. MODERN. TIMELESS.
+          </p>
+
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[#f3e9dc] leading-[1.06]">
+            Build something <br />
+            beautiful.
           </h1>
 
-          <p className="text-base sm:text-lg text-neutral-300 font-normal leading-relaxed pt-1">
-            Collaborate on tracks, share ideas, and build your sound.
+          <p className="text-base sm:text-lg text-[#f3e9dc]/85 font-normal leading-relaxed pt-1">
+            A warm, minimal design with a premium feel. Collaborate on multitrack stems, branch takes, and find collaborators.
           </p>
         </div>
 
         {/* Bottom subtle note */}
-        <div className="relative z-10 text-[11px] font-mono text-neutral-500">
-          MusicCollab Platform • Version-Controlled Studio
+        <div className="relative z-10 text-[11px] font-mono text-[#f3e9dc]/60">
+          FriendJam. • Simple. Modern. Timeless.
         </div>
 
       </div>
 
       {/* ========================================================================= */}
-      {/* RIGHT HALF: Clean Modern Dark Auth Form                                   */}
+      {/* RIGHT HALF: Warm Cream Auth Form                                          */}
       {/* ========================================================================= */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-20 bg-[#0d0e11]">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-20 bg-[#f3e9dc]">
         
         <div className="w-full max-w-md space-y-6">
           
           {/* Header */}
           <div className="space-y-1 text-center lg:text-left">
-            <h2 className="text-3xl font-extrabold tracking-tight text-white font-sans">
+            <h2 className="text-3xl font-extrabold tracking-tight text-[#5c4034] font-sans">
               {authMode === 'register' ? 'Create your account' : 'Welcome back'}
             </h2>
-            <p className="text-sm text-neutral-400">
-              {authMode === 'register' ? 'Join MusicCollab' : 'Log in to MusicCollab'}
+            <p className="text-sm text-[#6e5a4a]">
+              {authMode === 'register' ? 'Join the FriendJam musician community' : 'Log in to your FriendJam studio'}
             </p>
           </div>
 
           {/* Error Banner */}
           {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" />
               <span>{error}</span>
             </div>
           )}
@@ -176,7 +179,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
             {/* If Register: Email */}
             {authMode === 'register' && (
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#816a5d]">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
@@ -185,7 +188,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.email}
                   onChange={e => setFormData({ ...formData, email: e.target.value })}
                   placeholder="Email"
-                  className="w-full pl-10 pr-4 py-3.5 bg-[#14161b] border border-[#252831] focus:border-[#20c9b0] focus:ring-1 focus:ring-[#20c9b0] rounded-xl text-white placeholder-neutral-500 outline-none transition-all text-sm"
+                  className="w-full pl-10 pr-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] focus:ring-1 focus:ring-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none transition-all text-sm shadow-sm"
                 />
               </div>
             )}
@@ -193,7 +196,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
             {/* If Register: Full Name */}
             {authMode === 'register' && (
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#816a5d]">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -209,7 +212,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                     }));
                   }}
                   placeholder="Full name"
-                  className="w-full pl-10 pr-4 py-3.5 bg-[#14161b] border border-[#252831] focus:border-[#20c9b0] focus:ring-1 focus:ring-[#20c9b0] rounded-xl text-white placeholder-neutral-500 outline-none transition-all text-sm"
+                  className="w-full pl-10 pr-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] focus:ring-1 focus:ring-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none transition-all text-sm shadow-sm"
                 />
               </div>
             )}
@@ -217,7 +220,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
             {/* If Register: Username */}
             {authMode === 'register' && (
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#816a5d]">
                   <AtSign className="w-4 h-4" />
                 </div>
                 <input
@@ -226,7 +229,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.username}
                   onChange={e => setFormData({ ...formData, username: e.target.value })}
                   placeholder="Username"
-                  className="w-full pl-10 pr-4 py-3.5 bg-[#14161b] border border-[#252831] focus:border-[#20c9b0] focus:ring-1 focus:ring-[#20c9b0] rounded-xl text-white placeholder-neutral-500 outline-none transition-all text-sm"
+                  className="w-full pl-10 pr-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] focus:ring-1 focus:ring-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none transition-all text-sm shadow-sm"
                 />
               </div>
             )}
@@ -234,7 +237,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
             {/* If Login: Username or Email */}
             {authMode === 'login' && (
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#816a5d]">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -243,14 +246,14 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.login}
                   onChange={e => setFormData({ ...formData, login: e.target.value })}
                   placeholder="Email or username"
-                  className="w-full pl-10 pr-4 py-3.5 bg-[#14161b] border border-[#252831] focus:border-[#20c9b0] focus:ring-1 focus:ring-[#20c9b0] rounded-xl text-white placeholder-neutral-500 outline-none transition-all text-sm"
+                  className="w-full pl-10 pr-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] focus:ring-1 focus:ring-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none transition-all text-sm shadow-sm"
                 />
               </div>
             )}
 
-            {/* Password Field with Left Lock Icon & Right Eye Toggle */}
+            {/* Password Field */}
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#816a5d]">
                 <Lock className="w-4 h-4" />
               </div>
               <input
@@ -259,30 +262,30 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
                 placeholder="Password"
-                className="w-full pl-10 pr-11 py-3.5 bg-[#14161b] border border-[#252831] focus:border-[#20c9b0] focus:ring-1 focus:ring-[#20c9b0] rounded-xl text-white placeholder-neutral-500 outline-none transition-all text-sm"
+                className="w-full pl-10 pr-11 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] focus:ring-1 focus:ring-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none transition-all text-sm shadow-sm"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#816a5d] hover:text-[#5c4034] transition-colors cursor-pointer"
                 title={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
 
-            {/* Checkbox (Terms of Service) */}
+            {/* Checkbox */}
             {authMode === 'register' && (
               <div className="pt-1">
-                <label className="flex items-center space-x-2.5 cursor-pointer text-xs text-neutral-300 select-none">
+                <label className="flex items-center space-x-2.5 cursor-pointer text-xs text-[#6e5a4a] select-none">
                   <input
                     type="checkbox"
                     checked={formData.agreeTerms}
                     onChange={e => setFormData({ ...formData, agreeTerms: e.target.checked })}
-                    className="w-4 h-4 rounded bg-[#14161b] border-[#252831] accent-[#20c9b0] cursor-pointer"
+                    className="w-4 h-4 rounded bg-white border-[#dfd3c3] accent-[#5c4034] cursor-pointer"
                   />
                   <span>
-                    I agree to the <a href="#" className="underline text-neutral-200 hover:text-white">Terms of Service</a> and <a href="#" className="underline text-neutral-200 hover:text-white">Privacy Policy</a>.
+                    I agree to the <a href="#" className="underline text-[#5c4034] font-bold">Terms of Service</a> and <a href="#" className="underline text-[#5c4034] font-bold">Privacy Policy</a>.
                   </span>
                 </label>
               </div>
@@ -293,7 +296,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 rounded-full bg-[#20c9b0] hover:bg-[#1bb59e] active:scale-[0.99] text-[#091f1b] font-bold text-sm transition-all hover:shadow-lg hover:shadow-[#20c9b0]/20 flex items-center justify-center space-x-2 cursor-pointer"
+                className="w-full py-3.5 rounded-xl bg-[#5c4034] hover:bg-[#4a3329] active:scale-[0.99] text-[#f3e9dc] font-bold text-sm transition-all shadow-md flex items-center justify-center space-x-2 cursor-pointer"
               >
                 <span>{loading ? 'Please wait...' : 'Continue'}</span>
                 {!loading && <ArrowRight className="w-4 h-4 stroke-[2.5]" />}
@@ -303,14 +306,14 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
           </form>
 
           {/* Switch between Sign Up and Log In */}
-          <div className="text-center text-xs text-neutral-400 pt-1">
+          <div className="text-center text-xs text-[#6e5a4a] pt-1">
             {authMode === 'register' ? (
               <p>
                 Already have an account?{' '}
                 <button
                   type="button"
                   onClick={() => toggleAuthMode('login')}
-                  className="text-white underline font-semibold hover:text-[#20c9b0] transition-colors cursor-pointer"
+                  className="text-[#5c4034] underline font-bold hover:text-[#4a3329] transition-colors cursor-pointer"
                 >
                   Log in
                 </button>
@@ -321,7 +324,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                 <button
                   type="button"
                   onClick={() => toggleAuthMode('register')}
-                  className="text-white underline font-semibold hover:text-[#20c9b0] transition-colors cursor-pointer"
+                  className="text-[#5c4034] underline font-bold hover:text-[#4a3329] transition-colors cursor-pointer"
                 >
                   Sign up
                 </button>
@@ -329,9 +332,9 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
             )}
           </div>
 
-          {/* Quick Demo Musician Login Section for Instant Testing */}
-          <div className="pt-4 border-t border-[#1e2027] space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase text-neutral-500">
+          {/* Quick Demo Musician Login Section */}
+          <div className="pt-4 border-t border-[#dfd3c3] space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#816a5d]">
               <span>Quick 1-Click Demo Logins</span>
               <span>Password123!</span>
             </div>
@@ -343,9 +346,9 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   type="button"
                   onClick={() => handleDemoLogin(p.username)}
                   disabled={demoLoading === p.username}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#14161b] hover:bg-[#1f222a] border border-[#252831] text-[11px] font-mono text-neutral-400 hover:text-white transition-colors flex items-center space-x-1 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#5c4034] hover:text-[#f3e9dc] border border-[#dfd3c3] text-[11px] font-mono text-[#5c4034] transition-colors flex items-center space-x-1 cursor-pointer group shadow-sm"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#20c9b0]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#5c4034] group-hover:bg-[#f3e9dc]" />
                   <span>@{p.username}</span>
                   {demoLoading === p.username && <span className="animate-spin text-[9px]">●</span>}
                 </button>

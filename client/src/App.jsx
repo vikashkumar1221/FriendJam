@@ -162,15 +162,15 @@ const MainApp = () => {
   };
 
   return (
-    // Outer ambient clay-stone framing from Dribbble shot
-    <div className="min-h-screen bg-[#b0a698] p-0 md:p-4 lg:p-6 flex items-center justify-center font-sans antialiased selection:bg-[#a84c26] selection:text-white">
+    // Outer ambient warm almond cream framing from reference image (#f3e9dc)
+    <div className="min-h-screen bg-[#f3e9dc] p-0 md:p-3 lg:p-5 flex items-center justify-center font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc]">
       
-      {/* Inner App Window matching Dribbble rounded container */}
-      <div className="w-full max-w-[1560px] min-h-[92vh] bg-[#fbfaf8] md:rounded-3xl md:shadow-2xl md:border md:border-[#9f9485] overflow-hidden flex flex-col relative">
+      {/* Inner App Window matching warm minimalist studio container */}
+      <div className="w-full max-w-[1560px] min-h-[92vh] bg-[#fbf7f2] md:rounded-3xl md:shadow-2xl md:border md:border-[#dfd3c3] overflow-hidden flex flex-col relative text-[#5c4034]">
         
         <div className="flex-1 flex min-w-0">
           
-          {/* 1. Left Sidebar matching Dribbble basalt graphite */}
+          {/* 1. Left Sidebar in Espresso Brown */}
           <Sidebar 
             activeNav={activeNav}
             setActiveNav={(nav) => {
@@ -184,9 +184,9 @@ const MainApp = () => {
           />
 
           {/* 2. Main Content Area */}
-          <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbfaf8]">
+          <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbf7f2]">
             
-            {/* Top Navbar limited to search, navigation links, notifications, and user profile */}
+            {/* Top Navbar */}
             <TopNavbar 
               onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
               searchQuery={searchQuery}
@@ -268,15 +268,15 @@ const MainApp = () => {
 
       {/* New Repository Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] font-mono">
+        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#fbf7f2] max-w-lg w-full p-6 sm:p-8 rounded-3xl shadow-2xl border border-[#dfd3c3] space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
+              <span className="font-bold uppercase tracking-wider text-[#5c4034] font-mono">
                 [STUDIO WORKBENCH] CREATE NEW SONG REPOSITORY
               </span>
               <button 
                 onClick={() => setShowCreateModal(false)}
-                className="text-neutral-500 hover:text-black font-bold p-1"
+                className="text-[#5c4034] hover:text-[#4a3329] font-bold p-1"
               >
                 ✕
               </button>
@@ -290,7 +290,7 @@ const MainApp = () => {
 
             <form onSubmit={handleCreateRepo} className="space-y-3.5">
               <div>
-                <label className="block font-bold text-xs text-[#1c1e21] mb-1">SONG TITLE *</label>
+                <label className="block font-bold text-xs text-[#5c4034] mb-1">SONG TITLE *</label>
                 <input
                   type="text"
                   required
@@ -302,7 +302,7 @@ const MainApp = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-xs text-[#1c1e21] mb-1">DESCRIPTION</label>
+                <label className="block font-bold text-xs text-[#5c4034] mb-1">DESCRIPTION</label>
                 <textarea
                   rows={2}
                   value={newRepoData.description}
@@ -314,7 +314,7 @@ const MainApp = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-xs text-[#1c1e21] mb-1">GENRE</label>
+                  <label className="block font-bold text-xs text-[#5c4034] mb-1">GENRE</label>
                   <input
                     type="text"
                     value={newRepoData.genre}
@@ -323,7 +323,7 @@ const MainApp = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-xs text-[#1c1e21] mb-1">KEY SIGNATURE</label>
+                  <label className="block font-bold text-xs text-[#5c4034] mb-1">KEY SIGNATURE</label>
                   <input
                     type="text"
                     value={newRepoData.keySignature}
@@ -335,7 +335,7 @@ const MainApp = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-xs text-[#1c1e21] mb-1">TEMPO (BPM)</label>
+                  <label className="block font-bold text-xs text-[#5c4034] mb-1">TEMPO (BPM)</label>
                   <input
                     type="number"
                     min={40}
@@ -346,7 +346,7 @@ const MainApp = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-xs text-[#1c1e21] mb-1">TIME SIGNATURE</label>
+                  <label className="block font-bold text-xs text-[#5c4034] mb-1">TIME SIGNATURE</label>
                   <input
                     type="text"
                     value={newRepoData.timeSignature}
@@ -360,7 +360,7 @@ const MainApp = () => {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="studio-btn-amber w-full py-3 font-bold shadow-copper text-sm"
+                  className="studio-btn-amber w-full py-3 font-bold text-sm shadow-md"
                 >
                   {creating ? 'INITIALIZING MAIN BRANCH...' : 'INITIALIZE SONG REPOSITORY'}
                 </button>
@@ -372,26 +372,26 @@ const MainApp = () => {
 
       {/* Global Quick Invite Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] font-mono">
+        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#fbf7f2] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-2xl border border-[#dfd3c3] space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
+              <span className="font-bold uppercase tracking-wider text-[#5c4034] font-mono">
                 [COLLABORATOR ACCESS] INVITE TO BAND
               </span>
               <button 
                 onClick={() => setShowInviteModal(false)}
-                className="text-neutral-500 hover:text-black font-bold p-1"
+                className="text-[#5c4034] hover:text-[#4a3329] font-bold p-1"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-[#4b4f57] leading-relaxed">
+            <p className="text-[#6e5a4a] leading-relaxed">
               Invite a vocalist, guitarist, drummer, or producer by username or email. They can record takes and submit pull requests.
             </p>
 
             <div className="space-y-2">
-              <label className="block font-bold text-[#1c1e21]">MUSICIAN USERNAME OR EMAIL:</label>
+              <label className="block font-bold text-[#5c4034]">MUSICIAN USERNAME OR EMAIL:</label>
               <input
                 type="text"
                 placeholder="neha, arjun-drums, or musician@studio.io"
@@ -405,7 +405,7 @@ const MainApp = () => {
                   alert('Invitation sent successfully!');
                   setShowInviteModal(false);
                 }}
-                className="studio-btn-amber w-full py-3 font-bold shadow-copper text-sm"
+                className="studio-btn-amber w-full py-3 font-bold text-sm shadow-md"
               >
                 SEND COLLABORATION INVITE
               </button>
