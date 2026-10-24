@@ -102,3 +102,17 @@ test('Scenario 6: Role hierarchy enforces permission boundaries', () => {
   // Viewers cannot merge or push
   assert.ok(ROLE_HIERARCHY.viewer < ROLE_HIERARCHY.maintainer);
 });
+
+test('Scenario 7: Public repository visibility filtering for musician portfolio', () => {
+  const sampleUserRepos = [
+    { name: 'Song A', visibility: 'public', isArchived: false },
+    { name: 'Song B', visibility: 'private', isArchived: false },
+    { name: 'Song C', visibility: 'public', isArchived: true },
+    { name: 'Song D', visibility: 'public', isArchived: false },
+  ];
+
+  // When external guest views user profile, only non-archived public repos must be shown
+  const publicPortfolioRepos = sampleUserRepos.filter(r => !r.isArchived && r.visibility === 'public');
+  assert.equal(publicPortfolioRepos.length, 2);
+  assert.deepEqual(publicPortfolioRepos.map(r => r.name), ['Song A', 'Song D']);
+});

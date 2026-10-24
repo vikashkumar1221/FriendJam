@@ -230,22 +230,24 @@ export const CollaborationsView = ({ allRepos, onOpenRepo, onInviteModal }) => {
 /* -------------------------------------------------------------------------- */
 /* 3. ARTISTS DIRECTORY VIEW                                                  */
 /* -------------------------------------------------------------------------- */
-export const ArtistsDirectoryView = ({ allRepos, onOpenRepo }) => {
+export const ArtistsDirectoryView = ({ allRepos, onOpenRepo, onViewProfile }) => {
   const artists = [
     { name: 'Vikash Sharma', handle: '@vikash', bio: 'Alternative rock producer and multi-instrumentalist based in New Delhi.', tracks: 8, followers: '1.4k', genre: 'Indie Rock' },
+    { name: 'Neha Sharma', handle: '@neha', bio: 'Contemporary and lofi soul vocalist. Specializes in multi-part harmonies and hooks.', tracks: 6, followers: '2.8k', genre: 'Pop / Soul' },
     { name: 'Maya Vocals', handle: '@maya-vocals', bio: 'Soulful classical & contemporary vocalist. Specializes in harmonies and acoustic runs.', tracks: 5, followers: '3.2k', genre: 'Sufi / Indie' },
     { name: 'Sid Guitars', handle: '@sid-guitar', bio: 'Fingerstyle acoustic and overdriven electric lead tracks.', tracks: 6, followers: '890', genre: 'Acoustic Folk' },
     { name: 'Arjun Beats', handle: '@arjun-drums', bio: 'Live acoustic drums, cajon, and electronic polyrhythmic grooves.', tracks: 4, followers: '1.1k', genre: 'Percussion / Rock' },
+    { name: 'Rohan Verma', handle: '@rohan', bio: 'Sub-bass, flatwound basslines, and lo-fi arrangement production.', tracks: 4, followers: '950', genre: 'Bass / Beats' },
   ];
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1c1e21] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#5c4034] tracking-tight">
           Featured Artists & Producers
         </h1>
-        <p className="text-xs sm:text-sm text-[#7c8088] mt-1">
-          Explore independent songwriters and audio engineers collaborating on open-source songs.
+        <p className="text-xs sm:text-sm text-[#816a5d] mt-1">
+          Explore independent musicians, inspect their public song repositories, and check their recording history before collaborating.
         </p>
       </div>
 
@@ -255,29 +257,34 @@ export const ArtistsDirectoryView = ({ allRepos, onOpenRepo }) => {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold text-lg text-[#1c1e21]">{artist.name}</h3>
-                  <span className="text-xs font-mono text-[#a84c26]">{artist.handle}</span>
+                  <h3 className="font-extrabold text-lg text-[#5c4034]">{artist.name}</h3>
+                  <button 
+                    onClick={() => onViewProfile && onViewProfile(artist.handle.replace('@', ''))}
+                    className="text-xs font-mono font-bold text-[#a67c52] hover:underline cursor-pointer"
+                  >
+                    {artist.handle}
+                  </button>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#f5f3ef] text-[#4b4f57]">
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#f3e9dc] text-[#5c4034] border border-[#dfd3c3]">
                   {artist.genre}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-[#4b4f57] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#6e5a4a] leading-relaxed">
                 {artist.bio}
               </p>
             </div>
 
-            <div className="pt-4 border-t border-[#f0ece4] flex items-center justify-between">
-              <div className="flex items-center space-x-4 text-xs font-mono text-[#7c8088]">
-                <span>{artist.tracks} Tracks</span>
+            <div className="pt-4 border-t border-[#dfd3c3]/70 flex items-center justify-between">
+              <div className="flex items-center space-x-4 text-xs font-mono text-[#816a5d]">
+                <span>{artist.tracks} Songs</span>
                 <span>•</span>
-                <span>{artist.followers} Collaborators</span>
+                <span>{artist.followers} Collaborations</span>
               </div>
               <button 
-                onClick={() => onOpenRepo(allRepos[0])}
-                className="studio-btn-primary px-4 py-2 font-bold text-xs"
+                onClick={() => onViewProfile ? onViewProfile(artist.handle.replace('@', '')) : onOpenRepo(allRepos[0])}
+                className="bg-[#5c4034] hover:bg-[#4a3329] text-[#f3e9dc] px-4 py-2 rounded-xl font-bold text-xs shadow-sm transition-colors cursor-pointer"
               >
-                Listen to Works
+                View Public Repos ➔
               </button>
             </div>
           </div>

@@ -18,6 +18,7 @@ import {
   StudioSettingsView,
   StudioHelpView
 } from './components/StudioViews';
+import { MusicianProfileView } from './components/MusicianProfileView';
 import { api } from './services/api';
 import { Disc3 } from 'lucide-react';
 
@@ -25,6 +26,7 @@ const MainApp = () => {
   const { user, loading, switchDemoAccount } = useAuth();
   const [allRepos, setAllRepos] = useState([]);
   const [selectedRepo, setSelectedRepo] = useState(null);
+  const [viewingMusician, setViewingMusician] = useState(null);
   const [activeNav, setActiveNav] = useState('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,16 +38,39 @@ const MainApp = () => {
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentRoute(window.location.pathname || '/');
+      const path = window.location.pathname || '/';
+      setCurrentRoute(path);
+      if (path.startsWith('/u/') || path.startsWith('/user/')) {
+        const u = path.replace(/^\/(u|user)\//, '').split('/')[0];
+        setViewingMusician(u);
+        setSelectedRepo(null);
+      } else {
+        setViewingMusician(null);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    if (currentRoute.startsWith('/u/') || currentRoute.startsWith('/user/')) {
+      const u = currentRoute.replace(/^\/(u|user)\//, '').split('/')[0];
+      setViewingMusician(u);
+      setSelectedRepo(null);
+    }
+  }, [currentRoute]);
+
   const navigate = (path) => {
     window.history.pushState({}, '', path);
     setCurrentRoute(path);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (path.startsWith('/u/') || path.startsWith('/user/')) {
+      const u = path.replace(/^\/(u|user)\//, '').split('/')[0];
+      setViewingMusician(u);
+      setSelectedRepo(null);
+    } else if (path === '/') {
+      setViewingMusician(null);
+    }
   };
   
   // Messaging state
@@ -110,6 +135,19 @@ const MainApp = () => {
           initialMode="login" 
           onBackToHome={() => navigate('/')} 
           onNavigate={navigate} 
+        />
+      );
+    }
+    // Public Musician Portfolio Route (Accessible without logging in!)
+    if (currentRoute.startsWith('/u/') || currentRoute.startsWith('/user/')) {
+      const publicUsername = currentRoute.replace(/^\/(u|user)\//, '').split('/')[0];
+      return (
+        <MusicianProfileView 
+          targetUsername={publicUsername}
+          isPublicGuest={true}
+          onNavigate={navigate}
+          onBack={() => navigate('/')}
+          onOpenRepo={() => navigate('/signup')}
         />
       );
     }
@@ -192,16 +230,37 @@ const MainApp = () => {
             setActiveNav={(nav) => {
               setActiveNav(nav);
               setSelectedRepo(null);
+              setViewingMusician(null);
             }}
             onToggleMessages={() => setIsMessagesOpen(!isMessagesOpen)}
+            onViewProfile={(u) => navigate('/u/' + u)}
           />
 
           {/* Content view */}
           <main className="flex-1 overflow-x-hidden">
-            {selectedRepo ? (
+            {viewingMusician ? (
+              <MusicianProfileView 
+                targetUsername={viewingMusician}
+                onBack={() => {
+                  setViewingMusician(null);
+                  navigate('/');
+                }}
+                onOpenRepo={(r) => {
+                  setViewingMusician(null);
+                  setSelectedRepo(r);
+                }}
+                onOpenMessage={(username) => {
+                  setActiveCollaboratorChat(username);
+                  setIsMessagesOpen(true);
+                }}
+                onInviteModal={() => setShowInviteModal(true)}
+                onNavigate={navigate}
+              />
+            ) : selectedRepo ? (
               <RepositoryView 
                 repo={selectedRepo}
                 onBackToDashboard={() => setSelectedRepo(null)}
+                onViewProfile={(u) => navigate('/u/' + u)}
               />
             ) : activeNav === 'repositories' || activeNav === 'radio' ? (
               <SongsRepositoryView 
@@ -219,6 +278,7 @@ const MainApp = () => {
               <ArtistsDirectoryView 
                 allRepos={allRepos}
                 onOpenRepo={(r) => setSelectedRepo(r)}
+                onViewProfile={(u) => navigate('/u/' + u)}
               />
             ) : activeNav === 'recently-played' || activeNav === 'liked' ? (
               <LikedSongsView 
@@ -253,6 +313,7 @@ const MainApp = () => {
                   setActiveCollaboratorChat(username);
                   setIsMessagesOpen(true);
                 }}
+                onViewProfile={(u) => navigate('/u/' + u)}
               />
             )}
           </main>

@@ -28,7 +28,8 @@ export const StudioDashboard = ({
   onSearch,
   allRepos = [],
   onRefreshRepos,
-  onOpenMessage
+  onOpenMessage,
+  onViewProfile
 }) => {
   const { user } = useAuth();
   const [activities, setActivities] = useState([]);
@@ -340,9 +341,19 @@ export const StudioDashboard = ({
           {/* Left: Project Details */}
           <div className="lg:col-span-7 space-y-3.5">
             
-            <div className="inline-flex items-center space-x-2 bg-[#4a3329]/80 px-3 py-1 rounded-lg border border-[#f3e9dc]/20 text-[11px] font-mono font-bold tracking-wider text-[#a67c52] uppercase">
+            <button
+              onClick={() => {
+                const usernameMatch = currentProject.artistBadge.match(/@([a-zA-Z0-9_-]+)/);
+                if (usernameMatch && onViewProfile) {
+                  onViewProfile(usernameMatch[1]);
+                }
+              }}
+              className="inline-flex items-center space-x-2 bg-[#4a3329]/80 hover:bg-[#f3e9dc] hover:text-[#5c4034] px-3 py-1 rounded-lg border border-[#f3e9dc]/20 text-[11px] font-mono font-bold tracking-wider text-[#a67c52] uppercase transition-colors cursor-pointer group"
+              title="Click to view musician's public song repositories"
+            >
               <span>{currentProject.artistBadge}</span>
-            </div>
+              <span className="text-[9px] underline group-hover:no-underline">View Portfolio ➔</span>
+            </button>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight font-sans text-white leading-tight">
               {currentProject.title}
@@ -594,12 +605,13 @@ export const StudioDashboard = ({
           {collaborators.map((c) => (
             <div 
               key={c.username}
-              onClick={() => onOpenMessage ? onOpenMessage(c.username) : onInviteModal()}
-              className="bg-white p-4 sm:p-5 rounded-2xl border border-[#e8e4dc] shadow-soft hover:shadow-soft-lg hover:border-[#a84c26]/40 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col items-center text-center group"
+              onClick={() => onViewProfile ? onViewProfile(c.username) : (onOpenMessage && onOpenMessage(c.username))}
+              className="bg-white p-4 sm:p-5 rounded-2xl border border-[#dfd3c3] shadow-sm hover:shadow-md hover:border-[#5c4034]/40 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col items-center text-center group"
+              title={`View @${c.username}'s public song repositories & portfolio`}
             >
               {/* Perfectly round circular avatar with status dot */}
               <div className="relative mb-3 flex-shrink-0">
-                <div className={`w-14 h-14 aspect-square rounded-full bg-gradient-to-tr ${c.color} shadow-md group-hover:scale-105 transition-transform flex items-center justify-center text-white text-lg font-bold border-2 border-white ring-2 ring-[#f0ede6]`}>
+                <div className={`w-14 h-14 aspect-square rounded-full bg-gradient-to-tr ${c.color} shadow-md group-hover:scale-105 transition-transform flex items-center justify-center text-white text-lg font-bold border-2 border-white ring-2 ring-[#dfd3c3]`}>
                   <span>{c.initial}</span>
                 </div>
                 <span 
@@ -608,29 +620,44 @@ export const StudioDashboard = ({
                 />
               </div>
 
-              {/* Name */}
-              <span className="text-xs sm:text-sm font-bold text-[#1c1e21] group-hover:text-[#a84c26] transition-colors truncate w-full">
+              {/* Name & Username */}
+              <span className="text-xs sm:text-sm font-bold text-[#5c4034] group-hover:underline transition-colors truncate w-full">
                 {c.name}
+              </span>
+              <span className="text-[10px] font-mono text-[#a67c52]">
+                @{c.username}
               </span>
 
               {/* Role badge */}
-              <span className="text-[10px] text-[#6b707b] font-medium mt-1 truncate w-full bg-[#f6f3ed] px-2 py-0.5 rounded-full border border-[#ebe5dc]">
+              <span className="text-[10px] text-[#6e5a4a] font-medium mt-1 truncate w-full bg-[#fbf7f2] px-2 py-0.5 rounded-full border border-[#dfd3c3]">
                 {c.role}
               </span>
 
-              {/* Quick Direct Message / Chat Trigger */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onOpenMessage) onOpenMessage(c.username);
-                }}
-                className="mt-3 px-3 py-1 rounded-full bg-[#f3efe9] hover:bg-[#1c1e24] text-[#4b4f57] hover:text-white text-[10px] font-semibold flex items-center space-x-1.5 transition-all shadow-2xs group-hover:bg-[#1c1e24] group-hover:text-white"
-                title={`Send direct message to ${c.name}`}
-              >
-                <MessageSquare className="w-3 h-3 text-[#20c9b0]" />
-                <span>Chat</span>
-              </button>
+              {/* Action buttons: View Repos & Chat */}
+              <div className="mt-3 flex items-center space-x-1.5 w-full">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onViewProfile) onViewProfile(c.username);
+                  }}
+                  className="flex-1 py-1 px-2 rounded-lg bg-[#5c4034] hover:bg-[#4a3329] text-[#f3e9dc] text-[10px] font-bold font-mono transition-colors shadow-sm"
+                  title="View song repositories"
+                >
+                  Repos
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onOpenMessage) onOpenMessage(c.username);
+                  }}
+                  className="p-1 rounded-lg bg-[#fbf7f2] hover:bg-[#f3e9dc] border border-[#dfd3c3] text-[#5c4034] transition-colors"
+                  title="Chat"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>

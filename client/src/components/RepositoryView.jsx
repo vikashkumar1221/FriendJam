@@ -26,7 +26,7 @@ import {
   Heart
 } from 'lucide-react';
 
-export const RepositoryView = ({ repo, onBackToDashboard }) => {
+export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
   const { user } = useAuth();
   const [currentBranch, setCurrentBranch] = useState(repo.defaultBranch || 'main');
   const [branches, setBranches] = useState([]);
@@ -34,6 +34,7 @@ export const RepositoryView = ({ repo, onBackToDashboard }) => {
   const [repoData, setRepoData] = useState(repo);
   const [userRole, setUserRole] = useState('viewer');
   const [showBranchMenu, setShowBranchMenu] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     loadRepoMeta();
@@ -74,8 +75,21 @@ export const RepositoryView = ({ repo, onBackToDashboard }) => {
         </button>
 
         <div className="flex items-center space-x-2">
-          <span className="text-[#8c9099] font-mono text-[11px]">ROLE:</span>
-          <span className="bg-[#fff7ed] text-[#9a3412] px-2.5 py-0.5 rounded-full font-bold uppercase text-[11px] border border-[#fed7aa]">
+          <button
+            onClick={() => {
+              const url = `${window.location.origin}/u/${repoData.owner?.username || 'vikash'}`;
+              navigator.clipboard.writeText(url);
+              setCopiedLink(true);
+              setTimeout(() => setCopiedLink(false), 2500);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-[#f3e9dc] text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
+            title="Copy shareable link to this musician's public repositories"
+          >
+            <span>{copiedLink ? 'PORTFOLIO LINK COPIED!' : 'SHARE MUSICIAN REPOS'}</span>
+          </button>
+
+          <span className="text-[#816a5d] font-mono text-[11px]">ROLE:</span>
+          <span className="bg-[#f3e9dc] text-[#5c4034] px-2.5 py-0.5 rounded-full font-bold uppercase text-[11px] border border-[#dfd3c3]">
             {userRole}
           </span>
         </div>
@@ -88,10 +102,17 @@ export const RepositoryView = ({ repo, onBackToDashboard }) => {
           
           <div className="space-y-1.5">
             <div className="flex items-center space-x-2 text-xs font-mono">
-              <span className="text-[#8c9099]">@{repoData.owner?.username || 'vikash'}</span>
-              <span className="text-neutral-300">/</span>
-              <span className="text-[#1c1e21] font-bold">{repoData.slug}</span>
-              <span className="bg-[#f0ede6] text-[#555962] px-2 py-0.5 rounded-full uppercase text-[10px] font-medium">
+              <button
+                onClick={() => onViewProfile && onViewProfile(repoData.owner?.username || 'vikash')}
+                className="text-[#a67c52] hover:text-[#5c4034] hover:underline font-bold transition-colors cursor-pointer flex items-center space-x-1"
+                title={`View all public songs by @${repoData.owner?.username || 'vikash'}`}
+              >
+                <span>@{repoData.owner?.username || 'vikash'}</span>
+                <span className="text-[10px] bg-[#5c4034]/10 text-[#5c4034] px-1.5 py-0.2 rounded-md">View Musician Repos ➔</span>
+              </button>
+              <span className="text-[#dfd3c3]">/</span>
+              <span className="text-[#5c4034] font-bold">{repoData.slug}</span>
+              <span className="bg-[#f3e9dc] text-[#5c4034] px-2 py-0.5 rounded-full uppercase text-[10px] font-bold border border-[#dfd3c3]">
                 {repoData.visibility}
               </span>
             </div>

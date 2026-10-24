@@ -185,6 +185,87 @@ router.post('/', authenticateToken, async (req, res) => {
   }
 });
 
+// Get a musician's public portfolio & all their public song repositories (GitHub-style)
+router.get('/user/:username/public', optionalAuth, async (req, res) => {
+  try {
+    const username = req.params.username.toLowerCase();
+    const targetUser = await User.findOne({ username }).select('username displayName primaryRole instruments bio avatar createdAt');
+    if (!targetUser) {
+      return res.status(404).json({ error: `Musician @${username} not found.` });
+    }
+
+    const isSelf = req.user && req.user._id.toString() === targetUser._id.toString();
+
+    // Query owned repositories
+    const repoQuery = {
+      owner: targetUser._id,
+      isArchived: false
+    };
+    if (!isSelf) {
+      repoQuery.visibility = 'public';
+    }
+
+    const repos = await SongRepository.find(repoQuery)
+      .populate('owner', 'username displayName primaryRole avatar')
+      .sort({ updatedAt: -1 });
+
+    // Fetch stats for each repo (stems, commits, branches, members)
+    const reposWithStats = await Promise.all(repos.map(async (r) => {
+      const [branchCount, commitCount, memberCount, stemCount] = await Promise.all([
+        Branch.countDocuments({ repository: r._id }),
+        Commit.countDocuments({ repository: r._id }),
+        RepositoryMember.countDocuments({ repository: r._id }),
+        Asset.countDocuments({ repository: r._id, isDeleted: false })
+      ]);
+      return {
+        ...r.toObject(),
+        branchCount,
+        commitCount,
+        memberCount: memberCount + 1, // include owner
+        stemCount
+      };
+    }));
+
+    // Find collaborations/memberships where user participates in other musicians' songs
+    const memberships = await RepositoryMember.find({ user: targetUser._id })
+      .populate({
+        path: 'repository',
+        match: { isArchived: false, visibility: 'public' },
+        populate: { path: 'owner', select: 'username displayName avatar' }
+      });
+
+    const contributedRepos = memberships
+      .map(m => m.repository)
+      .filter(r => r && r.owner && r.owner._id.toString() !== targetUser._id.toString());
+
+    // Fetch recent takes/stems uploaded by this musician for portfolio audition
+    const sampleTakes = await Asset.find({ uploadedBy: targetUser._id, isDeleted: false })
+      .populate('repository', 'name slug genre bpm keySignature')
+      .sort({ createdAt: -1 })
+      .limit(6);
+
+    // Collect distinct genres
+    const genresSet = new Set();
+    reposWithStats.forEach(r => { if (r.genre) genresSet.add(r.genre); });
+
+    res.json({
+      user: targetUser,
+      repositories: reposWithStats,
+      contributions: contributedRepos,
+      sampleTakes,
+      stats: {
+        totalSongs: reposWithStats.length,
+        totalCollaborations: contributedRepos.length,
+        totalStemsRecorded: await Asset.countDocuments({ uploadedBy: targetUser._id, isDeleted: false }),
+        genres: Array.from(genresSet)
+      }
+    });
+  } catch (err) {
+    console.error('Error fetching public musician profile:', err);
+    res.status(500).json({ error: 'Failed to fetch musician portfolio.' });
+  }
+});
+
 // Get single repository by owner username and slug
 router.get('/by-slug/:username/:slug', optionalAuth, async (req, res) => {
   try {

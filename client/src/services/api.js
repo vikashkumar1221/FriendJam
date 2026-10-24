@@ -33,6 +33,12 @@ export const api = {
     return res.json();
   },
 
+  async getPublicProfile(username) {
+    const res = await fetch(`/api/repos/user/${username}/public`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error((await res.json()).error || 'Failed to load musician portfolio');
+    return res.json();
+  },
+
   async updateRepo(repoId, data) {
     const res = await fetch(`/api/repos/${repoId}`, {
       method: 'PUT',

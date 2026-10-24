@@ -11,7 +11,16 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
-export const TopNavbar = ({ onOpenNewRepoModal, onToggleSidebar, onSearch, searchQuery, activeNav = 'dashboard', setActiveNav, onToggleMessages }) => {
+export const TopNavbar = ({ 
+  onOpenNewRepoModal, 
+  onToggleSidebar, 
+  onSearch, 
+  searchQuery, 
+  activeNav = 'dashboard', 
+  setActiveNav, 
+  onToggleMessages,
+  onViewProfile 
+}) => {
   const { user, logout, switchDemoAccount } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -232,17 +241,55 @@ export const TopNavbar = ({ onOpenNewRepoModal, onToggleSidebar, onSearch, searc
 
           {/* User Persona Switcher & Logout Dropdown */}
           {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-soft-lg border border-[#e2ded5] z-50 p-2.5 text-xs">
-              <div className="px-3 py-2 border-b border-[#ece8e1] mb-2 bg-[#f8f5ee] rounded-xl">
-                <p className="font-bold uppercase tracking-wider text-[10px] text-[#7a7e85]">
+            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#dfd3c3] z-50 p-3 text-xs space-y-2">
+              
+              {/* Public Portfolio Header Action */}
+              <div className="p-3 bg-[#f3e9dc] rounded-xl border border-[#dfd3c3] space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-bold text-[#5c4034] text-xs leading-none">
+                      {user?.displayName || 'Vikash'}
+                    </p>
+                    <p className="text-[10px] font-mono text-[#a67c52] mt-0.5">
+                      @{user?.username} • {user?.primaryRole || 'Musician'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2 pt-1">
+                  <button
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      if (onViewProfile) onViewProfile(user?.username);
+                    }}
+                    className="flex-1 bg-[#5c4034] text-[#f3e9dc] hover:bg-[#4a3329] py-1.5 px-3 rounded-lg font-bold text-[11px] font-mono text-center transition-colors shadow-sm cursor-pointer"
+                  >
+                    View Public Portfolio
+                  </button>
+                  <button
+                    onClick={() => {
+                      const url = `${window.location.origin}/u/${user?.username}`;
+                      navigator.clipboard.writeText(url);
+                      alert(`Public portfolio link copied to clipboard!\n${url}\n\nSend this to anyone so they can review all your public song repositories!`);
+                    }}
+                    className="p-1.5 rounded-lg bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-neutral-100 transition-colors"
+                    title="Copy Shareable Link"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="px-3 py-1.5 border-b border-[#dfd3c3] bg-[#fbf7f2] rounded-xl">
+                <p className="font-bold uppercase tracking-wider text-[10px] text-[#816a5d]">
                   Switch Collaborator Persona
                 </p>
-                <p className="text-[#3b3e44] text-[10px] mt-0.5">
+                <p className="text-[#6e5a4a] text-[10px] mt-0.5">
                   Test multi-track permissions & takes:
                 </p>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1 max-h-56 overflow-y-auto">
                 {personas.map(p => (
                   <button
                     key={p.u}
@@ -250,23 +297,29 @@ export const TopNavbar = ({ onOpenNewRepoModal, onToggleSidebar, onSearch, searc
                     disabled={switching}
                     className={`w-full text-left px-3 py-2 rounded-xl border flex items-center justify-between transition-colors ${
                       user?.username === p.u 
-                        ? 'bg-[#fff7ed] border-[#fed7aa] text-[#9a3412] font-bold' 
-                        : 'bg-white border-transparent hover:bg-[#f5f2ec] text-[#2b2d30]'
+                        ? 'bg-[#f3e9dc] border-[#dfd3c3] text-[#5c4034] font-bold' 
+                        : 'bg-white border-transparent hover:bg-[#fbf7f2] text-[#5c4034]'
                     }`}
                   >
                     <div>
                       <div className="font-bold">@{p.u}</div>
-                      <div className="text-[10px] text-[#7a7e85]">{p.role}</div>
+                      <div className="text-[10px] text-[#816a5d]">{p.role}</div>
                     </div>
-                    {user?.username === p.u && <CheckCircle2 className="w-4 h-4 text-[#a84c26]" />}
+                    {user?.username === p.u && <CheckCircle2 className="w-4 h-4 text-[#5c4034]" />}
                   </button>
                 ))}
               </div>
 
-              <div className="mt-3 pt-2 border-t border-[#ece8e1] flex justify-between px-2">
-                <span className="text-[10px] text-neutral-400 self-center">
-                  Logged in as @{user?.username}
-                </span>
+              <div className="pt-2 border-t border-[#dfd3c3] flex justify-between px-2">
+                <button
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    if (onViewProfile) onViewProfile(user?.username);
+                  }}
+                  className="text-[10px] text-[#5c4034] font-bold underline hover:text-[#4a3329]"
+                >
+                  My Repositories Page
+                </button>
                 <button
                   onClick={logout}
                   className="text-red-700 hover:text-red-900 font-bold flex items-center space-x-1"
