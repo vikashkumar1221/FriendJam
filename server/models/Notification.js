@@ -21,12 +21,15 @@ const notificationSchema = new mongoose.Schema({
     enum: [
       'pr_opened',
       'pr_merged',
+      'pr_closed',
       'review_requested',
       'review_submitted',
       'take_uploaded',
       'conflict_detected',
       'branch_created',
       'commit_created',
+      'member_invited',
+      'comment_added',
       'mention'
     ],
     required: true

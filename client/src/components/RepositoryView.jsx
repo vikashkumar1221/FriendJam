@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import { MultitrackStudio } from './MultitrackStudio';
+import { RepoSongsPanel } from './RepoSongsPanel';
+import { UploadSongModal } from './UploadSongModal';
+import { usePlayer } from '../context/PlayerContext';
 import { LyricsWorkspace } from './LyricsWorkspace';
 import { CommitHistory } from './CommitHistory';
 import { PullRequestWorkspace } from './PullRequestWorkspace';
@@ -22,19 +25,24 @@ import {
   ChevronDown,
   ShieldCheck,
   Disc3,
-  Sparkles,
+  Upload,
   Heart
 } from 'lucide-react';
 
-export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
-  const { user } = useAuth();
+export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoDeleted }) => {
+  const { toast } = useToast();
+  const { addToQueue } = usePlayer();
   const [currentBranch, setCurrentBranch] = useState(repo.defaultBranch || 'main');
   const [branches, setBranches] = useState([]);
-  const [activeTab, setActiveTab] = useState('tracks'); // 'tracks', 'lyrics', 'commits', 'pulls', 'branches', 'settings', 'recovery'
+  const [activeTab, setActiveTab] = useState('songs'); // 'songs', 'tracks', 'lyrics', 'commits', 'pulls', 'branches', 'settings', 'recovery'
+  const [showUploadSongModal, setShowUploadSongModal] = useState(false);
+  const [songsRefreshKey, setSongsRefreshKey] = useState(0);
   const [repoData, setRepoData] = useState(repo);
   const [userRole, setUserRole] = useState('viewer');
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isStarred, setIsStarred] = useState(Boolean(repo.isStarred));
+  const [starCount, setStarCount] = useState(repo.starCount || 0);
 
   useEffect(() => {
     loadRepoMeta();
@@ -46,12 +54,26 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
       setRepoData(data.repository);
       setUserRole(data.userRole || 'viewer');
       setBranches(data.branches || []);
+      setIsStarred(Boolean(data.repository?.isStarred));
+      setStarCount(data.repository?.starCount || 0);
     } catch (err) {
-      console.error('Failed to load repo meta:', err);
+      toast.error('Failed to load repository: ' + err.message);
+    }
+  };
+
+  const handleToggleStar = async () => {
+    try {
+      const res = await api.toggleStar(repoData._id);
+      setIsStarred(res.isStarred);
+      setStarCount(res.starCount);
+      toast.success(res.isStarred ? 'Added to Favorite Songs' : 'Removed from Favorites');
+    } catch (err) {
+      toast.error(err.message);
     }
   };
 
   const tabs = [
+    { id: 'songs', label: 'Songs', icon: Disc3 },
     { id: 'tracks', label: 'Multitrack Studio', icon: Music },
     { id: 'lyrics', label: 'Lyrics Editor', icon: FileText },
     { id: 'commits', label: 'Commits Log', icon: GitCommit },
@@ -60,6 +82,8 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
     { id: 'settings', label: 'Collaborators & Access', icon: Settings },
     { id: 'recovery', label: 'Trash & Audit', icon: Trash2 },
   ];
+
+  const canUpload = ['contributor', 'maintainer', 'owner'].includes(userRole);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
@@ -75,11 +99,35 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
         </button>
 
         <div className="flex items-center space-x-2">
+          {canUpload && (
+            <button
+              onClick={() => setShowUploadSongModal(true)}
+              className="studio-btn-amber px-3.5 py-1.5 text-xs font-bold inline-flex items-center space-x-1.5 shadow-sm cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload Song</span>
+            </button>
+          )}
+
+          <button
+            onClick={handleToggleStar}
+            className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer ${
+              isStarred
+                ? 'bg-[#fff7ed] border-[#f5be57] text-[#a84c26]'
+                : 'bg-white dark:bg-[#1e1714] border-[#dfd3c3] dark:border-[#3c2d25] text-[#5c4034] dark:text-[#f3e9dc]'
+            }`}
+            title="Star / Favorite this song"
+          >
+            <Heart className={`w-3.5 h-3.5 ${isStarred ? 'fill-[#a84c26] text-[#a84c26]' : ''}`} />
+            <span>{starCount}</span>
+          </button>
+
           <button
             onClick={() => {
               const url = `${window.location.origin}/u/${repoData.owner?.username || 'vikash'}`;
               navigator.clipboard.writeText(url);
               setCopiedLink(true);
+              toast.success('Portfolio link copied!');
               setTimeout(() => setCopiedLink(false), 2500);
             }}
             className="px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-[#f3e9dc] text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
@@ -244,6 +292,16 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
 
       {/* Tab Panels */}
       <main className="transition-opacity">
+        {activeTab === 'songs' && (
+          <RepoSongsPanel
+            repo={repoData}
+            currentBranch={currentBranch}
+            userRole={userRole}
+            refreshKey={songsRefreshKey}
+            onOpenUpload={() => setShowUploadSongModal(true)}
+          />
+        )}
+
         {activeTab === 'tracks' && (
           <MultitrackStudio 
             repo={repoData} 
@@ -289,6 +347,10 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
           <CollaboratorSettings 
             repo={repoData} 
             onRepoUpdated={r => setRepoData(r)}
+            onRepoDeleted={id => {
+              if (onRepoDeleted) onRepoDeleted(id);
+              else onBackToDashboard();
+            }}
             userRole={userRole} 
           />
         )}
@@ -300,6 +362,19 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile }) => {
           />
         )}
       </main>
+
+      {showUploadSongModal && (
+        <UploadSongModal
+          repo={repoData}
+          currentBranch={currentBranch}
+          onClose={() => setShowUploadSongModal(false)}
+          onUploaded={(uploadedSong) => {
+            setSongsRefreshKey(k => k + 1);
+            setActiveTab('songs');
+            if (uploadedSong) addToQueue(uploadedSong);
+          }}
+        />
+      )}
 
     </div>
   );

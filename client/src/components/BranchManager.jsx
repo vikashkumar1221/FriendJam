@@ -1,20 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
+import { LyricsDiffView } from './LyricsDiffView';
 import { 
   GitBranch, 
   Plus, 
   Trash2, 
   ShieldCheck, 
-  GitCompare, 
-  ArrowRight,
-  Clock,
-  User,
-  Check
+  GitCompare
 } from 'lucide-react';
 
 export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole }) => {
-  const { user } = useAuth();
+  const { toast } = useToast();
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -56,11 +53,12 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
       setShowCreateModal(false);
       setNewBranchName('');
       await loadBranches();
+      toast.success(`Created branch "${res.branch.name}".`);
       if (onSwitchBranch) {
         onSwitchBranch(res.branch.name);
       }
     } catch (err) {
-      alert('Failed to create branch: ' + err.message);
+      toast.error('Failed to create branch: ' + err.message);
     } finally {
       setCreating(false);
     }
@@ -71,12 +69,13 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
 
     try {
       await api.deleteBranch(repo._id, branchName);
+      toast.success(`Branch "${branchName}" deleted.`);
       await loadBranches();
       if (currentBranch === branchName && onSwitchBranch) {
         onSwitchBranch(repo.defaultBranch || 'main');
       }
     } catch (err) {
-      alert('Delete failed: ' + err.message);
+      toast.error('Delete failed: ' + err.message);
     }
   };
 
@@ -87,7 +86,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
       const res = await api.compareBranches(repo._id, compareBase, compareHead);
       setCompareResult(res);
     } catch (err) {
-      alert('Comparison failed: ' + err.message);
+      toast.error('Comparison failed: ' + err.message);
     } finally {
       setComparing(false);
     }
@@ -334,22 +333,13 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
 
             {compareResult && (
               <div className="space-y-4 pt-2 border-t border-[#ece8e1] font-mono">
-                <div className="space-y-1">
-                  <span className="font-bold text-[#1c1e21] uppercase block text-[11px]">LYRICS CHANGES:</span>
-                  <div className="max-h-48 overflow-y-auto border border-[#e8e4dc] rounded-2xl divide-y divide-[#ece8e1] bg-[#fbfaf8]">
-                    {(compareResult.lyricsDiff || []).map((d, idx) => (
-                      <div key={idx} className={`p-2 flex items-start space-x-2 ${
-                        d.type === 'added' ? 'bg-emerald-50 text-emerald-950 font-medium' :
-                        d.type === 'removed' ? 'bg-red-50 text-red-950 line-through' :
-                        d.type === 'modified' ? 'bg-amber-50 text-amber-950 font-medium' :
-                        'text-neutral-700'
-                      }`}>
-                        <span className="w-4 font-bold">{d.type === 'added' ? '+' : d.type === 'removed' ? '-' : d.type === 'modified' ? '~' : ' '}</span>
-                        <span>{d.compareText !== null ? d.compareText : d.baseText}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <LyricsDiffView
+                  diff={compareResult.lyricsDiff || []}
+                  baseLabel={`Base: ${compareResult.base}`}
+                  headLabel={`Head: ${compareResult.head}`}
+                  defaultMode="split"
+                  maxHeight="max-h-60"
+                />
 
                 <div className="space-y-1">
                   <span className="font-bold text-[#1c1e21] uppercase block text-[11px]">AUDIO STEMS DELTA:</span>

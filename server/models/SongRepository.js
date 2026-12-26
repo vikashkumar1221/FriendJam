@@ -66,6 +66,19 @@ const songRepositorySchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  mood: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  tags: [{
+    type: String,
+    trim: true
+  }],
+  starredBy: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  }],
   isArchived: {
     type: Boolean,
     default: false

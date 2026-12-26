@@ -5,19 +5,19 @@ const Asset = require('../models/Asset');
 const LyricsDocument = require('../models/LyricsDocument');
 const PullRequest = require('../models/PullRequest');
 const AuditLog = require('../models/AuditLog');
-const { authenticateToken, requireRepoRole } = require('../middleware/auth');
+const { authenticateToken, optionalAuth, requireRepoRole } = require('../middleware/auth');
 const { computeLyricsDiff, compareTrackAssets } = require('../services/diffService');
 
-// List branches for repository
-router.get('/:repoId/branches', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+// List branches for repository (supports public read)
+router.get('/:repoId/branches', optionalAuth, requireRepoRole('viewer'), async (req, res) => {
   try {
     const branches = await Branch.find({ repository: req.repository._id })
       .populate('createdBy', 'username displayName')
-      .populate('headCommit')
+      .populate('headCommit', 'commitHash message createdAt author branch')
       .sort({ createdAt: -1 });
 
     res.json({ branches, protectedBranches: req.repository.protectedBranches || ['main'] });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch branches.' });
   }
 });
@@ -31,7 +31,11 @@ router.post('/:repoId/branches', authenticateToken, requireRepoRole('contributor
       return res.status(400).json({ error: 'Branch name is required.' });
     }
 
-    const cleanBranchName = name.trim().toLowerCase().replace(/[^a-z0-9/_-]/g, '-');
+    const cleanBranchName = name.trim().toLowerCase().replace(/[^a-z0-9/_-]/g, '-').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+    if (!cleanBranchName) {
+      return res.status(400).json({ error: 'Invalid branch name.' });
+    }
+
     const sourceBranchName = fromBranch || req.repository.defaultBranch || 'main';
 
     const existingBranch = await Branch.findOne({
@@ -40,7 +44,7 @@ router.post('/:repoId/branches', authenticateToken, requireRepoRole('contributor
     });
 
     if (existingBranch) {
-      return res.status(400).json({ error: `Branch "${cleanBranchName}" already exists.` });
+      return res.status(409).json({ error: `Branch "${cleanBranchName}" already exists.` });
     }
 
     const parentBranch = await Branch.findOne({
@@ -58,6 +62,7 @@ router.post('/:repoId/branches', authenticateToken, requireRepoRole('contributor
     });
 
     await newBranch.save();
+    await newBranch.populate('createdBy', 'username displayName');
 
     // Copy lyrics state from source branch
     const sourceLyrics = await LyricsDocument.findOne({
@@ -81,6 +86,20 @@ router.post('/:repoId/branches', authenticateToken, requireRepoRole('contributor
         publishedCommitId: sourceLyrics.publishedCommitId
       });
       await clonedLyrics.save();
+    } else {
+      await new LyricsDocument({
+        repository: req.repository._id,
+        branch: cleanBranchName,
+        title: `${req.repository.name} - Lyrics`,
+        rawText: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]',
+        sections: [],
+        version: 1,
+        draft: {
+          rawText: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]',
+          lastEditedBy: req.user._id,
+          lastSavedAt: new Date()
+        }
+      }).save();
     }
 
     // Copy active track state from source branch
@@ -113,6 +132,10 @@ router.post('/:repoId/branches', authenticateToken, requireRepoRole('contributor
       details: `Created new branch "${cleanBranchName}" branched off "${sourceBranchName}".`
     }).save();
 
+    if (req.io) {
+      req.io.to(`repo:${req.repository._id}`).emit('repo_updated', { type: 'branch_created', branch: cleanBranchName });
+    }
+
     res.status(201).json({ branch: newBranch });
   } catch (err) {
     console.error('Error creating branch:', err);
@@ -121,7 +144,7 @@ router.post('/:repoId/branches', authenticateToken, requireRepoRole('contributor
 });
 
 // Compare two branches (diff lyrics and tracks)
-router.get('/:repoId/branches/compare', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+router.get('/:repoId/branches/compare', optionalAuth, requireRepoRole('viewer'), async (req, res) => {
   try {
     const { base, head } = req.query;
 
@@ -129,16 +152,17 @@ router.get('/:repoId/branches/compare', authenticateToken, requireRepoRole('view
       return res.status(400).json({ error: 'Both "base" and "head" branch query parameters are required.' });
     }
 
-    const baseLyrics = await LyricsDocument.findOne({ repository: req.repository._id, branch: base });
-    const headLyrics = await LyricsDocument.findOne({ repository: req.repository._id, branch: head });
+    const [baseLyrics, headLyrics, baseTracks, headTracks] = await Promise.all([
+      LyricsDocument.findOne({ repository: req.repository._id, branch: base }),
+      LyricsDocument.findOne({ repository: req.repository._id, branch: head }),
+      Asset.find({ repository: req.repository._id, branch: base, isDeleted: false }),
+      Asset.find({ repository: req.repository._id, branch: head, isDeleted: false })
+    ]);
 
     const lyricsDiff = computeLyricsDiff(
       baseLyrics ? baseLyrics.rawText : '',
       headLyrics ? headLyrics.rawText : ''
     );
-
-    const baseTracks = await Asset.find({ repository: req.repository._id, branch: base, isDeleted: false });
-    const headTracks = await Asset.find({ repository: req.repository._id, branch: head, isDeleted: false });
 
     const trackComparison = compareTrackAssets(headTracks, baseTracks);
 
@@ -159,13 +183,12 @@ router.get('/:repoId/branches/compare', authenticateToken, requireRepoRole('view
 // Delete branch
 router.delete('/:repoId/branches/:branchName', authenticateToken, requireRepoRole('maintainer'), async (req, res) => {
   try {
-    const { branchName } = req.params;
+    const branchName = decodeURIComponent(req.params.branchName);
 
-    if (branchName === 'main' || req.repository.protectedBranches.includes(branchName)) {
+    if (branchName === (req.repository.defaultBranch || 'main') || (req.repository.protectedBranches || []).includes(branchName)) {
       return res.status(400).json({ error: `Cannot delete protected branch "${branchName}".` });
     }
 
-    // Check if branch has an open PR
     const openPR = await PullRequest.findOne({
       repository: req.repository._id,
       sourceBranch: branchName,
@@ -178,12 +201,15 @@ router.delete('/:repoId/branches/:branchName', authenticateToken, requireRepoRol
       });
     }
 
-    await Branch.findOneAndDelete({
+    const deleted = await Branch.findOneAndDelete({
       repository: req.repository._id,
       name: branchName
     });
 
-    // Clean up branch assets and lyrics
+    if (!deleted) {
+      return res.status(404).json({ error: `Branch "${branchName}" not found.` });
+    }
+
     await Asset.deleteMany({ repository: req.repository._id, branch: branchName });
     await LyricsDocument.deleteMany({ repository: req.repository._id, branch: branchName });
 
@@ -194,8 +220,12 @@ router.delete('/:repoId/branches/:branchName', authenticateToken, requireRepoRol
       details: `Deleted branch "${branchName}".`
     }).save();
 
+    if (req.io) {
+      req.io.to(`repo:${req.repository._id}`).emit('repo_updated', { type: 'branch_deleted', branch: branchName });
+    }
+
     res.json({ message: `Branch "${branchName}" successfully deleted.` });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to delete branch.' });
   }
 });

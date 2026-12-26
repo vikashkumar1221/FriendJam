@@ -1,22 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import { 
-  Users, 
   UserPlus, 
-  ShieldCheck, 
   Trash2, 
-  Settings, 
-  Save, 
-  Key, 
-  Music, 
-  Lock, 
-  CheckCircle2,
-  Sliders
+  AlertTriangle
 } from 'lucide-react';
 
-export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
-  const { user } = useAuth();
+export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userRole }) => {
+  const { toast } = useToast();
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -60,10 +52,10 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
     setSavingSettings(true);
     try {
       const res = await api.updateRepo(repo._id, repoSettings);
-      alert('Repository configuration updated successfully!');
+      toast.success('Repository configuration updated!');
       if (onRepoUpdated) onRepoUpdated(res.repository);
     } catch (err) {
-      alert('Update failed: ' + err.message);
+      toast.error('Update failed: ' + err.message);
     } finally {
       setSavingSettings(false);
     }
@@ -83,11 +75,21 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
       setShowInviteModal(false);
       setInviteUsername('');
       await loadMembers();
-      alert('Collaborator invited successfully!');
+      toast.success('Collaborator added and notified!');
     } catch (err) {
-      alert('Invite failed: ' + err.message);
+      toast.error('Invite failed: ' + err.message);
     } finally {
       setInviting(false);
+    }
+  };
+
+  const handleRoleChange = async (userId, nextRole) => {
+    try {
+      await api.updateMemberRole(repo._id, userId, { role: nextRole });
+      setMembers(prev => prev.map(m => m.user?._id === userId ? { ...m, role: nextRole } : m));
+      toast.success(`Updated collaborator role to ${nextRole}.`);
+    } catch (err) {
+      toast.error('Role update failed: ' + err.message);
     }
   };
 
@@ -96,11 +98,36 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
     try {
       await api.removeMember(repo._id, userId);
       await loadMembers();
+      toast.success('Collaborator removed.');
     } catch (err) {
-      alert('Remove failed: ' + err.message);
+      toast.error('Remove failed: ' + err.message);
     }
   };
 
+  const handleArchiveRepo = async () => {
+    if (!confirm(`Archive "${repo.name}"? It will be hidden from your active dashboard.`)) return;
+    try {
+      const res = await api.deleteRepo(repo._id, false);
+      toast.success(res.message);
+      if (onRepoDeleted) onRepoDeleted(repo._id);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handlePermanentDelete = async () => {
+    const typed = prompt(`Type "${repo.name}" to permanently delete this repository and all its branches, commits, and comments:`);
+    if (typed !== repo.name) return toast.info('Deletion cancelled.');
+    try {
+      const res = await api.deleteRepo(repo._id, true);
+      toast.success(res.message);
+      if (onRepoDeleted) onRepoDeleted(repo._id);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const isOwner = userRole === 'owner';
   const isOwnerOrMaintainer = userRole === 'owner' || userRole === 'maintainer';
 
   return (
@@ -170,13 +197,26 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
               </div>
 
               <div className="flex items-center space-x-3">
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
-                  m.role === 'maintainer' ? 'bg-[#ffedd5] text-[#9a3412]' :
-                  m.role === 'contributor' ? 'bg-[#eff6ff] text-[#2563eb]' :
-                  m.role === 'reviewer' ? 'bg-[#faf5ff] text-[#7c3aed]' : 'bg-[#f0ede6] text-[#555962]'
-                }`}>
-                  {m.role}
-                </span>
+                {isOwnerOrMaintainer ? (
+                  <select
+                    value={m.role}
+                    onChange={e => handleRoleChange(m.user?._id, e.target.value)}
+                    className="studio-input py-1 px-2 text-[10px] font-mono font-bold uppercase"
+                  >
+                    <option value="maintainer">maintainer</option>
+                    <option value="contributor">contributor</option>
+                    <option value="reviewer">reviewer</option>
+                    <option value="viewer">viewer</option>
+                  </select>
+                ) : (
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
+                    m.role === 'maintainer' ? 'bg-[#ffedd5] text-[#9a3412]' :
+                    m.role === 'contributor' ? 'bg-[#eff6ff] text-[#2563eb]' :
+                    m.role === 'reviewer' ? 'bg-[#faf5ff] text-[#7c3aed]' : 'bg-[#f0ede6] text-[#555962]'
+                  }`}>
+                    {m.role}
+                  </span>
+                )}
 
                 {isOwnerOrMaintainer && (
                   <button
@@ -289,6 +329,22 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-bold mb-1">VISIBILITY</label>
+              <select
+                disabled={!isOwner}
+                value={repoSettings.visibility}
+                onChange={e => setRepoSettings({ ...repoSettings, visibility: e.target.value })}
+                className="studio-input w-full bg-white font-mono text-xs"
+              >
+                <option value="public">Public (Visible in musician portfolios)</option>
+                <option value="private">Private (Members only — audio protected)</option>
+                <option value="unlisted">Unlisted (Link access only)</option>
+              </select>
+            </div>
+          </div>
+
           {isOwnerOrMaintainer && (
             <div className="pt-2">
               <button
@@ -302,6 +358,30 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, userRole }) => {
           )}
         </form>
       </div>
+
+      {/* Danger Zone (Owner Only) */}
+      {isOwner && (
+        <div className="bg-red-50/70 p-6 rounded-3xl border border-red-200 space-y-4">
+          <div className="flex items-center space-x-2 text-red-900 font-bold font-mono uppercase">
+            <AlertTriangle className="w-4 h-4 text-red-600" />
+            <span>Danger Zone (Owner Only)</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-bold text-red-950">Archive or Delete "{repo.name}"</p>
+              <p className="text-[11px] text-red-800">Archiving hides the repository safely. Permanent deletion removes all branches, commits, and comments.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={handleArchiveRepo} className="px-4 py-2 rounded-xl border border-red-300 bg-white text-red-800 font-bold hover:bg-red-100">
+                Archive Repo
+              </button>
+              <button type="button" onClick={handlePermanentDelete} className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700">
+                Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Invite Member Modal */}
       {showInviteModal && (

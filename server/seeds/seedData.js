@@ -301,27 +301,128 @@ Adhoori kahani...`,
   });
   await mainBranch.save();
 
-  // Create contributor branch: vocals/maya-harmonies
+  // Create contributor branch: vocals/maya-harmonies with REAL divergent lyrics & commit!
+  const vocalsLyricsText = `[Intro]
+(Soft acoustic picking in E minor)
+
+[Verse 1]
+Khidki pe bachi hai dhoop thodi si
+Dhoondhe tujhe ye raahein khoi si
+Kagaz pe jo likhi thi baatein
+Woh raat mein hi reh gayi
+
+[Chorus]
+Adhoori kahani, adhoore se hum
+Chalte rahe be-irada kadam
+Na manzil ka pata, na lautne ka gham
+Adhoori kahani, adhoore se hum
+(Ooh, higher octave harmony enters here)
+
+[Verse 2]
+Khaamoshiyon mein dabi ek sada
+Poochhe hawaon se tera pata
+
+[Bridge]
+Kash yeh lamha yahin theher jaye
+Raste naye koi mod le jaye
+
+[Outro]
+Adhoore se hum...
+Adhoori kahani...
+(Soft vocal fade into E minor pad)`;
+
+  const mayaCommit = new Commit({
+    repository: repo._id,
+    branch: 'vocals/maya-harmonies',
+    commitHash: 'c91f4a2',
+    parentCommits: [initialCommit._id],
+    message: 'Add chorus higher-octave harmony cues and outro vocal fade notes',
+    author: maya._id,
+    snapshot: {
+      lyrics: { content: vocalsLyricsText, sections: [], version: 2 },
+      tracks: [
+        { trackName: 'Acoustic Guitar', category: 'guitar', takeId: 'take-gt-01', takeNumber: 1, label: 'Take 01 (Fingerpicked Martin D-28)', audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav', duration: 16 },
+        { trackName: 'Lead Vocals', category: 'vocals', takeId: 'take-vc-02', takeNumber: 2, label: 'Take 02 (Higher Octave Harmony)', audioUrl: '/uploads/audio/adhoori-vocals-take-01.wav', duration: 16 }
+      ]
+    },
+    changes: {
+      lyricsChanged: true,
+      addedTakes: [{ trackName: 'Lead Vocals', takeNumber: 2, label: 'Take 02 (Higher Octave Harmony)' }]
+    },
+    createdAt: new Date(Date.now() - 3600000 * 5)
+  });
+  await mayaCommit.save();
+
   const vocalsBranch = new Branch({
     repository: repo._id,
     name: 'vocals/maya-harmonies',
     createdFromBranch: 'main',
-    headCommit: initialCommit._id,
+    headCommit: mayaCommit._id,
     isProtected: false,
     createdBy: maya._id
   });
   await vocalsBranch.save();
 
+  // Seed LyricsDocument & Assets for vocals/maya-harmonies so PR diff works!
+  await new LyricsDocument({
+    repository: repo._id,
+    branch: 'vocals/maya-harmonies',
+    title: 'Adhoori Kahani - Maya Harmonies',
+    rawText: vocalsLyricsText,
+    sections: [
+      { sectionId: 's-chorus', label: 'Chorus', lines: [
+        { lineId: 'l-5', text: 'Adhoori kahani, adhoore se hum', contributor: maya._id, contributorName: maya.displayName },
+        { lineId: 'l-8b', text: '(Ooh, higher octave harmony enters here)', contributor: maya._id, contributorName: maya.displayName }
+      ]}
+    ],
+    version: 2,
+    draft: { rawText: vocalsLyricsText, lastEditedBy: maya._id, lastSavedAt: new Date(Date.now() - 3600000 * 5) },
+    publishedCommitId: mayaCommit._id
+  }).save();
+
   // Create contributor branch: guitar/ambient-textures
+  const guitarCommit = new Commit({
+    repository: repo._id,
+    branch: 'guitar/ambient-textures',
+    commitHash: 'd44e7b8',
+    parentCommits: [initialCommit._id],
+    message: 'Add ambient shimmer guitar swell notes for Bridge transition',
+    author: sid._id,
+    snapshot: {
+      lyrics: { content: initialCommit.snapshot.lyrics.content, sections: [], version: 1 },
+      tracks: [
+        { trackName: 'Acoustic Guitar', category: 'guitar', takeId: 'take-gt-01', takeNumber: 1, label: 'Take 01 (Fingerpicked Martin D-28)', audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav', duration: 16 },
+        { trackName: 'Ambient Swells', category: 'guitar', takeId: 'take-amb-01', takeNumber: 1, label: 'Take 01 (Shimmer Delay)', audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav', duration: 16 }
+      ]
+    },
+    changes: {
+      lyricsChanged: false,
+      addedTakes: [{ trackName: 'Ambient Swells', takeNumber: 1, label: 'Take 01 (Shimmer Delay)' }]
+    },
+    createdAt: new Date(Date.now() - 3600000 * 3)
+  });
+  await guitarCommit.save();
+
   const guitarBranch = new Branch({
     repository: repo._id,
     name: 'guitar/ambient-textures',
     createdFromBranch: 'main',
-    headCommit: initialCommit._id,
+    headCommit: guitarCommit._id,
     isProtected: false,
     createdBy: sid._id
   });
   await guitarBranch.save();
+
+  await new LyricsDocument({
+    repository: repo._id,
+    branch: 'guitar/ambient-textures',
+    title: 'Adhoori Kahani - Ambient Guitar',
+    rawText: initialCommit.snapshot.lyrics.content,
+    sections: [],
+    version: 1,
+    draft: { rawText: initialCommit.snapshot.lyrics.content, lastEditedBy: sid._id, lastSavedAt: new Date(Date.now() - 3600000 * 3) },
+    publishedCommitId: guitarCommit._id
+  }).save();
 
   // Create LyricsDocument for main
   const mainLyrics = new LyricsDocument({
@@ -522,6 +623,69 @@ Adhoori kahani...`,
   });
   await vocalsTrack.save();
 
+  // Mirror tracks into feature branches so branch comparisons & PR merges have rich diffs
+  await new Asset({
+    repository: repo._id,
+    branch: 'vocals/maya-harmonies',
+    trackName: 'Acoustic Guitar',
+    category: 'guitar',
+    activeTakeId: 'take-gt-01',
+    volume: 78,
+    pan: -15,
+    takes: guitarTrack.takes
+  }).save();
+
+  await new Asset({
+    repository: repo._id,
+    branch: 'vocals/maya-harmonies',
+    trackName: 'Lead Vocals',
+    category: 'vocals',
+    activeTakeId: 'take-vc-02',
+    volume: 88,
+    pan: 0,
+    takes: [
+      ...vocalsTrack.takes,
+      {
+        takeId: 'take-vc-02',
+        takeNumber: 2,
+        label: 'Take 02 (Higher Octave Harmony)',
+        audioUrl: '/uploads/audio/adhoori-vocals-take-01.wav',
+        originalFileName: 'adhoori-vocals-harmony-take-02.wav',
+        duration: 16,
+        sampleRate: 44100,
+        fileSize: fs.existsSync(vocalsPath) ? fs.statSync(vocalsPath).size : 1411244,
+        waveformData: extractWaveformPeaks(vocalsPath, 100),
+        uploadedBy: maya._id,
+        notes: '3-part harmony layer for the chorus.',
+        createdAt: new Date(Date.now() - 3600000 * 5)
+      }
+    ]
+  }).save();
+
+  await new Asset({
+    repository: repo._id,
+    branch: 'guitar/ambient-textures',
+    trackName: 'Ambient Swells',
+    category: 'guitar',
+    activeTakeId: 'take-amb-01',
+    volume: 68,
+    pan: 25,
+    takes: [{
+      takeId: 'take-amb-01',
+      takeNumber: 1,
+      label: 'Take 01 (Shimmer Reverb Swells)',
+      audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav',
+      originalFileName: 'adhoori-ambient-swells-01.wav',
+      duration: 16,
+      sampleRate: 44100,
+      fileSize: fs.existsSync(guitarPath) ? fs.statSync(guitarPath).size : 1411244,
+      waveformData: extractWaveformPeaks(guitarPath, 100),
+      uploadedBy: sid._id,
+      notes: 'Strymon BigSky bloom swell into bridge.',
+      createdAt: new Date(Date.now() - 3600000 * 3)
+    }]
+  }).save();
+
   // Create commit 2: Stems added
   const commit2Hash = 'b82e910';
   const commit2 = new Commit({
@@ -550,7 +714,8 @@ Adhoori kahani...`,
         { trackName: 'Sub Bass & Warm 808', takeNumber: 1, label: 'Take 01' },
         { trackName: 'Acoustic Drums', takeNumber: 1, label: 'Take 01' }
       ]
-    }
+    },
+    createdAt: new Date(Date.now() - 3600000 * 12)
   });
   await commit2.save();
 
@@ -664,6 +829,116 @@ Adhoori kahani...`,
   await new RepositoryMember({ repository: repo5._id, user: sid._id, role: 'contributor', instrumentRole: 'Electric Guitar' }).save();
   await new RepositoryMember({ repository: repo5._id, user: rohan._id, role: 'contributor', instrumentRole: 'Bass' }).save();
 
+  // Helper to seed main branch, initial commit, lyrics doc, and sample stems for secondary repos
+  const secondaryRepos = [
+    { doc: repo2, owner: neha, lyrics: '[Intro]\n(Rain on window, soft Rhodes chords)\n\n[Verse 1]\nNeon reflections on the wet asphalt\nCity slowing down as the midnight halts\n\n[Chorus]\nRaat ke safar mein kho jaayein hum\nSaath hai ye dhun, bhool jaayein gham' },
+    { doc: repo3, owner: vikash, lyrics: '[Intro]\n(Overdriven fuzz guitar riff)\n\n[Verse 1]\nTurning up the static till the speakers shake\nEvery single chord is a vow we break\n\n[Chorus]\nLaal dhun mein jalti hai raat\nChalti hai dhadkan apni hi baat' },
+    { doc: repo4, owner: arjun, lyrics: '[Intro]\n(3/4 fingerstyle acoustic waltz)\n\n[Verse 1]\nSheher se door, pahadon ki chhaon\nDheere chalti hai waqt ki naav\n\n[Chorus]\nKhule aasmaan ke neeche\nSaare shor reh gaye peeche' },
+    { doc: repo5, owner: vikash, lyrics: '[Intro]\n(Bright synth arpeggio in D major)\n\n[Verse 1]\nGolden morning spilling through the blinds\nLeaving all the heavy yesterdays behind\n\n[Chorus]\nNayi subah hai, nayi hai sada\nAaj hawaon mein khushi ki wafa' }
+  ];
+
+  for (const item of secondaryRepos) {
+    const h = crypto.randomBytes(4).toString('hex');
+    const c = await new Commit({
+      repository: item.doc._id,
+      branch: 'main',
+      commitHash: h,
+      message: `Initial demo arrangement & lyrics for "${item.doc.name}"`,
+      author: item.owner._id,
+      snapshot: { lyrics: { content: item.lyrics, sections: [], version: 1 }, tracks: [] },
+      changes: { lyricsChanged: true }
+    }).save();
+
+    await new Branch({
+      repository: item.doc._id,
+      name: 'main',
+      headCommit: c._id,
+      isProtected: true,
+      createdBy: item.owner._id
+    }).save();
+
+    await new LyricsDocument({
+      repository: item.doc._id,
+      branch: 'main',
+      title: `${item.doc.name} - Lyrics`,
+      rawText: item.lyrics,
+      sections: [],
+      version: 1,
+      draft: { rawText: item.lyrics, lastEditedBy: item.owner._id, lastSavedAt: new Date() },
+      publishedCommitId: c._id
+    }).save();
+
+    await new Asset({
+      repository: item.doc._id,
+      branch: 'main',
+      trackName: 'Guide Guitar / Keys',
+      category: item.doc.slug === 'raat-ke-safar' ? 'keys' : 'guitar',
+      activeTakeId: `take-${item.doc.slug}-01`,
+      volume: 80,
+      pan: 0,
+      takes: [{
+        takeId: `take-${item.doc.slug}-01`,
+        takeNumber: 1,
+        label: 'Take 01 (Arrangement Scratch)',
+        audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav',
+        originalFileName: `${item.doc.slug}-guide-01.wav`,
+        duration: 16,
+        sampleRate: 44100,
+        fileSize: fs.existsSync(guitarPath) ? fs.statSync(guitarPath).size : 1411244,
+        waveformData: extractWaveformPeaks(guitarPath, 100),
+        uploadedBy: item.owner._id,
+        notes: 'Initial guide stem for tempo & key reference.',
+        createdAt: new Date(Date.now() - 3600000 * 24)
+      }]
+    }).save();
+  }
+
+  // Create Song 6: Private demo repo to verify private access controls
+  const privateRepo = await new SongRepository({
+    name: 'Unreleased Midnight Vault',
+    slug: 'unreleased-midnight-vault',
+    description: 'Private demo sketches and voice memos reserved for band members only.',
+    genre: 'Ambient / Experimental',
+    bpm: 92,
+    keySignature: 'F# Minor',
+    timeSignature: '4/4',
+    status: 'Idea / Jam',
+    visibility: 'private',
+    owner: vikash._id,
+    defaultBranch: 'main',
+    protectedBranches: ['main']
+  }).save();
+
+  const privHash = crypto.randomBytes(4).toString('hex');
+  const privCommit = await new Commit({
+    repository: privateRepo._id,
+    branch: 'main',
+    commitHash: privHash,
+    message: 'Private initial sketch',
+    author: vikash._id,
+    snapshot: { lyrics: { content: '[Verse 1]\nKeeping this melody quiet until release day...', sections: [], version: 1 }, tracks: [] },
+    changes: { lyricsChanged: true }
+  }).save();
+  await new Branch({ repository: privateRepo._id, name: 'main', headCommit: privCommit._id, isProtected: true, createdBy: vikash._id }).save();
+  await new LyricsDocument({
+    repository: privateRepo._id,
+    branch: 'main',
+    title: 'Unreleased Midnight Vault - Draft',
+    rawText: '[Verse 1]\nKeeping this melody quiet until release day...',
+    version: 1,
+    draft: { rawText: '[Verse 1]\nKeeping this melody quiet until release day...', lastEditedBy: vikash._id, lastSavedAt: new Date() },
+    publishedCommitId: privCommit._id
+  }).save();
+
+  // Seed initial direct messages in MongoDB for StudioMessageBox
+  const Message = require('../models/Message');
+  await Message.insertMany([
+    { sender: maya._id, recipient: vikash._id, content: 'Hey Vikash! Just uploaded the higher-octave vocal harmony cues on vocals/maya-harmonies.', stemRef: 'adhoori-vocals-harmony-take-02.wav', repository: repo._id, isRead: false, createdAt: new Date(Date.now() - 3600000 * 2) },
+    { sender: vikash._id, recipient: maya._id, content: 'Super clean Maya! Checking PR #1 diff and aligning with the Martin D-28 track now.', repository: repo._id, isRead: true, createdAt: new Date(Date.now() - 3600000 * 1.5) },
+    { sender: neha._id, recipient: vikash._id, content: 'Added Rhodes chords idea on Raat Ke Safar. Locked at 78 BPM in D Minor!', repository: repo2._id, isRead: false, createdAt: new Date(Date.now() - 3600000 * 24) },
+    { sender: sid._id, recipient: vikash._id, content: 'Pushed ambient shimmer swells on guitar/ambient-textures. Give it a listen!', repository: repo._id, isRead: true, createdAt: new Date(Date.now() - 3600000 * 6) }
+  ]);
+
   // Add realistic comments:
   // 1. Timestamp comment on audio waveform
   await new Comment({
@@ -748,7 +1023,7 @@ Adhoori kahani...`,
     repository: repo._id,
     user: arjun._id,
     action: 'COMMENT_POSTED',
-    details: 'commented on Ahoori Kahani: "This chorus sounds amazing! 🔥"',
+    details: 'commented on Adhoori Kahani: "This chorus sounds amazing!"',
     createdAt: new Date(Date.now() - 3600000 * 4)
   }).save();
 

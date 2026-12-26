@@ -14,9 +14,9 @@ const storage = multer.diskStorage({
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + crypto.randomBytes(6).toString('hex');
-    const ext = path.extname(file.originalname).toLowerCase();
-    const cleanBase = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
-    cb(null, `${cleanBase}-${uniqueSuffix}${ext}`);
+    const ext = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '');
+    const cleanBase = path.basename(file.originalname, path.extname(file.originalname)).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60) || 'audio';
+    cb(null, `${cleanBase}-${uniqueSuffix}${ext || '.wav'}`);
   }
 });
 
@@ -24,37 +24,43 @@ const fileFilter = (req, file, cb) => {
   const allowedMimes = [
     'audio/wav',
     'audio/x-wav',
+    'audio/wave',
     'audio/mpeg',
     'audio/mp3',
     'audio/ogg',
     'audio/flac',
     'audio/x-flac',
     'audio/aac',
+    'audio/mp4',
     'audio/m4a',
     'audio/x-m4a',
     'audio/webm',
-    'application/octet-stream' // fallback for some browsers
+    'audio/aiff',
+    'audio/x-aiff'
   ];
 
-  const allowedExts = ['.wav', '.mp3', '.ogg', '.flac', '.m4a', '.aac', '.webm'];
+  const allowedExts = ['.wav', '.mp3', '.ogg', '.flac', '.m4a', '.aac', '.webm', '.aiff', '.aif'];
   const ext = path.extname(file.originalname).toLowerCase();
 
-  if (allowedMimes.includes(file.mimetype) || allowedExts.includes(ext)) {
+  if (allowedMimes.includes(file.mimetype) || (file.mimetype === 'application/octet-stream' && allowedExts.includes(ext))) {
     cb(null, true);
   } else {
-    cb(new Error(`Unsupported audio format (${file.mimetype || ext}). Please upload WAV, MP3, FLAC, OGG, or M4A.`));
+    cb(new Error(`Unsupported audio format (${file.mimetype || ext}). Please upload WAV, MP3, FLAC, OGG, M4A, AAC, AIFF, or WebM.`));
   }
 };
+
+const MAX_AUDIO_SIZE_BYTES = Number(process.env.MAX_AUDIO_UPLOAD_MB || 150) * 1024 * 1024;
 
 const audioUpload = multer({
   storage: storage,
   fileFilter: fileFilter,
   limits: {
-    fileSize: 100 * 1024 * 1024 // 100 MB max audio file
+    fileSize: MAX_AUDIO_SIZE_BYTES
   }
 });
 
 module.exports = {
   audioUpload,
-  UPLOADS_DIR
+  UPLOADS_DIR,
+  MAX_AUDIO_SIZE_BYTES
 };

@@ -1,15 +1,32 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const SongRepository = require('../models/SongRepository');
 const RepositoryMember = require('../models/RepositoryMember');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'musiccollab_super_secret_jwt_key_2026';
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable must be set in production.');
+  }
+  console.warn('[Security] JWT_SECRET not set in env; using development fallback secret.');
+  return 'friendjam_dev_secret_key_change_in_production_2026';
+})();
 
-// Verify Bearer JWT
+// Verify Bearer JWT (or query token strictly for audio streaming tags)
+function extractToken(req) {
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.split(' ')[1];
+  }
+  if (req.query && typeof req.query.token === 'string' && req.query.token.length > 10) {
+    return req.query.token;
+  }
+  return null;
+}
+
 async function authenticateToken(req, res, next) {
   try {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+    const token = extractToken(req);
 
     if (!token) {
       return res.status(401).json({ error: 'Access denied: No authentication token provided.' });
@@ -24,7 +41,7 @@ async function authenticateToken(req, res, next) {
 
     req.user = user;
     next();
-  } catch (err) {
+  } catch {
     return res.status(401).json({ error: 'Invalid or expired authentication token.' });
   }
 }
@@ -32,8 +49,7 @@ async function authenticateToken(req, res, next) {
 // Optional auth for public repo access
 async function optionalAuth(req, res, next) {
   try {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+    const token = extractToken(req);
     if (token) {
       const decoded = jwt.verify(token, JWT_SECRET);
       req.user = await User.findById(decoded.userId).select('-passwordHash');
@@ -63,12 +79,27 @@ function requireRepoRole(minimumRole) {
         return res.status(400).json({ error: 'Repository ID is required for authorization check.' });
       }
 
+      if (!mongoose.Types.ObjectId.isValid(repositoryId)) {
+        return res.status(400).json({ error: 'Invalid repository ID format.' });
+      }
+
       const repository = await SongRepository.findById(repositoryId);
       if (!repository) {
         return res.status(404).json({ error: 'Repository not found.' });
       }
 
       req.repository = repository;
+
+      // Public read access allowed even without login when minimumRole is viewer
+      const isPublicReadable = (repository.visibility === 'public' || repository.visibility === 'unlisted') && minimumRole === 'viewer';
+
+      if (!req.user) {
+        if (isPublicReadable) {
+          req.repoRole = 'viewer';
+          return next();
+        }
+        return res.status(401).json({ error: 'Authentication required to access this repository.' });
+      }
 
       // Check if user is owner of repo
       if (repository.owner.toString() === req.user._id.toString()) {
@@ -83,8 +114,7 @@ function requireRepoRole(minimumRole) {
       });
 
       if (!member) {
-        // If repo is public and minimum required is viewer, allow read
-        if (repository.visibility === 'public' && minimumRole === 'viewer') {
+        if (isPublicReadable) {
           req.repoRole = 'viewer';
           return next();
         }
@@ -110,10 +140,40 @@ function requireRepoRole(minimumRole) {
   };
 }
 
+/**
+ * Helper: determine whether a given user (nullable) can read a repository
+ */
+async function canReadRepository(repository, user) {
+  if (!repository) return false;
+  if (repository.visibility === 'public' || repository.visibility === 'unlisted') return true;
+  if (!user) return false;
+  if (repository.owner.toString() === user._id.toString()) return true;
+  const member = await RepositoryMember.findOne({ repository: repository._id, user: user._id }).select('_id');
+  return Boolean(member);
+}
+
+/**
+ * Helper: return Set/array of repository IDs the user owns or belongs to
+ */
+async function getAccessibleRepoIds(user) {
+  if (!user) return [];
+  const [owned, memberships] = await Promise.all([
+    SongRepository.find({ owner: user._id }).select('_id'),
+    RepositoryMember.find({ user: user._id }).select('repository')
+  ]);
+  const ids = new Set();
+  owned.forEach(r => ids.add(r._id.toString()));
+  memberships.forEach(m => { if (m.repository) ids.add(m.repository.toString()); });
+  return Array.from(ids);
+}
+
 module.exports = {
   authenticateToken,
   optionalAuth,
   requireRepoRole,
+  canReadRepository,
+  getAccessibleRepoIds,
+  extractToken,
   JWT_SECRET,
   ROLE_HIERARCHY
 };

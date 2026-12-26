@@ -1,14 +1,72 @@
+const getToken = () => localStorage.getItem('musiccollab_token');
+
 const getAuthHeaders = () => {
-  const token = localStorage.getItem('musiccollab_token');
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+async function handleResponse(res, fallbackMessage) {
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(data.error || fallbackMessage);
+  }
+  return data;
+}
+
+/**
+ * Append JWT token query parameter to protected /uploads/audio/* URLs so <audio> tags
+ * and fetch() can play private repository stems securely.
+ */
+export function getAudioStreamUrl(audioUrl) {
+  if (!audioUrl) return '';
+  if (audioUrl.startsWith('data:') || audioUrl.startsWith('blob:')) return audioUrl;
+  const token = getToken();
+  if (!token || !audioUrl.startsWith('/uploads/audio/')) return audioUrl;
+  const sep = audioUrl.includes('?') ? '&' : '?';
+  return `${audioUrl}${sep}token=${encodeURIComponent(token)}`;
+}
+
 export const api = {
+  // Auth & Profile
+  async updateProfile(data) {
+    const res = await fetch('/api/auth/me', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data)
+    });
+    return handleResponse(res, 'Failed to update profile');
+  },
+
+  async searchUsers(q = '') {
+    const res = await fetch(`/api/auth/users?q=${encodeURIComponent(q)}`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to search users');
+  },
+
+  async getDirectory() {
+    const res = await fetch('/api/auth/directory', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load musician directory');
+  },
+
   // Repositories
-  async getRepos() {
-    const res = await fetch('/api/repos', { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch repositories');
-    return res.json();
+  async getRepos(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`/api/repos${query ? `?${query}` : ''}`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to fetch repositories');
+  },
+
+  async discoverPublic(q = '') {
+    const res = await fetch(`/api/repos/public/discover${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+    return handleResponse(res, 'Failed to load public catalog');
+  },
+
+  async getAnalytics() {
+    const res = await fetch('/api/repos/analytics/overview', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load studio analytics');
   },
 
   async getGlobalActivities() {
@@ -23,20 +81,17 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to create repository');
-    return res.json();
+    return handleResponse(res, 'Failed to create repository');
   },
 
   async getRepoBySlug(username, slug) {
-    const res = await fetch(`/api/repos/by-slug/${username}/${slug}`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to load repository');
-    return res.json();
+    const res = await fetch(`/api/repos/by-slug/${encodeURIComponent(username)}/${encodeURIComponent(slug)}`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load repository');
   },
 
   async getPublicProfile(username) {
-    const res = await fetch(`/api/repos/user/${username}/public`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to load musician portfolio');
-    return res.json();
+    const res = await fetch(`/api/repos/user/${encodeURIComponent(username)}/public`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load musician portfolio');
   },
 
   async updateRepo(repoId, data) {
@@ -45,8 +100,23 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to update repository settings');
-    return res.json();
+    return handleResponse(res, 'Failed to update repository settings');
+  },
+
+  async deleteRepo(repoId, permanent = false) {
+    const res = await fetch(`/api/repos/${repoId}${permanent ? '?permanent=true' : ''}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to delete repository');
+  },
+
+  async toggleStar(repoId) {
+    const res = await fetch(`/api/repos/${repoId}/star`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to toggle favorite');
   },
 
   async inviteMember(repoId, data) {
@@ -55,8 +125,16 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to invite member');
-    return res.json();
+    return handleResponse(res, 'Failed to invite member');
+  },
+
+  async updateMemberRole(repoId, userId, data) {
+    const res = await fetch(`/api/repos/${repoId}/members/${userId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data)
+    });
+    return handleResponse(res, 'Failed to update member role');
   },
 
   async removeMember(repoId, userId) {
@@ -64,20 +142,17 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to remove member');
-    return res.json();
+    return handleResponse(res, 'Failed to remove member');
   },
 
-  async getAuditLog(repoId) {
-    const res = await fetch(`/api/repos/${repoId}/audit-log`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to load audit logs');
-    return res.json();
+  async getAuditLog(repoId, page = 1, limit = 100) {
+    const res = await fetch(`/api/repos/${repoId}/audit-log?page=${page}&limit=${limit}`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load audit logs');
   },
 
   async getTrash(repoId) {
     const res = await fetch(`/api/repos/${repoId}/trash`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to load trash');
-    return res.json();
+    return handleResponse(res, 'Failed to load trash');
   },
 
   async restoreTrashAsset(repoId, assetId) {
@@ -85,15 +160,13 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to restore asset');
-    return res.json();
+    return handleResponse(res, 'Failed to restore asset');
   },
 
   // Branches
   async getBranches(repoId) {
     const res = await fetch(`/api/repos/${repoId}/branches`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch branches');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch branches');
   },
 
   async createBranch(repoId, name, fromBranch) {
@@ -102,16 +175,14 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ name, fromBranch })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to create branch');
-    return res.json();
+    return handleResponse(res, 'Failed to create branch');
   },
 
   async compareBranches(repoId, base, head) {
     const res = await fetch(`/api/repos/${repoId}/branches/compare?base=${encodeURIComponent(base)}&head=${encodeURIComponent(head)}`, {
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to compare branches');
-    return res.json();
+    return handleResponse(res, 'Failed to compare branches');
   },
 
   async deleteBranch(repoId, branchName) {
@@ -119,23 +190,41 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to delete branch');
-    return res.json();
+    return handleResponse(res, 'Failed to delete branch');
   },
 
   // Commits
-  async getCommits(repoId, branch) {
-    const res = await fetch(`/api/repos/${repoId}/commits?branch=${encodeURIComponent(branch)}`, {
+  async getCommits(repoId, branch, page = 1, limit = 50) {
+    const res = await fetch(`/api/repos/${repoId}/commits?branch=${encodeURIComponent(branch)}&page=${page}&limit=${limit}`, {
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch commits');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch commits');
+  },
+
+  async getCommitGraph(repoId) {
+    const res = await fetch(`/api/repos/${repoId}/commits/graph`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load commit graph');
+  },
+
+  async compareCommits(repoId, baseHash, headHash) {
+    const res = await fetch(`/api/repos/${repoId}/commits/compare?base=${encodeURIComponent(baseHash)}&head=${encodeURIComponent(headHash)}`, {
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to compare commits');
+  },
+
+  async createCommit(repoId, branch, message, lyricsChanged = false) {
+    const res = await fetch(`/api/repos/${repoId}/commits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ branch, message, lyricsChanged })
+    });
+    return handleResponse(res, 'Failed to create commit');
   },
 
   async getCommit(repoId, commitHash) {
     const res = await fetch(`/api/repos/${repoId}/commits/${commitHash}`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch commit details');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch commit details');
   },
 
   async revertCommit(repoId, commitHash) {
@@ -143,8 +232,7 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to revert commit');
-    return res.json();
+    return handleResponse(res, 'Failed to revert commit');
   },
 
   async restoreCommit(repoId, commitHash, branch) {
@@ -153,8 +241,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ branch })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to restore commit');
-    return res.json();
+    return handleResponse(res, 'Failed to restore commit');
   },
 
   // Audio Tracks & Takes
@@ -162,8 +249,7 @@ export const api = {
     const res = await fetch(`/api/repos/${repoId}/tracks?branch=${encodeURIComponent(branch)}`, {
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch tracks');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch tracks');
   },
 
   async createTrack(repoId, trackName, category, branch) {
@@ -172,8 +258,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ trackName, category, branch })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to create track');
-    return res.json();
+    return handleResponse(res, 'Failed to create track');
   },
 
   async uploadTake(repoId, trackId, formData) {
@@ -182,8 +267,7 @@ export const api = {
       headers: getAuthHeaders(),
       body: formData
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to upload take');
-    return res.json();
+    return handleResponse(res, 'Failed to upload take');
   },
 
   async switchActiveTake(repoId, trackId, takeId) {
@@ -192,8 +276,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ takeId })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to switch take');
-    return res.json();
+    return handleResponse(res, 'Failed to switch take');
   },
 
   async updateTrackMix(repoId, trackId, mixData) {
@@ -202,8 +285,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(mixData)
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to update mix');
-    return res.json();
+    return handleResponse(res, 'Failed to update mix');
   },
 
   async deleteTrack(repoId, trackId) {
@@ -211,8 +293,91 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to delete track');
-    return res.json();
+    return handleResponse(res, 'Failed to delete track');
+  },
+
+  // Full Songs Upload, Library & Playback Queue
+  async getPlayableSongs(repoId = '') {
+    const query = repoId ? `?repoId=${encodeURIComponent(repoId)}` : '';
+    const res = await fetch(`/api/songs/playable${query}`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load playable songs');
+  },
+
+  async getRepoSongs(repoId, branch = 'main') {
+    const res = await fetch(`/api/repos/${repoId}/songs?branch=${encodeURIComponent(branch)}`, {
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to fetch uploaded songs');
+  },
+
+  uploadSong(repoId, formData, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/api/repos/${repoId}/songs`);
+      const token = getToken();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      if (xhr.upload && typeof onProgress === 'function') {
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+        };
+      }
+
+      xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+        else reject(new Error(data.error || `Upload failed (${xhr.status})`));
+      };
+      xhr.onerror = () => reject(new Error('Network error during song upload.'));
+      xhr.send(formData);
+    });
+  },
+
+  replaceSongAudio(repoId, songId, formData, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/api/repos/${repoId}/songs/${songId}/replace`);
+      const token = getToken();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      if (xhr.upload && typeof onProgress === 'function') {
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+        };
+      }
+
+      xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+        else reject(new Error(data.error || `Replace failed (${xhr.status})`));
+      };
+      xhr.onerror = () => reject(new Error('Network error during audio replacement.'));
+      xhr.send(formData);
+    });
+  },
+
+  async updateSong(repoId, songId, data) {
+    const res = await fetch(`/api/repos/${repoId}/songs/${songId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data)
+    });
+    return handleResponse(res, 'Failed to update song');
+  },
+
+  async deleteSong(repoId, songId, permanent = false) {
+    const res = await fetch(`/api/repos/${repoId}/songs/${songId}${permanent ? '?permanent=true' : ''}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to delete song');
+  },
+
+  getSongDownloadUrl(repoId, songId) {
+    const token = getToken();
+    return `/api/repos/${repoId}/songs/${songId}/download${token ? `?token=${encodeURIComponent(token)}` : ''}`;
   },
 
   // Lyrics
@@ -220,8 +385,7 @@ export const api = {
     const res = await fetch(`/api/repos/${repoId}/lyrics?branch=${encodeURIComponent(branch)}`, {
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch lyrics');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch lyrics');
   },
 
   async autosaveDraft(repoId, branch, rawText, expectedVersion) {
@@ -244,8 +408,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ branch, commitMessage, rawText })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to commit lyrics');
-    return res.json();
+    return handleResponse(res, 'Failed to commit lyrics');
   },
 
   async resolveLyricsConflict(repoId, branch, resolvedText, commitMessage) {
@@ -254,15 +417,13 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ branch, resolvedText, commitMessage })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to resolve conflict');
-    return res.json();
+    return handleResponse(res, 'Failed to resolve conflict');
   },
 
   // Pull Requests
   async getPullRequests(repoId, status = 'all') {
     const res = await fetch(`/api/repos/${repoId}/pulls?status=${status}`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch pull requests');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch pull requests');
   },
 
   async createPullRequest(repoId, data) {
@@ -271,14 +432,12 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to create pull request');
-    return res.json();
+    return handleResponse(res, 'Failed to create pull request');
   },
 
   async getPullRequest(repoId, prNumber) {
     const res = await fetch(`/api/repos/${repoId}/pulls/${prNumber}`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to load pull request');
-    return res.json();
+    return handleResponse(res, 'Failed to load pull request');
   },
 
   async submitReview(repoId, prNumber, status, note) {
@@ -287,8 +446,16 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ status, note })
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to record review');
-    return res.json();
+    return handleResponse(res, 'Failed to record review');
+  },
+
+  async resolvePullRequestConflict(repoId, prNumber, resolvedText, commitMessage) {
+    const res = await fetch(`/api/repos/${repoId}/pulls/${prNumber}/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ resolvedText, commitMessage })
+    });
+    return handleResponse(res, 'Failed to resolve pull request conflict');
   },
 
   async mergePullRequest(repoId, prNumber) {
@@ -296,8 +463,7 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to merge pull request');
-    return res.json();
+    return handleResponse(res, 'Failed to merge pull request');
   },
 
   async closePullRequest(repoId, prNumber) {
@@ -305,16 +471,14 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to close pull request');
-    return res.json();
+    return handleResponse(res, 'Failed to close pull request');
   },
 
   // Comments
   async getComments(repoId, params = {}) {
     const query = new URLSearchParams(params).toString();
     const res = await fetch(`/api/repos/${repoId}/comments?${query}`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch comments');
-    return res.json();
+    return handleResponse(res, 'Failed to fetch comments');
   },
 
   async postComment(repoId, data) {
@@ -323,8 +487,15 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to post comment');
-    return res.json();
+    return handleResponse(res, 'Failed to post comment');
+  },
+
+  async deleteComment(repoId, commentId) {
+    const res = await fetch(`/api/repos/${repoId}/comments/${commentId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to delete comment');
   },
 
   async toggleResolveComment(repoId, commentId) {
@@ -332,15 +503,13 @@ export const api = {
       method: 'PUT',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error((await res.json()).error || 'Failed to resolve comment');
-    return res.json();
+    return handleResponse(res, 'Failed to resolve comment');
   },
 
   // Notifications
   async getNotifications() {
     const res = await fetch('/api/notifications', { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error('Failed to load notifications');
-    return res.json();
+    return handleResponse(res, 'Failed to load notifications');
   },
 
   async markNotificationRead(id) {
@@ -357,5 +526,87 @@ export const api = {
       headers: getAuthHeaders()
     });
     return res.json();
+  },
+
+  // Direct Messages
+  async getMessageThreads() {
+    const res = await fetch('/api/messages/threads', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load messages');
+  },
+
+  async sendMessage(recipientUsername, content, stemRef = '') {
+    const res = await fetch('/api/messages/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ recipientUsername, content, stemRef })
+    });
+    return handleResponse(res, 'Failed to send message');
+  },
+
+  async markThreadRead(username) {
+    const res = await fetch(`/api/messages/read/${encodeURIComponent(username)}`, {
+      method: 'PUT',
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  // Intelligent Features (AI + Audio DSP)
+  async getAiStatus() {
+    const res = await fetch('/api/ai/status');
+    return handleResponse(res, 'Failed to check AI status');
+  },
+
+  async suggestRhymes(word, context = '') {
+    const res = await fetch('/api/ai/rhymes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ word, context })
+    });
+    return handleResponse(res, 'Failed to get rhyme suggestions');
+  },
+
+  async suggestLyrics(payload) {
+    const res = await fetch('/api/ai/lyrics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to get lyrics suggestions');
+  },
+
+  async suggestTitles(payload) {
+    const res = await fetch('/api/ai/titles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to get title suggestions');
+  },
+
+  async suggestGenreMood(payload) {
+    const res = await fetch('/api/ai/genre-mood', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to analyze genre & mood');
+  },
+
+  async aiResolveConflict(payload) {
+    const res = await fetch('/api/ai/resolve-conflict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to assist conflict resolution');
+  },
+
+  async analyzeAudio(repoId, takeId) {
+    const res = await fetch(`/api/ai/analyze-audio/${repoId}/${encodeURIComponent(takeId)}`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to analyze audio file');
   }
 };

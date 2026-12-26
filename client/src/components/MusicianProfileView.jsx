@@ -22,7 +22,8 @@ import {
   Calendar,
   UserPlus
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, getAudioStreamUrl } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 
 export const MusicianProfileView = ({ 
@@ -35,6 +36,7 @@ export const MusicianProfileView = ({
   onNavigate 
 }) => {
   const { user: currentUser } = useAuth();
+  const { toast } = useToast();
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -74,7 +76,7 @@ export const MusicianProfileView = ({
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
-  const toggleTrackAudio = (trackId) => {
+  const toggleTrackAudio = (trackId, audioUrl = '') => {
     if (playingTrackId === trackId) {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -83,10 +85,10 @@ export const MusicianProfileView = ({
     } else {
       setPlayingTrackId(trackId);
       setAudioProgress(10);
-      // simulate audio progress playback
-      if (audioRef.current) {
+      if (audioRef.current && audioUrl) {
+        audioRef.current.src = getAudioStreamUrl(audioUrl);
         audioRef.current.currentTime = 0;
-        audioRef.current.play().catch(e => console.warn('Audio play notice:', e.message));
+        audioRef.current.play().catch(e => toast.info('Audio preview unavailable: ' + e.message));
       }
     }
   };
@@ -531,50 +533,51 @@ export const MusicianProfileView = ({
           </div>
 
           <div className="space-y-3">
-            {[
-              { id: 'take-1', name: 'Lead Vocal - Dynamic Take 3 (Warm Slate Tube Mic)', song: 'Adhoori Kahani', stem: 'Lead Vocals', bpm: 96, key: 'E min', length: '04:12' },
-              { id: 'take-2', name: 'Acoustic Rhythm - Martin D-28 Fingerpicked', song: 'Adhoori Kahani', stem: 'Acoustic Guitar', bpm: 96, key: 'E min', length: '04:12' },
-              { id: 'take-3', name: 'Rhodes Piano Chords - Lofi Vinyl Texture', song: 'Raat Ke Safar', stem: 'Keys / Rhodes', bpm: 78, key: 'D min', length: '03:45' },
-              { id: 'take-4', name: 'Bass Groove - 1974 Fender Precision Flatwounds', song: 'Laal Dhun', stem: 'Bass', bpm: 104, key: 'A min', length: '03:20' }
-            ].map(t => (
-              <div 
-                key={t.id}
-                className="p-3.5 rounded-xl bg-[#fbf7f2] border border-[#dfd3c3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#5c4034]/40 transition-colors"
-              >
-                <div className="flex items-center space-x-3 min-w-0">
-                  <button
-                    onClick={() => toggleTrackAudio(t.id)}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
-                      playingTrackId === t.id 
-                        ? 'bg-[#5c4034] text-[#f3e9dc]' 
-                        : 'bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-[#5c4034] hover:text-[#f3e9dc]'
-                    }`}
-                  >
-                    {playingTrackId === t.id ? (
-                      <Pause className="w-4 h-4 fill-current" />
-                    ) : (
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
-                    )}
-                  </button>
+            {sampleTakes.length === 0 ? (
+              <div className="p-8 text-center bg-[#fbf7f2] rounded-xl border border-[#dfd3c3] text-xs text-[#816a5d]">
+                No public audio takes uploaded by @{profileUser.username} yet.
+              </div>
+            ) : (
+              sampleTakes.map(t => (
+                <div 
+                  key={t.takeId}
+                  className="p-3.5 rounded-xl bg-[#fbf7f2] border border-[#dfd3c3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#5c4034]/40 transition-colors"
+                >
+                  <div className="flex items-center space-x-3 min-w-0">
+                    <button
+                      onClick={() => toggleTrackAudio(t.takeId, t.audioUrl)}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
+                        playingTrackId === t.takeId 
+                          ? 'bg-[#5c4034] text-[#f3e9dc]' 
+                          : 'bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-[#5c4034] hover:text-[#f3e9dc]'
+                      }`}
+                    >
+                      {playingTrackId === t.takeId ? (
+                        <Pause className="w-4 h-4 fill-current" />
+                      ) : (
+                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                      )}
+                    </button>
 
-                  <div className="min-w-0">
-                    <h4 className="font-bold text-xs sm:text-sm text-[#5c4034] truncate">
-                      {t.name}
-                    </h4>
-                    <p className="text-[11px] text-[#816a5d] font-mono truncate">
-                      From song: <span className="font-bold text-[#5c4034]">{t.song}</span> • {t.stem} • {t.bpm} BPM • {t.key}
-                    </p>
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-xs sm:text-sm text-[#5c4034] truncate">
+                        {t.trackName} — {t.label}
+                      </h4>
+                      <p className="text-[11px] text-[#816a5d] font-mono truncate">
+                        From song: <span className="font-bold text-[#5c4034]">{t.repository?.name || 'Song'}</span> • {t.category} • {t.repository?.bpm || 120} BPM • {t.repository?.keySignature || 'C Major'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 self-end sm:self-auto flex-shrink-0">
+                    <span className="text-xs font-mono text-[#816a5d]">{t.duration ? `${t.duration}s` : '—'}</span>
+                    <span className="px-2 py-0.5 rounded-md bg-[#5c4034]/10 text-[#5c4034] font-mono text-[10px] font-bold">
+                      {Math.round((t.sampleRate || 44100) / 100) / 10}kHz WAV
+                    </span>
                   </div>
                 </div>
-
-                <div className="flex items-center space-x-2 self-end sm:self-auto flex-shrink-0">
-                  <span className="text-xs font-mono text-[#816a5d]">{t.length}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#5c4034]/10 text-[#5c4034] font-mono text-[10px] font-bold">
-                    HQ 44.1kHz WAV
-                  </span>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}
@@ -617,12 +620,8 @@ export const MusicianProfileView = ({
         </div>
       )}
 
-      {/* Hidden Audio Element for Audition Simulation */}
-      <audio 
-        ref={audioRef}
-        src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=" 
-        preload="auto"
-      />
+      {/* Audio Element for Real Stem Audition */}
+      <audio ref={audioRef} preload="none" onEnded={() => setPlayingTrackId(null)} />
 
     </div>
   );

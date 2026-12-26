@@ -1,17 +1,41 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
+const { z } = require('zod');
 const User = require('../models/User');
+const SongRepository = require('../models/SongRepository');
+const RepositoryMember = require('../models/RepositoryMember');
 const { authenticateToken, JWT_SECRET } = require('../middleware/auth');
+const { escapeRegex, validateBody, registerSchema, loginSchema } = require('../middleware/security');
+
+const updateProfileSchema = z.object({
+  displayName: z.string().trim().min(1).max(60).optional(),
+  primaryRole: z.string().trim().max(60).optional(),
+  instruments: z.array(z.string().trim().max(40)).max(15).optional(),
+  bio: z.string().trim().max(300).optional(),
+  avatar: z.string().trim().max(500).optional()
+});
+
+function serializeUser(u, includeEmail = false) {
+  const base = {
+    id: u._id,
+    _id: u._id,
+    username: u.username,
+    displayName: u.displayName,
+    primaryRole: u.primaryRole,
+    instruments: u.instruments || [],
+    bio: u.bio || '',
+    avatar: u.avatar || '',
+    createdAt: u.createdAt
+  };
+  if (includeEmail) base.email = u.email;
+  return base;
+}
 
 // Register
-router.post('/register', async (req, res) => {
+router.post('/register', validateBody(registerSchema), async (req, res) => {
   try {
     const { username, email, password, displayName, primaryRole, instruments } = req.body;
-
-    if (!username || !email || !password || !displayName) {
-      return res.status(400).json({ error: 'Username, email, password, and display name are required.' });
-    }
 
     const cleanUsername = username.trim().toLowerCase();
     const cleanEmail = email.trim().toLowerCase();
@@ -21,7 +45,7 @@ router.post('/register', async (req, res) => {
     });
 
     if (existingUser) {
-      return res.status(400).json({
+      return res.status(409).json({
         error: existingUser.username === cleanUsername
           ? 'Username is already taken.'
           : 'Email is already registered.'
@@ -46,14 +70,7 @@ router.post('/register', async (req, res) => {
 
     res.status(201).json({
       token,
-      user: {
-        id: user._id,
-        username: user.username,
-        email: user.email,
-        displayName: user.displayName,
-        primaryRole: user.primaryRole,
-        instruments: user.instruments
-      }
+      user: serializeUser(user, true)
     });
   } catch (err) {
     console.error('Registration error:', err);
@@ -62,13 +79,9 @@ router.post('/register', async (req, res) => {
 });
 
 // Login
-router.post('/login', async (req, res) => {
+router.post('/login', validateBody(loginSchema), async (req, res) => {
   try {
-    const { login, password } = req.body; // login can be username or email
-
-    if (!login || !password) {
-      return res.status(400).json({ error: 'Please provide both username/email and password.' });
-    }
+    const { login, password } = req.body;
 
     const cleanLogin = login.trim().toLowerCase();
     const user = await User.findOne({
@@ -90,14 +103,7 @@ router.post('/login', async (req, res) => {
 
     res.json({
       token,
-      user: {
-        id: user._id,
-        username: user.username,
-        email: user.email,
-        displayName: user.displayName,
-        primaryRole: user.primaryRole,
-        instruments: user.instruments
-      }
+      user: serializeUser(user, true)
     });
   } catch (err) {
     console.error('Login error:', err);
@@ -108,40 +114,81 @@ router.post('/login', async (req, res) => {
 // Current user profile
 router.get('/me', authenticateToken, async (req, res) => {
   res.json({
-    user: {
-      id: req.user._id,
-      username: req.user.username,
-      email: req.user.email,
-      displayName: req.user.displayName,
-      primaryRole: req.user.primaryRole,
-      instruments: req.user.instruments,
-      bio: req.user.bio
-    }
+    user: serializeUser(req.user, true)
   });
 });
 
-// Search users for repository invitation
+// Update current user profile
+router.put('/me', authenticateToken, validateBody(updateProfileSchema), async (req, res) => {
+  try {
+    const { displayName, primaryRole, instruments, bio, avatar } = req.body;
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    if (displayName !== undefined) user.displayName = displayName;
+    if (primaryRole !== undefined) user.primaryRole = primaryRole;
+    if (instruments !== undefined) user.instruments = instruments;
+    if (bio !== undefined) user.bio = bio;
+    if (avatar !== undefined) user.avatar = avatar;
+
+    await user.save();
+    res.json({ message: 'Profile updated successfully.', user: serializeUser(user, true) });
+  } catch (err) {
+    console.error('Profile update error:', err);
+    res.status(500).json({ error: 'Failed to update profile.' });
+  }
+});
+
+// Search users for repository invitation (ReDoS-safe, no email leakage!)
 router.get('/users', authenticateToken, async (req, res) => {
   try {
     const query = req.query.q ? req.query.q.trim() : '';
     let filter = {};
     if (query) {
+      const safeRegex = new RegExp(escapeRegex(query), 'i');
       filter = {
         $or: [
-          { username: new RegExp(query, 'i') },
-          { displayName: new RegExp(query, 'i') },
-          { email: new RegExp(query, 'i') }
+          { username: safeRegex },
+          { displayName: safeRegex },
+          { email: query.toLowerCase() } // exact email lookup only, never regex dump
         ]
       };
     }
 
     const users = await User.find(filter)
-      .limit(10)
-      .select('username displayName primaryRole instruments email');
+      .limit(20)
+      .select('username displayName primaryRole instruments bio avatar');
 
-    res.json({ users });
-  } catch (err) {
+    res.json({ users: users.map(u => serializeUser(u, false)) });
+  } catch {
     res.status(500).json({ error: 'Error searching users.' });
+  }
+});
+
+// Musicians directory with real repository & collaboration counts
+router.get('/directory', async (req, res) => {
+  try {
+    const users = await User.find()
+      .sort({ createdAt: 1 })
+      .limit(50)
+      .select('username displayName primaryRole instruments bio avatar createdAt');
+
+    const enriched = await Promise.all(users.map(async (u) => {
+      const [publicRepos, collabCount] = await Promise.all([
+        SongRepository.countDocuments({ owner: u._id, visibility: 'public', isArchived: false }),
+        RepositoryMember.countDocuments({ user: u._id })
+      ]);
+      return {
+        ...serializeUser(u, false),
+        publicReposCount: publicRepos,
+        collaborationsCount: collabCount
+      };
+    }));
+
+    res.json({ musicians: enriched });
+  } catch (err) {
+    console.error('Directory error:', err);
+    res.status(500).json({ error: 'Failed to load musician directory.' });
   }
 });
 

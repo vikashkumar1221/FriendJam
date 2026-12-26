@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import { 
   Trash2, 
   RotateCcw, 
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export const TrashAuditWorkspace = ({ repo, userRole }) => {
+  const { toast } = useToast();
   const [trashItems, setTrashItems] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,10 +47,10 @@ export const TrashAuditWorkspace = ({ repo, userRole }) => {
   const handleRestore = async (assetId) => {
     try {
       const res = await api.restoreTrashAsset(repo._id, assetId);
-      alert(res.message);
+      toast.success(res.message);
       await loadData();
     } catch (err) {
-      alert('Restore failed: ' + err.message);
+      toast.error('Restore failed: ' + err.message);
     }
   };
 

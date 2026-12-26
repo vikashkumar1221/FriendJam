@@ -5,12 +5,13 @@ const LyricsDocument = require('../models/LyricsDocument');
 const Commit = require('../models/Commit');
 const Branch = require('../models/Branch');
 const AuditLog = require('../models/AuditLog');
-const { authenticateToken, requireRepoRole } = require('../middleware/auth');
-const { detectLyricsConflicts, computeLyricsDiff } = require('../services/diffService');
+const { authenticateToken, optionalAuth, requireRepoRole } = require('../middleware/auth');
+const { detectLyricsConflicts } = require('../services/diffService');
+const { buildTrackSnapshots } = require('./commitRoutes');
 
 // Parse text into structured sections and lines
 function parseSectionsFromText(rawText, userId, username) {
-  const lines = (rawText || '').split('\n');
+  const lines = (rawText || '').replace(/\r\n/g, '\n').split('\n');
   const sections = [];
   let currentSection = {
     sectionId: 'sec-intro',
@@ -27,13 +28,13 @@ function parseSectionsFromText(rawText, userId, username) {
         sections.push(currentSection);
       }
       currentSection = {
-        sectionId: `sec-${idx}-${crypto.randomBytes(3).toString('hex')}`,
-        label: match[1].trim(),
+        sectionId: `sec-${idx}-${crypto.randomBytes(2).toString('hex')}`,
+        label: match[1].trim() || 'Section',
         lines: []
       };
     } else {
       currentSection.lines.push({
-        lineId: `line-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+        lineId: `line-${idx}-${crypto.randomBytes(2).toString('hex')}`,
         text: lineText,
         contributor: userId,
         contributorName: username,
@@ -47,12 +48,12 @@ function parseSectionsFromText(rawText, userId, username) {
   }
 
   return sections.length > 0 ? sections : [
-    { sectionId: 'sec-main', label: 'Verse 1', lines: [{ lineId: 'line-0', text: rawText, contributor: userId, contributorName: username, lastModifiedAt: new Date() }] }
+    { sectionId: 'sec-main', label: 'Verse 1', lines: [{ lineId: 'line-0', text: rawText || '', contributor: userId, contributorName: username, lastModifiedAt: new Date() }] }
   ];
 }
 
-// Get lyrics document for a branch
-router.get('/:repoId/lyrics', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+// Get lyrics document for a branch (public read supported)
+router.get('/:repoId/lyrics', optionalAuth, requireRepoRole('viewer'), async (req, res) => {
   try {
     const branchName = req.query.branch || req.repository.defaultBranch || 'main';
 
@@ -62,12 +63,12 @@ router.get('/:repoId/lyrics', authenticateToken, requireRepoRole('viewer'), asyn
     }).populate('draft.lastEditedBy', 'username displayName');
 
     if (!lyricsDoc) {
-      // Create default if not present
+      const defaultText = '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Bridge]\n\n[Outro]';
       lyricsDoc = new LyricsDocument({
         repository: req.repository._id,
         branch: branchName,
         title: `${req.repository.name} - Lyrics`,
-        rawText: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Bridge]\n\n[Outro]',
+        rawText: defaultText,
         sections: [
           { sectionId: 's-1', label: 'Intro', lines: [] },
           { sectionId: 's-2', label: 'Verse 1', lines: [] },
@@ -76,8 +77,8 @@ router.get('/:repoId/lyrics', authenticateToken, requireRepoRole('viewer'), asyn
           { sectionId: 's-5', label: 'Outro', lines: [] }
         ],
         draft: {
-          rawText: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Bridge]\n\n[Outro]',
-          lastEditedBy: req.user._id,
+          rawText: defaultText,
+          lastEditedBy: req.user ? req.user._id : req.repository.owner,
           lastSavedAt: new Date()
         }
       });
@@ -85,16 +86,20 @@ router.get('/:repoId/lyrics', authenticateToken, requireRepoRole('viewer'), asyn
     }
 
     res.json({ lyrics: lyricsDoc, branch: branchName });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch lyrics.' });
   }
 });
 
-// Autosave draft lyrics
+// Autosave draft lyrics with optimistic concurrency & real-time broadcast
 router.put('/:repoId/lyrics/draft', authenticateToken, requireRepoRole('contributor'), async (req, res) => {
   try {
     const { branch, rawText, expectedVersion } = req.body;
     const branchName = branch || req.repository.defaultBranch || 'main';
+
+    if (typeof rawText !== 'string') {
+      return res.status(400).json({ error: 'rawText must be a string.' });
+    }
 
     let lyricsDoc = await LyricsDocument.findOne({
       repository: req.repository._id,
@@ -106,14 +111,14 @@ router.put('/:repoId/lyrics/draft', authenticateToken, requireRepoRole('contribu
         repository: req.repository._id,
         branch: branchName,
         title: `${req.repository.name} - Lyrics`,
-        rawText: rawText || '',
-        version: 1
+        rawText,
+        version: 1,
+        draft: { rawText, lastEditedBy: req.user._id, lastSavedAt: new Date() }
       });
     }
 
     // Optimistic concurrency check: if someone else committed since this client loaded
     if (expectedVersion && lyricsDoc.version > expectedVersion) {
-      // Conflict check between current published lyrics and user's draft
       const conflictCheck = detectLyricsConflicts(lyricsDoc.rawText, lyricsDoc.draft.rawText, rawText);
       if (conflictCheck.hasConflicts) {
         return res.status(409).json({
@@ -132,17 +137,29 @@ router.put('/:repoId/lyrics/draft', authenticateToken, requireRepoRole('contribu
     lyricsDoc.draft.lastSavedAt = new Date();
 
     await lyricsDoc.save();
+
+    if (req.io) {
+      req.io.to(`repo:${req.repository._id}`).emit('lyrics_draft_updated', {
+        repoId: req.repository._id.toString(),
+        branch: branchName,
+        rawText,
+        version: lyricsDoc.version,
+        lastSavedAt: lyricsDoc.draft.lastSavedAt,
+        user: { username: req.user.username, displayName: req.user.displayName }
+      });
+    }
+
     res.json({
       message: 'Draft autosaved.',
       lastSavedAt: lyricsDoc.draft.lastSavedAt,
       version: lyricsDoc.version
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to autosave draft.' });
   }
 });
 
-// Commit lyrics changes to repository history
+// Commit lyrics changes (with FULL track snapshot preserved!)
 router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contributor'), async (req, res) => {
   try {
     const { branch, commitMessage, rawText } = req.body;
@@ -157,9 +174,7 @@ router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contri
       branch: branchName
     });
 
-    const newText = rawText !== undefined ? rawText : (lyricsDoc ? lyricsDoc.draft.rawText : '');
-    const previousText = lyricsDoc ? lyricsDoc.rawText : '';
-
+    const newText = rawText !== undefined ? String(rawText) : (lyricsDoc ? lyricsDoc.draft.rawText : '');
     const sections = parseSectionsFromText(newText, req.user._id, req.user.displayName || req.user.username);
 
     if (!lyricsDoc) {
@@ -169,7 +184,8 @@ router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contri
         title: `${req.repository.name} - Lyrics`,
         rawText: newText,
         sections,
-        version: 1
+        version: 1,
+        draft: { rawText: newText, lastEditedBy: req.user._id, lastSavedAt: new Date() }
       });
     } else {
       lyricsDoc.rawText = newText;
@@ -180,7 +196,10 @@ router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contri
       lyricsDoc.draft.lastSavedAt = new Date();
     }
 
-    const branchDoc = await Branch.findOne({ repository: req.repository._id, name: branchName });
+    const [branchDoc, trackSnapshots] = await Promise.all([
+      Branch.findOne({ repository: req.repository._id, name: branchName }),
+      buildTrackSnapshots(req.repository._id, branchName)
+    ]);
 
     const commitHash = crypto.randomBytes(4).toString('hex');
     const commit = new Commit({
@@ -200,7 +219,7 @@ router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contri
           })),
           version: lyricsDoc.version
         },
-        tracks: []
+        tracks: trackSnapshots
       },
       changes: {
         lyricsChanged: true
@@ -224,6 +243,16 @@ router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contri
       details: `Committed lyrics changes [${commitHash}] to ${branchName}: "${commit.message}"`
     }).save();
 
+    if (req.io) {
+      req.io.to(`repo:${req.repository._id}`).emit('lyrics_committed', {
+        branch: branchName,
+        commitHash,
+        version: lyricsDoc.version,
+        rawText: newText,
+        user: { username: req.user.username, displayName: req.user.displayName }
+      });
+    }
+
     res.status(201).json({
       message: 'Lyrics successfully committed.',
       commit,
@@ -235,13 +264,17 @@ router.post('/:repoId/lyrics/commit', authenticateToken, requireRepoRole('contri
   }
 });
 
-// Resolve lyrics conflict manually
+// Resolve lyrics conflict manually (preserves track snapshot!)
 router.post('/:repoId/lyrics/resolve-conflict', authenticateToken, requireRepoRole('contributor'), async (req, res) => {
   try {
     const { branch, resolvedText, commitMessage } = req.body;
     const branchName = branch || req.repository.defaultBranch || 'main';
 
-    let lyricsDoc = await LyricsDocument.findOne({
+    if (typeof resolvedText !== 'string') {
+      return res.status(400).json({ error: 'resolvedText is required.' });
+    }
+
+    const lyricsDoc = await LyricsDocument.findOne({
       repository: req.repository._id,
       branch: branchName
     });
@@ -258,7 +291,11 @@ router.post('/:repoId/lyrics/resolve-conflict', authenticateToken, requireRepoRo
     lyricsDoc.draft.lastEditedBy = req.user._id;
     lyricsDoc.draft.lastSavedAt = new Date();
 
-    const branchDoc = await Branch.findOne({ repository: req.repository._id, name: branchName });
+    const [branchDoc, trackSnapshots] = await Promise.all([
+      Branch.findOne({ repository: req.repository._id, name: branchName }),
+      buildTrackSnapshots(req.repository._id, branchName)
+    ]);
+
     const commitHash = crypto.randomBytes(4).toString('hex');
     const commit = new Commit({
       repository: req.repository._id,
@@ -277,7 +314,7 @@ router.post('/:repoId/lyrics/resolve-conflict', authenticateToken, requireRepoRo
           })),
           version: lyricsDoc.version
         },
-        tracks: []
+        tracks: trackSnapshots
       },
       changes: {
         lyricsChanged: true
@@ -300,14 +337,25 @@ router.post('/:repoId/lyrics/resolve-conflict', authenticateToken, requireRepoRo
       details: `Resolved editing conflict on ${branchName} via commit [${commitHash}].`
     }).save();
 
+    if (req.io) {
+      req.io.to(`repo:${req.repository._id}`).emit('lyrics_committed', {
+        branch: branchName,
+        commitHash,
+        version: lyricsDoc.version,
+        rawText: resolvedText,
+        user: { username: req.user.username, displayName: req.user.displayName }
+      });
+    }
+
     res.json({
       message: 'Conflict resolved and committed.',
       commit,
       lyrics: lyricsDoc
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to resolve conflict.' });
   }
 });
 
 module.exports = router;
+module.exports.parseSectionsFromText = parseSectionsFromText;

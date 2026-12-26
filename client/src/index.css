@@ -4,15 +4,36 @@
 
 @layer base {
   body {
-    background-color: #f3e9dc; /* Warm almond cream from user reference */
-    color: #5c4034; /* Rich espresso dark brown */
+    background-color: #f3e9dc;
+    color: #5c4034;
     font-family: 'Space Grotesk', -apple-system, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .dark body {
+    background-color: #14100e;
+    color: #f3e9dc;
   }
 
   ::selection {
     background-color: #5c4034;
     color: #f3e9dc;
   }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slideInRight 0.22s ease-out;
 }
 
 /* Custom scrollbars - warm minimal espresso & cream */
@@ -48,6 +69,12 @@
   color: #5c4034;
 }
 
+.dark .studio-card {
+  background-color: #1e1714;
+  border-color: #3c2d25;
+  color: #f3e9dc;
+}
+
 .studio-btn-primary {
   background-color: #5c4034;
   color: #f3e9dc;
@@ -58,6 +85,13 @@
 .studio-btn-primary:hover {
   background-color: #4a3329;
   transform: translateY(-1px);
+}
+.dark .studio-btn-primary {
+  background-color: #f3e9dc;
+  color: #2a1e18;
+}
+.dark .studio-btn-primary:hover {
+  background-color: #ffffff;
 }
 
 .studio-btn-amber {
@@ -70,6 +104,13 @@
 .studio-btn-amber:hover {
   background-color: #4a3329;
   transform: translateY(-1px);
+}
+.dark .studio-btn-amber {
+  background-color: #e5a83b;
+  color: #1c1e21;
+}
+.dark .studio-btn-amber:hover {
+  background-color: #f5be57;
 }
 
 .studio-btn-copper {
@@ -99,6 +140,15 @@
   background-color: #ffffff;
   border-color: #5c4034;
   box-shadow: 0 0 0 2px rgba(92, 64, 52, 0.15);
+}
+.dark .studio-input {
+  background-color: #261d19;
+  border-color: #3c2d25;
+  color: #f3e9dc;
+}
+.dark .studio-input:focus {
+  background-color: #16110f;
+  border-color: #a67c52;
 }
 
 .technical-badge {

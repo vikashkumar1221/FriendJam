@@ -83,8 +83,37 @@ const assetSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['vocals', 'guitar', 'bass', 'drums', 'keys', 'instruments', 'master', 'other'],
+    enum: ['vocals', 'guitar', 'bass', 'drums', 'keys', 'instruments', 'master', 'other', 'song'],
     default: 'vocals'
+  },
+  recordType: {
+    type: String,
+    enum: ['stem', 'song'],
+    default: 'stem',
+    index: true
+  },
+  artistName: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 120
+  },
+  genre: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 60
+  },
+  description: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 1000
+  },
+  uploadedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
   },
   activeTakeId: {
     type: String

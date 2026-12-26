@@ -1,27 +1,35 @@
 const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const SongRepository = require('../models/SongRepository');
 const RepositoryMember = require('../models/RepositoryMember');
 const Branch = require('../models/Branch');
 const Commit = require('../models/Commit');
 const Asset = require('../models/Asset');
 const LyricsDocument = require('../models/LyricsDocument');
+const PullRequest = require('../models/PullRequest');
+const Comment = require('../models/Comment');
 const AuditLog = require('../models/AuditLog');
+const Notification = require('../models/Notification');
 const User = require('../models/User');
-const { authenticateToken, requireRepoRole, optionalAuth } = require('../middleware/auth');
+const { authenticateToken, requireRepoRole, optionalAuth, getAccessibleRepoIds } = require('../middleware/auth');
+const { escapeRegex } = require('../middleware/security');
 
-// List repositories for current user (owned + member)
+// List repositories for current user (owned + member + optional search/genre/pagination)
 router.get('/', authenticateToken, async (req, res) => {
   try {
+    const q = req.query.q ? req.query.q.trim() : '';
+    const genre = req.query.genre ? req.query.genre.trim() : '';
+
     const ownedRepos = await SongRepository.find({ owner: req.user._id, isArchived: false })
-      .populate('owner', 'username displayName')
+      .populate('owner', 'username displayName primaryRole avatar')
       .sort({ updatedAt: -1 });
 
     const memberships = await RepositoryMember.find({ user: req.user._id })
       .populate({
         path: 'repository',
-        populate: { path: 'owner', select: 'username displayName' }
+        populate: { path: 'owner', select: 'username displayName primaryRole avatar' }
       });
 
     const memberRepos = memberships
@@ -36,7 +44,6 @@ router.get('/', authenticateToken, async (req, res) => {
       })
       .filter(Boolean);
 
-    // Merge and deduplicate
     const map = new Map();
     ownedRepos.forEach(r => {
       map.set(r._id.toString(), { ...r.toObject(), myRole: 'owner' });
@@ -47,33 +54,165 @@ router.get('/', authenticateToken, async (req, res) => {
       }
     });
 
-    const allRepos = Array.from(map.values());
-    res.json({ repositories: allRepos });
+    let allRepos = Array.from(map.values());
+
+    if (q) {
+      const rx = new RegExp(escapeRegex(q), 'i');
+      allRepos = allRepos.filter(r => rx.test(r.name) || rx.test(r.slug) || rx.test(r.description || '') || rx.test(r.genre || ''));
+    }
+    if (genre && genre.toLowerCase() !== 'all') {
+      const rx = new RegExp(escapeRegex(genre), 'i');
+      allRepos = allRepos.filter(r => rx.test(r.genre || ''));
+    }
+
+    // Attach lightweight counts and starred flag
+    const myId = req.user._id.toString();
+    const enriched = await Promise.all(allRepos.map(async (r) => {
+      const [branchCount, commitCount, stemCount, openPRCount, memberCount] = await Promise.all([
+        Branch.countDocuments({ repository: r._id }),
+        Commit.countDocuments({ repository: r._id }),
+        Asset.countDocuments({ repository: r._id, isDeleted: false, branch: r.defaultBranch || 'main' }),
+        PullRequest.countDocuments({ repository: r._id, status: 'open' }),
+        RepositoryMember.countDocuments({ repository: r._id })
+      ]);
+      const starredBy = (r.starredBy || []).map(id => id.toString());
+      return {
+        ...r,
+        branchCount,
+        commitCount,
+        stemCount,
+        openPRCount,
+        memberCount: memberCount + 1,
+        starCount: starredBy.length,
+        isStarred: starredBy.includes(myId)
+      };
+    }));
+
+    res.json({ repositories: enriched });
   } catch (err) {
     console.error('Error fetching repos:', err);
     res.status(500).json({ error: 'Failed to fetch repositories.' });
   }
 });
 
-// Global recent activity across projects
+// Public discovery endpoint for landing page & search
+router.get('/public/discover', async (req, res) => {
+  try {
+    const q = req.query.q ? req.query.q.trim() : '';
+    const filter = { visibility: 'public', isArchived: false };
+    if (q) {
+      const rx = new RegExp(escapeRegex(q), 'i');
+      filter.$or = [{ name: rx }, { genre: rx }, { description: rx }];
+    }
+
+    const repos = await SongRepository.find(filter)
+      .populate('owner', 'username displayName primaryRole avatar')
+      .sort({ updatedAt: -1 })
+      .limit(12);
+
+    const musicians = await User.find(q ? {
+      $or: [{ username: new RegExp(escapeRegex(q), 'i') }, { displayName: new RegExp(escapeRegex(q), 'i') }, { primaryRole: new RegExp(escapeRegex(q), 'i') }]
+    } : {})
+      .select('username displayName primaryRole instruments bio avatar')
+      .limit(6);
+
+    res.json({ repositories: repos, musicians });
+  } catch {
+    res.status(500).json({ error: 'Failed to fetch public catalog.' });
+  }
+});
+
+// Real Studio Analytics overview for the current user's accessible repositories
+router.get('/analytics/overview', authenticateToken, async (req, res) => {
+  try {
+    const repoIds = await getAccessibleRepoIds(req.user);
+    const objectIds = repoIds.map(id => new mongoose.Types.ObjectId(id));
+
+    const [totalRepos, totalCommits, totalPRs, mergedPRs, totalBranches, assets, recentCommits] = await Promise.all([
+      SongRepository.countDocuments({ _id: { $in: objectIds }, isArchived: false }),
+      Commit.countDocuments({ repository: { $in: objectIds } }),
+      PullRequest.countDocuments({ repository: { $in: objectIds } }),
+      PullRequest.countDocuments({ repository: { $in: objectIds }, status: 'merged' }),
+      Branch.countDocuments({ repository: { $in: objectIds } }),
+      Asset.find({ repository: { $in: objectIds }, isDeleted: false }).select('takes.fileSize takes.createdAt trackName'),
+      Commit.find({ repository: { $in: objectIds }, createdAt: { $gte: new Date(Date.now() - 7 * 86400000) } }).select('createdAt')
+    ]);
+
+    let totalTakes = 0;
+    let totalBytes = 0;
+    assets.forEach(a => {
+      (a.takes || []).forEach(t => {
+        if (!t.isDeleted) {
+          totalTakes += 1;
+          totalBytes += t.fileSize || 0;
+        }
+      });
+    });
+
+    // Weekly commit velocity buckets (Mon..Sun or last 7 days)
+    const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const buckets = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      buckets.push({
+        day: dayLabels[d.getDay()],
+        dateKey: d.toISOString().slice(0, 10),
+        commits: 0
+      });
+    }
+    recentCommits.forEach(c => {
+      const key = new Date(c.createdAt).toISOString().slice(0, 10);
+      const b = buckets.find(x => x.dateKey === key);
+      if (b) b.commits += 1;
+    });
+
+    res.json({
+      totalRepos,
+      totalCommits,
+      totalPRs,
+      mergedPRs,
+      mergeSuccessRate: totalPRs > 0 ? Math.round((mergedPRs / totalPRs) * 100) : 100,
+      totalBranches,
+      totalTracks: assets.length,
+      totalTakes,
+      storageBytes: totalBytes,
+      weeklyVelocity: buckets
+    });
+  } catch (err) {
+    console.error('Analytics error:', err);
+    res.status(500).json({ error: 'Failed to compute studio analytics.' });
+  }
+});
+
+// Global recent activity (SECURITY FIX: never leak private repository audit logs!)
 router.get('/global/activities', optionalAuth, async (req, res) => {
   try {
-    const activities = await AuditLog.find()
-      .populate('user', 'username displayName')
-      .populate('repository', 'name slug')
+    const publicRepos = await SongRepository.find({ visibility: 'public', isArchived: false }).select('_id');
+    const allowedIds = new Set(publicRepos.map(r => r._id.toString()));
+
+    if (req.user) {
+      const myRepoIds = await getAccessibleRepoIds(req.user);
+      myRepoIds.forEach(id => allowedIds.add(id));
+    }
+
+    const activities = await AuditLog.find({
+      repository: { $in: Array.from(allowedIds).map(id => new mongoose.Types.ObjectId(id)) }
+    })
+      .populate('user', 'username displayName avatar')
+      .populate('repository', 'name slug visibility')
       .sort({ createdAt: -1 })
       .limit(20);
 
     res.json({ activities });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch activities.' });
   }
 });
 
-// Create a new song repository
+// Create a new song repository (supports optional starter template tracks!)
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { name, description, genre, bpm, keySignature, timeSignature, visibility } = req.body;
+    const { name, description, genre, bpm, keySignature, timeSignature, visibility, mood, templateTracks } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({ error: 'Song name is required.' });
@@ -82,7 +221,6 @@ router.post('/', authenticateToken, async (req, res) => {
     const baseSlug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     let slug = baseSlug || 'untitled-song';
 
-    // Ensure slug uniqueness for this user
     let existing = await SongRepository.findOne({ owner: req.user._id, slug });
     let counter = 1;
     while (existing) {
@@ -91,15 +229,19 @@ router.post('/', authenticateToken, async (req, res) => {
       counter++;
     }
 
+    const cleanBpm = Math.max(20, Math.min(300, Number(bpm) || 120));
+    const cleanVisibility = ['public', 'private', 'unlisted'].includes(visibility) ? visibility : 'public';
+
     const repo = new SongRepository({
-      name: name.trim(),
+      name: name.trim().slice(0, 100),
       slug,
-      description: (description || '').trim(),
-      genre: (genre || 'Alternative Rock').trim(),
-      bpm: Number(bpm) || 120,
-      keySignature: (keySignature || 'C Major').trim(),
-      timeSignature: (timeSignature || '4/4').trim(),
-      visibility: visibility || 'public',
+      description: (description || '').trim().slice(0, 1000),
+      genre: (genre || 'Alternative Rock').trim().slice(0, 60),
+      bpm: cleanBpm,
+      keySignature: (keySignature || 'C Major').trim().slice(0, 30),
+      timeSignature: (timeSignature || '4/4').trim().slice(0, 10),
+      mood: (mood || '').trim().slice(0, 60),
+      visibility: cleanVisibility,
       owner: req.user._id,
       defaultBranch: 'main',
       protectedBranches: ['main']
@@ -107,7 +249,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
     await repo.save();
 
-    // Initial commit hash
+    const defaultLyrics = '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]';
     const initialHash = crypto.randomBytes(4).toString('hex');
     const initialCommit = new Commit({
       repository: repo._id,
@@ -117,7 +259,7 @@ router.post('/', authenticateToken, async (req, res) => {
       author: req.user._id,
       snapshot: {
         lyrics: {
-          content: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]',
+          content: defaultLyrics,
           sections: [
             { id: 'sec-intro', label: 'Intro', lines: [''] },
             { id: 'sec-v1', label: 'Verse 1', lines: [''] },
@@ -135,7 +277,6 @@ router.post('/', authenticateToken, async (req, res) => {
     });
     await initialCommit.save();
 
-    // Create main branch
     const mainBranch = new Branch({
       repository: repo._id,
       name: 'main',
@@ -145,12 +286,11 @@ router.post('/', authenticateToken, async (req, res) => {
     });
     await mainBranch.save();
 
-    // Create initial lyrics document for main
-    const initialLyrics = new LyricsDocument({
+    await new LyricsDocument({
       repository: repo._id,
       branch: 'main',
       title: `${repo.name} - Lyrics`,
-      rawText: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]',
+      rawText: defaultLyrics,
       sections: [
         { sectionId: 'sec-intro', label: 'Intro', lines: [{ lineId: 'l-1', text: '' }] },
         { sectionId: 'sec-v1', label: 'Verse 1', lines: [{ lineId: 'l-2', text: '' }] },
@@ -159,24 +299,40 @@ router.post('/', authenticateToken, async (req, res) => {
       ],
       version: 1,
       draft: {
-        rawText: '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]',
+        rawText: defaultLyrics,
         lastEditedBy: req.user._id,
         lastSavedAt: new Date()
       },
       publishedCommitId: initialCommit._id
-    });
-    await initialLyrics.save();
+    }).save();
 
-    // Audit log
+    // Optional starter template tracks
+    if (Array.isArray(templateTracks) && templateTracks.length > 0) {
+      for (const tpl of templateTracks.slice(0, 8)) {
+        if (!tpl || !tpl.trackName) continue;
+        await new Asset({
+          repository: repo._id,
+          branch: 'main',
+          trackName: String(tpl.trackName).trim().slice(0, 80),
+          category: ['vocals', 'guitar', 'bass', 'drums', 'keys', 'instruments', 'master', 'other'].includes(tpl.category) ? tpl.category : 'other',
+          volume: 80,
+          pan: 0,
+          takes: []
+        }).save();
+      }
+    }
+
     await new AuditLog({
       repository: repo._id,
       user: req.user._id,
       action: 'REPO_INIT',
-      details: `Created new song repository "${repo.name}" with default main branch.`
+      details: `Created new song repository "${repo.name}" (${repo.visibility}) with default main branch.`
     }).save();
 
+    await repo.populate('owner', 'username displayName primaryRole avatar');
+
     res.status(201).json({
-      repository: repo,
+      repository: { ...repo.toObject(), myRole: 'owner', starCount: 0, isStarred: false },
       branch: mainBranch
     });
   } catch (err) {
@@ -185,7 +341,7 @@ router.post('/', authenticateToken, async (req, res) => {
   }
 });
 
-// Get a musician's public portfolio & all their public song repositories (GitHub-style)
+// Get a musician's public portfolio & all their public song repositories
 router.get('/user/:username/public', optionalAuth, async (req, res) => {
   try {
     const username = req.params.username.toLowerCase();
@@ -196,37 +352,29 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
 
     const isSelf = req.user && req.user._id.toString() === targetUser._id.toString();
 
-    // Query owned repositories
-    const repoQuery = {
-      owner: targetUser._id,
-      isArchived: false
-    };
-    if (!isSelf) {
-      repoQuery.visibility = 'public';
-    }
+    const repoQuery = { owner: targetUser._id, isArchived: false };
+    if (!isSelf) repoQuery.visibility = 'public';
 
     const repos = await SongRepository.find(repoQuery)
       .populate('owner', 'username displayName primaryRole avatar')
       .sort({ updatedAt: -1 });
 
-    // Fetch stats for each repo (stems, commits, branches, members)
     const reposWithStats = await Promise.all(repos.map(async (r) => {
       const [branchCount, commitCount, memberCount, stemCount] = await Promise.all([
         Branch.countDocuments({ repository: r._id }),
         Commit.countDocuments({ repository: r._id }),
         RepositoryMember.countDocuments({ repository: r._id }),
-        Asset.countDocuments({ repository: r._id, isDeleted: false })
+        Asset.countDocuments({ repository: r._id, isDeleted: false, branch: r.defaultBranch || 'main' })
       ]);
       return {
         ...r.toObject(),
         branchCount,
         commitCount,
-        memberCount: memberCount + 1, // include owner
+        memberCount: memberCount + 1,
         stemCount
       };
     }));
 
-    // Find collaborations/memberships where user participates in other musicians' songs
     const memberships = await RepositoryMember.find({ user: targetUser._id })
       .populate({
         path: 'repository',
@@ -238,15 +386,43 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
       .map(m => m.repository)
       .filter(r => r && r.owner && r.owner._id.toString() !== targetUser._id.toString());
 
-    // Fetch recent takes/stems uploaded by this musician for portfolio audition
-    const sampleTakes = await Asset.find({ uploadedBy: targetUser._id, isDeleted: false })
-      .populate('repository', 'name slug genre bpm keySignature')
-      .sort({ createdAt: -1 })
-      .limit(6);
+    // Fetch real public takes uploaded by this musician
+    const publicRepoIds = reposWithStats.filter(r => r.visibility === 'public').map(r => r._id);
+    const tracksWithTakes = await Asset.find({
+      repository: { $in: isSelf ? reposWithStats.map(r => r._id) : publicRepoIds },
+      isDeleted: false,
+      'takes.uploadedBy': targetUser._id
+    })
+      .populate('repository', 'name slug genre bpm keySignature visibility')
+      .sort({ updatedAt: -1 })
+      .limit(8);
 
-    // Collect distinct genres
+    const sampleTakes = [];
+    for (const track of tracksWithTakes) {
+      const userTakes = (track.takes || []).filter(t => !t.isDeleted && t.uploadedBy?.toString() === targetUser._id.toString());
+      for (const take of userTakes.slice(-1)) {
+        sampleTakes.push({
+          takeId: take.takeId,
+          label: take.label,
+          trackName: track.trackName,
+          category: track.category,
+          audioUrl: take.audioUrl,
+          duration: take.duration,
+          sampleRate: take.sampleRate,
+          waveformData: take.waveformData,
+          repository: track.repository
+        });
+      }
+    }
+
     const genresSet = new Set();
     reposWithStats.forEach(r => { if (r.genre) genresSet.add(r.genre); });
+
+    const totalStemsRecorded = await Asset.countDocuments({
+      repository: { $in: isSelf ? reposWithStats.map(r => r._id) : publicRepoIds },
+      isDeleted: false,
+      'takes.uploadedBy': targetUser._id
+    });
 
     res.json({
       user: targetUser,
@@ -256,7 +432,7 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
       stats: {
         totalSongs: reposWithStats.length,
         totalCollaborations: contributedRepos.length,
-        totalStemsRecorded: await Asset.countDocuments({ uploadedBy: targetUser._id, isDeleted: false }),
+        totalStemsRecorded,
         genres: Array.from(genresSet)
       }
     });
@@ -274,14 +450,13 @@ router.get('/by-slug/:username/:slug', optionalAuth, async (req, res) => {
       return res.status(404).json({ error: 'Owner not found.' });
     }
 
-    const repo = await SongRepository.findOne({ owner: ownerUser._id, slug: req.params.slug.toLowerCase() })
+    const repo = await SongRepository.findOne({ owner: ownerUser._id, slug: req.params.slug.toLowerCase(), isArchived: false })
       .populate('owner', 'username displayName primaryRole instruments avatar');
 
     if (!repo) {
       return res.status(404).json({ error: 'Song repository not found.' });
     }
 
-    // Role check for current user
     let userRole = 'viewer';
     let isMember = false;
 
@@ -302,13 +477,18 @@ router.get('/by-slug/:username/:slug', optionalAuth, async (req, res) => {
       return res.status(403).json({ error: 'This repository is private.' });
     }
 
-    const members = await RepositoryMember.find({ repository: repo._id })
-      .populate('user', 'username displayName primaryRole instruments avatar');
+    const [members, branches] = await Promise.all([
+      RepositoryMember.find({ repository: repo._id }).populate('user', 'username displayName primaryRole instruments avatar'),
+      Branch.find({ repository: repo._id }).sort({ name: 1 })
+    ]);
 
-    const branches = await Branch.find({ repository: repo._id }).sort({ name: 1 });
-
+    const starredBy = (repo.starredBy || []).map(id => id.toString());
     res.json({
-      repository: repo,
+      repository: {
+        ...repo.toObject(),
+        starCount: starredBy.length,
+        isStarred: req.user ? starredBy.includes(req.user._id.toString()) : false
+      },
       userRole,
       members,
       branches
@@ -319,25 +499,42 @@ router.get('/by-slug/:username/:slug', optionalAuth, async (req, res) => {
   }
 });
 
-// Update repository settings (requires maintainer or owner)
+// Update repository settings (requires maintainer or owner; visibility & protectedBranches are owner-only)
 router.put('/:id', authenticateToken, requireRepoRole('maintainer'), async (req, res) => {
   try {
-    const { name, description, genre, bpm, keySignature, timeSignature, status, visibility, protectedBranches } = req.body;
+    const { name, description, genre, bpm, keySignature, timeSignature, status, visibility, protectedBranches, mood } = req.body;
     const repo = req.repository;
 
-    if (name) repo.name = name.trim();
-    if (description !== undefined) repo.description = description.trim();
-    if (genre) repo.genre = genre.trim();
-    if (bpm) repo.bpm = Number(bpm);
-    if (keySignature) repo.keySignature = keySignature.trim();
-    if (timeSignature) repo.timeSignature = timeSignature.trim();
-    if (status) repo.status = status;
-    if (visibility) repo.visibility = visibility;
+    const allowedStatuses = ['Idea / Jam', 'Tracking', 'Arrangement', 'Mixing', 'Mastering', 'Released'];
+    const allowedVisibilities = ['public', 'private', 'unlisted'];
+
+    if (name && name.trim()) repo.name = name.trim().slice(0, 100);
+    if (description !== undefined) repo.description = String(description).trim().slice(0, 1000);
+    if (genre && genre.trim()) repo.genre = genre.trim().slice(0, 60);
+    if (mood !== undefined) repo.mood = String(mood).trim().slice(0, 60);
+    if (bpm !== undefined && Number.isFinite(Number(bpm))) {
+      repo.bpm = Math.max(20, Math.min(300, Number(bpm)));
+    }
+    if (keySignature && keySignature.trim()) repo.keySignature = keySignature.trim().slice(0, 30);
+    if (timeSignature && timeSignature.trim()) repo.timeSignature = timeSignature.trim().slice(0, 10);
+    if (status && allowedStatuses.includes(status)) repo.status = status;
+
+    if (visibility && allowedVisibilities.includes(visibility)) {
+      if (req.repoRole !== 'owner' && visibility !== repo.visibility) {
+        return res.status(403).json({ error: 'Only the repository owner can change visibility.' });
+      }
+      repo.visibility = visibility;
+    }
+
     if (protectedBranches && Array.isArray(protectedBranches)) {
-      repo.protectedBranches = protectedBranches;
+      if (req.repoRole !== 'owner') {
+        return res.status(403).json({ error: 'Only the repository owner can change branch protection rules.' });
+      }
+      repo.protectedBranches = protectedBranches.map(b => String(b).trim()).filter(Boolean);
     }
 
     await repo.save();
+    await repo.populate('owner', 'username displayName primaryRole instruments avatar');
 
     await new AuditLog({
       repository: repo._id,
@@ -353,11 +550,79 @@ router.put('/:id', authenticateToken, requireRepoRole('maintainer'), async (req,
   }
 });
 
+// Delete or archive repository (OWNER ONLY)
+router.delete('/:id', authenticateToken, requireRepoRole('owner'), async (req, res) => {
+  try {
+    const repo = req.repository;
+    const permanent = req.query.permanent === 'true';
+
+    if (permanent) {
+      await Promise.all([
+        Branch.deleteMany({ repository: repo._id }),
+        Commit.deleteMany({ repository: repo._id }),
+        Asset.deleteMany({ repository: repo._id }),
+        LyricsDocument.deleteMany({ repository: repo._id }),
+        PullRequest.deleteMany({ repository: repo._id }),
+        Comment.deleteMany({ repository: repo._id }),
+        RepositoryMember.deleteMany({ repository: repo._id }),
+        AuditLog.deleteMany({ repository: repo._id }),
+        Notification.deleteMany({ repository: repo._id })
+      ]);
+      await repo.deleteOne();
+      return res.json({ message: `Repository "${repo.name}" permanently deleted.`, deleted: true });
+    }
+
+    repo.isArchived = true;
+    await repo.save();
+
+    await new AuditLog({
+      repository: repo._id,
+      user: req.user._id,
+      action: 'REPO_ARCHIVED',
+      details: `Archived repository "${repo.name}".`
+    }).save();
+
+    res.json({ message: `Repository "${repo.name}" archived safely.`, archived: true });
+  } catch (err) {
+    console.error('Error deleting repository:', err);
+    res.status(500).json({ error: 'Failed to delete repository.' });
+  }
+});
+
+// Toggle star/favorite on a repository
+router.post('/:id/star', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+  try {
+    const repo = req.repository;
+    const myId = req.user._id.toString();
+    const list = (repo.starredBy || []).map(id => id.toString());
+    const idx = list.indexOf(myId);
+    let isStarred;
+    if (idx >= 0) {
+      repo.starredBy.splice(idx, 1);
+      isStarred = false;
+    } else {
+      repo.starredBy.push(req.user._id);
+      isStarred = true;
+    }
+    await repo.save();
+    res.json({ isStarred, starCount: repo.starredBy.length });
+  } catch {
+    res.status(500).json({ error: 'Failed to toggle star.' });
+  }
+});
+
 // Member Management: Invite collaborator
 router.post('/:id/members', authenticateToken, requireRepoRole('maintainer'), async (req, res) => {
   try {
     const { usernameOrEmail, role, instrumentRole } = req.body;
-    const cleanSearch = (usernameOrEmail || '').trim().toLowerCase();
+    const cleanSearch = (usernameOrEmail || '').trim().toLowerCase().replace(/^@/, '');
+
+    if (!cleanSearch) {
+      return res.status(400).json({ error: 'Username or email is required.' });
+    }
+
+    const allowedRoles = ['maintainer', 'contributor', 'reviewer', 'viewer'];
+    const cleanRole = allowedRoles.includes(role) ? role : 'contributor';
 
     const targetUser = await User.findOne({
       $or: [{ username: cleanSearch }, { email: cleanSearch }]
@@ -377,19 +642,33 @@ router.post('/:id/members', authenticateToken, requireRepoRole('maintainer'), as
     });
 
     if (member) {
-      return res.status(400).json({ error: 'User is already a collaborator on this project.' });
+      return res.status(409).json({ error: 'User is already a collaborator on this project.' });
     }
 
     member = new RepositoryMember({
       repository: req.repository._id,
       user: targetUser._id,
-      role: role || 'contributor',
-      instrumentRole: instrumentRole || targetUser.primaryRole || 'Musician',
+      role: cleanRole,
+      instrumentRole: (instrumentRole || targetUser.primaryRole || 'Musician').trim().slice(0, 60),
       invitedBy: req.user._id
     });
 
     await member.save();
     await member.populate('user', 'username displayName primaryRole instruments avatar');
+
+    const notif = await new Notification({
+      recipient: targetUser._id,
+      sender: req.user._id,
+      repository: req.repository._id,
+      type: 'member_invited',
+      title: `Invited to ${req.repository.name}`,
+      message: `@${req.user.username} added you as ${member.role} (${member.instrumentRole}).`,
+      link: `/${req.repository.slug}`
+    }).save();
+
+    if (req.io) {
+      req.io.to(`user:${targetUser._id.toString()}`).emit('notification_new', notif);
+    }
 
     await new AuditLog({
       repository: req.repository._id,
@@ -405,10 +684,18 @@ router.post('/:id/members', authenticateToken, requireRepoRole('maintainer'), as
   }
 });
 
-// Member Management: Update member role
+// Member Management: Update member role (prevents privilege escalation to 'owner')
 router.put('/:id/members/:userId', authenticateToken, requireRepoRole('maintainer'), async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.userId)) {
+      return res.status(400).json({ error: 'Invalid user ID.' });
+    }
+
     const { role, instrumentRole } = req.body;
+    const allowedRoles = ['maintainer', 'contributor', 'reviewer', 'viewer'];
+    if (role && !allowedRoles.includes(role)) {
+      return res.status(400).json({ error: `Invalid role. Allowed roles: ${allowedRoles.join(', ')}.` });
+    }
 
     const member = await RepositoryMember.findOne({
       repository: req.repository._id,
@@ -420,7 +707,7 @@ router.put('/:id/members/:userId', authenticateToken, requireRepoRole('maintaine
     }
 
     if (role) member.role = role;
-    if (instrumentRole) member.instrumentRole = instrumentRole;
+    if (instrumentRole) member.instrumentRole = String(instrumentRole).trim().slice(0, 60);
 
     await member.save();
     await member.populate('user', 'username displayName primaryRole instruments avatar');
@@ -429,11 +716,11 @@ router.put('/:id/members/:userId', authenticateToken, requireRepoRole('maintaine
       repository: req.repository._id,
       user: req.user._id,
       action: 'MEMBER_ROLE_CHANGE',
-      details: `Updated role for collaborator to ${member.role} (${member.instrumentRole}).`
+      details: `Updated role for @${member.user.username} to ${member.role} (${member.instrumentRole}).`
     }).save();
 
     res.json({ member });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to update member role.' });
   }
 });
@@ -441,6 +728,10 @@ router.put('/:id/members/:userId', authenticateToken, requireRepoRole('maintaine
 // Member Management: Remove member
 router.delete('/:id/members/:userId', authenticateToken, requireRepoRole('maintainer'), async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.userId)) {
+      return res.status(400).json({ error: 'Invalid user ID.' });
+    }
+
     const member = await RepositoryMember.findOneAndDelete({
       repository: req.repository._id,
       user: req.params.userId
@@ -458,21 +749,28 @@ router.delete('/:id/members/:userId', authenticateToken, requireRepoRole('mainta
     }).save();
 
     res.json({ message: 'Member successfully removed.' });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to remove collaborator.' });
   }
 });
 
-// Get Audit Logs
-router.get('/:id/audit-log', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+// Get Audit Logs with pagination
+router.get('/:id/audit-log', optionalAuth, requireRepoRole('viewer'), async (req, res) => {
   try {
-    const logs = await AuditLog.find({ repository: req.repository._id })
-      .populate('user', 'username displayName')
-      .sort({ createdAt: -1 })
-      .limit(100);
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
 
-    res.json({ logs });
-  } catch (err) {
+    const [logs, total] = await Promise.all([
+      AuditLog.find({ repository: req.repository._id })
+        .populate('user', 'username displayName')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      AuditLog.countDocuments({ repository: req.repository._id })
+    ]);
+
+    res.json({ logs, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch {
     res.status(500).json({ error: 'Failed to load audit logs.' });
   }
 });
@@ -486,7 +784,7 @@ router.get('/:id/trash', authenticateToken, requireRepoRole('contributor'), asyn
     }).populate('deletedBy', 'username displayName');
 
     res.json({ trash: deletedTracks });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to load trash bin.' });
   }
 });
@@ -494,6 +792,9 @@ router.get('/:id/trash', authenticateToken, requireRepoRole('contributor'), asyn
 // Restore from trash bin
 router.post('/:id/trash/:assetId/restore', authenticateToken, requireRepoRole('contributor'), async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.assetId)) {
+      return res.status(400).json({ error: 'Invalid asset ID.' });
+    }
     const asset = await Asset.findOne({
       _id: req.params.assetId,
       repository: req.repository._id,
@@ -517,7 +818,7 @@ router.post('/:id/trash/:assetId/restore', authenticateToken, requireRepoRole('c
     }).save();
 
     res.json({ message: `Track "${asset.trackName}" restored successfully.`, asset });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to restore asset.' });
   }
 });

@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider, useToast } from './context/ToastContext';
+import { PlayerProvider } from './context/PlayerContext';
 import { AuthPage } from './components/AuthPage';
 import { LandingPage } from './components/LandingPage';
 import { Sidebar } from './components/Sidebar';
@@ -23,7 +26,8 @@ import { api } from './services/api';
 import { Disc3 } from 'lucide-react';
 
 const MainApp = () => {
-  const { user, loading, switchDemoAccount } = useAuth();
+  const { user, loading } = useAuth();
+  const { toast } = useToast();
   const [allRepos, setAllRepos] = useState([]);
   const [selectedRepo, setSelectedRepo] = useState(null);
   const [viewingMusician, setViewingMusician] = useState(null);
@@ -80,6 +84,12 @@ const MainApp = () => {
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteTargetRepoId, setInviteTargetRepoId] = useState('');
+  const [inviteQuery, setInviteQuery] = useState('');
+  const [inviteRole, setInviteRole] = useState('contributor');
+  const [inviteInstrument, setInviteInstrument] = useState('Musician');
+  const [invitingGlobal, setInvitingGlobal] = useState(false);
+  const [selectedTemplateTracks, setSelectedTemplateTracks] = useState([]);
   const [newRepoData, setNewRepoData] = useState({
     name: '',
     description: '',
@@ -91,6 +101,47 @@ const MainApp = () => {
   });
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
+
+  const openNewRepoModal = (template = null) => {
+    if (template) {
+      setNewRepoData({
+        name: '',
+        description: template.desc || '',
+        genre: template.genre || 'Indie Rock',
+        bpm: template.bpm || 120,
+        keySignature: template.keySignature || 'C Major',
+        timeSignature: '4/4',
+        visibility: 'public'
+      });
+      setSelectedTemplateTracks(template.tracks || []);
+    } else {
+      setSelectedTemplateTracks([]);
+    }
+    setCreateError('');
+    setShowCreateModal(true);
+  };
+
+  const handleGlobalInvite = async (e) => {
+    e.preventDefault();
+    const repoId = inviteTargetRepoId || allRepos[0]?._id;
+    if (!repoId || !inviteQuery.trim()) return;
+    setInvitingGlobal(true);
+    try {
+      await api.inviteMember(repoId, {
+        usernameOrEmail: inviteQuery.trim(),
+        role: inviteRole,
+        instrumentRole: inviteInstrument.trim() || 'Musician'
+      });
+      toast.success(`Invited ${inviteQuery.trim()} successfully!`);
+      setInviteQuery('');
+      setShowInviteModal(false);
+      await loadRepositories();
+    } catch (err) {
+      toast.error('Invite failed: ' + err.message);
+    } finally {
+      setInvitingGlobal(false);
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -179,8 +230,12 @@ const MainApp = () => {
     setCreating(true);
 
     try {
-      const res = await api.createRepo(newRepoData);
+      const payload = selectedTemplateTracks.length > 0
+        ? { ...newRepoData, templateTracks: selectedTemplateTracks }
+        : newRepoData;
+      const res = await api.createRepo(payload);
       setShowCreateModal(false);
+      setSelectedTemplateTracks([]);
       setNewRepoData({
         name: '',
         description: '',
@@ -190,6 +245,7 @@ const MainApp = () => {
         timeSignature: '4/4',
         visibility: 'public'
       });
+      toast.success(`Created repository "${res.repository.name}"!`);
       await loadRepositories();
       setSelectedRepo(res.repository);
     } catch (err) {
@@ -200,8 +256,7 @@ const MainApp = () => {
   };
 
   return (
-    // Flush full-screen layout touching top edge seamlessly without outer whitespace or border
-    <div className="min-h-screen w-full bg-[#fbf7f2] flex flex-col font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc] text-[#5c4034]">
+    <div className="min-h-screen w-full bg-[#fbf7f2] dark:bg-[#14100e] flex flex-col font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc] text-[#5c4034] dark:text-[#f3e9dc] transition-colors">
       
       <div className="flex-1 flex min-w-0 w-full">
         
@@ -219,7 +274,7 @@ const MainApp = () => {
         />
 
         {/* 2. Main Content Area */}
-        <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbf7f2]">
+        <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbf7f2] dark:bg-[#14100e] transition-colors">
           
           {/* Top Navbar flush at top */}
           <TopNavbar 
@@ -259,20 +314,28 @@ const MainApp = () => {
             ) : selectedRepo ? (
               <RepositoryView 
                 repo={selectedRepo}
-                onBackToDashboard={() => setSelectedRepo(null)}
+                onBackToDashboard={() => {
+                  setSelectedRepo(null);
+                  loadRepositories();
+                }}
+                onRepoDeleted={() => {
+                  setSelectedRepo(null);
+                  loadRepositories();
+                }}
                 onViewProfile={(u) => navigate('/u/' + u)}
               />
             ) : activeNav === 'repositories' || activeNav === 'radio' ? (
               <SongsRepositoryView 
                 allRepos={allRepos}
                 onOpenRepo={(r) => setSelectedRepo(r)}
-                onOpenNewRepoModal={() => setShowCreateModal(true)}
+                onOpenNewRepoModal={() => openNewRepoModal(null)}
               />
             ) : activeNav === 'collaborations' ? (
               <CollaborationsView 
                 allRepos={allRepos}
                 onOpenRepo={(r) => setSelectedRepo(r)}
                 onInviteModal={() => setShowInviteModal(true)}
+                onViewProfile={(u) => navigate('/u/' + u)}
               />
             ) : activeNav === 'projects' ? (
               <ArtistsDirectoryView 
@@ -287,7 +350,7 @@ const MainApp = () => {
               />
             ) : activeNav === 'templates' ? (
               <TemplatesView 
-                onOpenNewRepoModal={() => setShowCreateModal(true)}
+                onOpenNewRepoModal={(tpl) => openNewRepoModal(tpl)}
               />
             ) : activeNav === 'shared' ? (
               <SharedWithMeView 
@@ -412,6 +475,19 @@ const MainApp = () => {
                 </div>
               </div>
 
+              <div>
+                <label className="block font-bold text-xs text-[#5c4034] mb-1">VISIBILITY</label>
+                <select
+                  value={newRepoData.visibility}
+                  onChange={e => setNewRepoData({ ...newRepoData, visibility: e.target.value })}
+                  className="studio-input w-full text-xs"
+                >
+                  <option value="public">Public (Visible in musician portfolios)</option>
+                  <option value="private">Private (Members only — audio protected)</option>
+                  <option value="unlisted">Unlisted (Link access only)</option>
+                </select>
+              </div>
+
               <div className="pt-2">
                 <button
                   type="submit"
@@ -426,46 +502,60 @@ const MainApp = () => {
         </div>
       )}
 
-      {/* Global Quick Invite Modal */}
+      {/* Global Quick Invite Modal (REAL Backend API) */}
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#fbf7f2] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-2xl border border-[#dfd3c3] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#5c4034] font-mono">
-                [COLLABORATOR ACCESS] INVITE TO BAND
+          <div className="bg-[#fbf7f2] dark:bg-[#1e1714] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-2xl border border-[#dfd3c3] dark:border-[#3c2d25] space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-[#dfd3c3] dark:border-[#3c2d25] pb-3">
+              <span className="font-bold uppercase tracking-wider text-[#5c4034] dark:text-[#f3e9dc] font-mono">
+                [COLLABORATOR ACCESS] INVITE TO SONG
               </span>
-              <button 
-                onClick={() => setShowInviteModal(false)}
-                className="text-[#5c4034] hover:text-[#4a3329] font-bold p-1"
-              >
-                ✕
+              <button onClick={() => setShowInviteModal(false)} className="text-[#5c4034] dark:text-[#f3e9dc] font-bold p-1">✕</button>
+            </div>
+
+            <form onSubmit={handleGlobalInvite} className="space-y-3">
+              <div>
+                <label className="block font-bold mb-1">SELECT SONG REPOSITORY *</label>
+                <select
+                  value={inviteTargetRepoId || allRepos[0]?._id || ''}
+                  onChange={e => setInviteTargetRepoId(e.target.value)}
+                  className="studio-input w-full text-xs"
+                >
+                  {allRepos.filter(r => ['owner', 'maintainer'].includes(r.myRole)).map(r => (
+                    <option key={r._id} value={r._id}>{r.name} ({r.visibility})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">USERNAME OR EMAIL *</label>
+                <input
+                  type="text"
+                  required
+                  value={inviteQuery}
+                  onChange={e => setInviteQuery(e.target.value)}
+                  placeholder="neha, arjun-drums, or musician@studio.io"
+                  className="studio-input w-full text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold mb-1">ROLE</label>
+                  <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="studio-input w-full text-xs">
+                    <option value="contributor">Contributor (Editor)</option>
+                    <option value="maintainer">Maintainer</option>
+                    <option value="reviewer">Reviewer</option>
+                    <option value="viewer">Viewer</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">INSTRUMENT</label>
+                  <input type="text" value={inviteInstrument} onChange={e => setInviteInstrument(e.target.value)} className="studio-input w-full text-xs" />
+                </div>
+              </div>
+              <button type="submit" disabled={invitingGlobal || !allRepos.length} className="studio-btn-amber w-full py-3 font-bold text-sm shadow-md">
+                {invitingGlobal ? 'INVITING...' : 'SEND COLLABORATION INVITE'}
               </button>
-            </div>
-
-            <p className="text-[#6e5a4a] leading-relaxed">
-              Invite a vocalist, guitarist, drummer, or producer by username or email. They can record takes and submit pull requests.
-            </p>
-
-            <div className="space-y-2">
-              <label className="block font-bold text-[#5c4034]">MUSICIAN USERNAME OR EMAIL:</label>
-              <input
-                type="text"
-                placeholder="neha, arjun-drums, or musician@studio.io"
-                className="studio-input w-full text-xs"
-              />
-            </div>
-
-            <div className="pt-2">
-              <button
-                onClick={() => {
-                  alert('Invitation sent successfully!');
-                  setShowInviteModal(false);
-                }}
-                className="studio-btn-amber w-full py-3 font-bold text-sm shadow-md"
-              >
-                SEND COLLABORATION INVITE
-              </button>
-            </div>
+            </form>
           </div>
         </div>
       )}
@@ -485,8 +575,14 @@ const MainApp = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MainApp />
-    </AuthProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <PlayerProvider>
+            <MainApp />
+          </PlayerProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

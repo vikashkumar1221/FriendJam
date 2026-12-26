@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
+import { getSocket } from '../services/socket';
 import { 
   Search, 
   Bell, 
@@ -8,7 +11,10 @@ import {
   ChevronDown, 
   Menu, 
   LogOut, 
-  CheckCircle2
+  CheckCircle2,
+  Share2,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 export const TopNavbar = ({ 
@@ -22,6 +28,8 @@ export const TopNavbar = ({
   onViewProfile 
 }) => {
   const { user, logout, switchDemoAccount } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const { toast } = useToast();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -31,8 +39,18 @@ export const TopNavbar = ({
   useEffect(() => {
     if (user) {
       loadNotifications();
-      const interval = setInterval(loadNotifications, 15000);
-      return () => clearInterval(interval);
+      const socket = getSocket();
+      const onNewNotif = (notif) => {
+        setNotifications(prev => [notif, ...prev.slice(0, 49)]);
+        setUnreadCount(c => c + 1);
+        toast.info(notif.title || 'New studio notification');
+      };
+      socket.on('notification_new', onNewNotif);
+      const interval = setInterval(loadNotifications, 25000);
+      return () => {
+        socket.off('notification_new', onNewNotif);
+        clearInterval(interval);
+      };
     }
   }, [user]);
 
@@ -69,8 +87,9 @@ export const TopNavbar = ({
     try {
       await switchDemoAccount(username);
       setShowUserMenu(false);
+      toast.success(`Switched persona to @${username}`);
     } catch (err) {
-      alert('Error switching account: ' + err.message);
+      toast.error('Error switching account: ' + err.message);
     } finally {
       setSwitching(false);
     }
@@ -86,7 +105,7 @@ export const TopNavbar = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-[#fbf7f2]/95 backdrop-blur-md border-b border-[#dfd3c3] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-[#fbf7f2]/95 dark:bg-[#1b1512]/95 backdrop-blur-md border-b border-[#dfd3c3] dark:border-[#3c2d25] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 transition-colors">
       
       {/* Left: Mobile hamburger + Navigation links */}
       <div className="flex items-center space-x-3 flex-1 max-w-2xl min-w-0">
@@ -132,35 +151,40 @@ export const TopNavbar = ({
           </button>
         </nav>
 
-        {/* Global Pill Search Bar */}
+        {/* Global Search Bar */}
         <div className="relative w-full max-w-md ml-1">
-          <Search className="w-3.5 h-3.5 text-[#816a5d] absolute left-3.5 top-3" />
+          <Search className="w-3.5 h-3.5 text-[#816a5d] absolute left-3.5 top-2.5" />
           <input
             id="studio-search-input"
             type="text"
             value={searchQuery}
             onChange={e => onSearch && onSearch(e.target.value)}
-            placeholder="Search songs, collaborators, genres..."
-            className="w-full pl-9 pr-14 py-2 bg-[#f3e9dc] rounded-xl text-xs text-[#5c4034] placeholder-[#816a5d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#5c4034]/15 border border-transparent focus:border-[#dfd3c3] transition-all"
+            placeholder="Search songs or genres..."
+            className="w-full pl-9 pr-4 py-2 bg-[#f3e9dc] dark:bg-[#261d19] rounded-xl text-xs text-[#5c4034] dark:text-[#f3e9dc] placeholder-[#816a5d] focus:outline-none focus:bg-white dark:focus:bg-[#16110f] border border-transparent focus:border-[#dfd3c3] dark:focus:border-[#5c4034] transition-all"
           />
-          <div className="absolute right-3 top-2 flex items-center space-x-0.5 text-[10px] font-mono text-[#816a5d] bg-[#e8dcce] px-1.5 py-0.5 rounded-md select-none">
-            <span>⌘</span>
-            <span>K</span>
-          </div>
         </div>
       </div>
 
-      {/* Right: Messages, Notifications & User Profile */}
+      {/* Right: Theme Toggle, Messages, Notifications & User Profile */}
       <div className="flex items-center space-x-2.5 flex-shrink-0">
 
-        {/* Messages Button with Live Badge */}
+        {/* Dark / Light Mode Toggle */}
+        <button
+          onClick={toggleTheme}
+          className="w-9 h-9 rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] bg-white dark:bg-[#261d19] flex items-center justify-center hover:bg-[#f3e9dc] dark:hover:bg-[#332721] transition-colors shadow-sm"
+          title={isDark ? 'Switch to Warm Cream Light Theme' : 'Switch to Dark Studio Theme'}
+          aria-label="Toggle theme"
+        >
+          {isDark ? <Sun className="w-4 h-4 text-[#f5be57]" /> : <Moon className="w-4 h-4 text-[#5c4034]" />}
+        </button>
+
+        {/* Messages Button */}
         <button
           onClick={onToggleMessages}
-          className="w-9 h-9 rounded-xl border border-[#dfd3c3] bg-white flex items-center justify-center hover:bg-[#f3e9dc] transition-colors relative shadow-sm"
-          title="Studio Messages"
+          className="w-9 h-9 rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] bg-white dark:bg-[#261d19] flex items-center justify-center hover:bg-[#f3e9dc] dark:hover:bg-[#332721] transition-colors shadow-sm"
+          title="Messages"
         >
-          <MessageSquare className="w-4 h-4 text-[#5c4034]" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#5c4034] border-2 border-white" />
+          <MessageSquare className="w-4 h-4 text-[#5c4034] dark:text-[#f3e9dc]" />
         </button>
 
         {/* Notifications Icon with Badge */}
@@ -270,7 +294,7 @@ export const TopNavbar = ({
                     onClick={() => {
                       const url = `${window.location.origin}/u/${user?.username}`;
                       navigator.clipboard.writeText(url);
-                      alert(`Public portfolio link copied to clipboard!\n${url}\n\nSend this to anyone so they can review all your public song repositories!`);
+                      toast.success('Public portfolio link copied to clipboard!');
                     }}
                     className="p-1.5 rounded-lg bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-neutral-100 transition-colors"
                     title="Copy Shareable Link"

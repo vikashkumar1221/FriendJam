@@ -84,8 +84,13 @@ export const AuthProvider = ({ children }) => {
     return login(username, 'Password123!');
   };
 
+  const updateUser = (nextUser) => {
+    setUser(nextUser);
+    localStorage.setItem('musiccollab_user', JSON.stringify(nextUser));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, switchDemoAccount }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, switchDemoAccount, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
