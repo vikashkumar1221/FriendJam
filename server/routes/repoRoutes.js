@@ -12,9 +12,61 @@ const PullRequest = require('../models/PullRequest');
 const Comment = require('../models/Comment');
 const AuditLog = require('../models/AuditLog');
 const Notification = require('../models/Notification');
+const CollabRequest = require('../models/CollabRequest');
 const User = require('../models/User');
 const { authenticateToken, requireRepoRole, optionalAuth, getAccessibleRepoIds } = require('../middleware/auth');
 const { escapeRegex } = require('../middleware/security');
+
+async function attachRepoPortfolioMeta(repos, currentUserId = null) {
+  return Promise.all(repos.map(async (repoDoc) => {
+    const r = repoDoc.toObject ? repoDoc.toObject() : repoDoc;
+    const defaultBranch = r.defaultBranch || 'main';
+    const [branchCount, commitCount, memberCount, assets] = await Promise.all([
+      Branch.countDocuments({ repository: r._id }),
+      Commit.countDocuments({ repository: r._id }),
+      RepositoryMember.countDocuments({ repository: r._id }),
+      Asset.find({ repository: r._id, isDeleted: false, branch: defaultBranch })
+        .select('trackName category recordType activeTakeId takes.takeId takes.label takes.audioUrl takes.duration takes.isDeleted takes.waveformData')
+        .sort({ updatedAt: -1 })
+        .limit(8)
+    ]);
+
+    let previewAudioUrl = '';
+    let previewLabel = '';
+    let previewDuration = 0;
+    let previewWaveform = [];
+
+    // Prefer full 'song' record, else any track with a valid non-deleted take
+    const sortedAssets = [...assets].sort((a, b) => (a.recordType === 'song' ? -1 : b.recordType === 'song' ? 1 : 0));
+    for (const a of sortedAssets) {
+      const validTakes = (a.takes || []).filter(t => !t.isDeleted && t.audioUrl);
+      const chosen = validTakes.find(t => t.takeId === a.activeTakeId) || validTakes[validTakes.length - 1];
+      if (chosen) {
+        previewAudioUrl = chosen.audioUrl;
+        previewLabel = `${a.trackName}${chosen.label ? ` — ${chosen.label}` : ''}`;
+        previewDuration = chosen.duration || 0;
+        previewWaveform = chosen.waveformData || [];
+        break;
+      }
+    }
+
+    const starredBy = (r.starredBy || []).map(id => id.toString());
+    return {
+      ...r,
+      branchCount,
+      commitCount,
+      memberCount: memberCount + 1,
+      stemCount: assets.length,
+      starCount: starredBy.length,
+      isStarred: currentUserId ? starredBy.includes(currentUserId.toString()) : false,
+      forkCount: r.forkCount || 0,
+      previewAudioUrl,
+      previewLabel,
+      previewDuration,
+      previewWaveform
+    };
+  }));
+}
 
 // List repositories for current user (owned + member + optional search/genre/pagination)
 router.get('/', authenticateToken, async (req, res) => {
@@ -24,12 +76,16 @@ router.get('/', authenticateToken, async (req, res) => {
 
     const ownedRepos = await SongRepository.find({ owner: req.user._id, isArchived: false })
       .populate('owner', 'username displayName primaryRole avatar')
-      .sort({ updatedAt: -1 });
+      .populate({ path: 'forkedFrom', select: 'name slug owner', populate: { path: 'owner', select: 'username' } })
+      .sort({ isPinned: -1, updatedAt: -1 });
 
     const memberships = await RepositoryMember.find({ user: req.user._id })
       .populate({
         path: 'repository',
-        populate: { path: 'owner', select: 'username displayName primaryRole avatar' }
+        populate: [
+          { path: 'owner', select: 'username displayName primaryRole avatar' },
+          { path: 'forkedFrom', select: 'name slug owner', populate: { path: 'owner', select: 'username' } }
+        ]
       });
 
     const memberRepos = memberships
@@ -95,30 +151,217 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// Public discovery endpoint for landing page & search
-router.get('/public/discover', async (req, res) => {
+// Public discovery endpoint with rich matching filters (instrument, genre, key, BPM, openToCollaborate, sort)
+router.get('/public/discover', optionalAuth, async (req, res) => {
   try {
     const q = req.query.q ? req.query.q.trim() : '';
-    const filter = { visibility: 'public', isArchived: false };
+    const genre = req.query.genre ? req.query.genre.trim() : '';
+    const key = req.query.key ? req.query.key.trim() : '';
+    const instrument = req.query.instrument ? req.query.instrument.trim() : '';
+    const minBpm = req.query.minBpm !== undefined && req.query.minBpm !== '' ? Number(req.query.minBpm) : null;
+    const maxBpm = req.query.maxBpm !== undefined && req.query.maxBpm !== '' ? Number(req.query.maxBpm) : null;
+    const openToCollaborate = req.query.openToCollaborate;
+    const sort = req.query.sort || 'recent';
+
+    const baseFilter = { visibility: 'public', isArchived: false };
+    const andClauses = [];
+
+    if (genre && genre.toLowerCase() !== 'all') {
+      andClauses.push({ genre: new RegExp(escapeRegex(genre), 'i') });
+    }
+    if (key && key.toLowerCase() !== 'all') {
+      andClauses.push({ keySignature: new RegExp(`^${escapeRegex(key)}$`, 'i') });
+    }
+    if (minBpm !== null && Number.isFinite(minBpm)) {
+      andClauses.push({ bpm: { $gte: minBpm } });
+    }
+    if (maxBpm !== null && Number.isFinite(maxBpm)) {
+      andClauses.push({ bpm: { $lte: maxBpm } });
+    }
     if (q) {
       const rx = new RegExp(escapeRegex(q), 'i');
-      filter.$or = [{ name: rx }, { genre: rx }, { description: rx }];
+      const matchingOwners = await User.find({
+        $or: [{ username: rx }, { displayName: rx }, { primaryRole: rx }, { instruments: rx }]
+      }).select('_id');
+      andClauses.push({
+        $or: [
+          { name: rx },
+          { genre: rx },
+          { description: rx },
+          { keySignature: rx },
+          { tags: rx },
+          { lookingFor: rx },
+          { owner: { $in: matchingOwners.map(o => o._id) } }
+        ]
+      });
     }
 
-    const repos = await SongRepository.find(filter)
-      .populate('owner', 'username displayName primaryRole avatar')
+    if (andClauses.length > 0) baseFilter.$and = andClauses;
+
+    const allPublicReposForFacets = await SongRepository.find({ visibility: 'public', isArchived: false })
+      .populate('owner', 'username displayName primaryRole instruments openToCollaborate')
+      .select('genre keySignature bpm lookingFor owner');
+
+    const facetGenres = [...new Set(allPublicReposForFacets.map(r => r.genre).filter(Boolean))].sort();
+    const facetKeys = [...new Set(allPublicReposForFacets.map(r => r.keySignature).filter(Boolean))].sort();
+    const facetInstruments = [...new Set(
+      allPublicReposForFacets.flatMap(r => [
+        ...(r.lookingFor || []),
+        ...((r.owner && r.owner.instruments) || [])
+      ]).filter(Boolean)
+    )].sort();
+
+    let repos = await SongRepository.find(baseFilter)
+      .populate('owner', 'username displayName primaryRole instruments openToCollaborate location avatar')
+      .populate({
+        path: 'forkedFrom',
+        select: 'name slug owner',
+        populate: { path: 'owner', select: 'username' }
+      })
       .sort({ updatedAt: -1 })
+      .limit(60);
+
+    // Filter on owner availability and instrument/role matching
+    if (openToCollaborate === 'true') {
+      repos = repos.filter(r => r.collaborationStatus !== 'closed' && (!r.owner || r.owner.openToCollaborate !== false));
+    }
+    if (instrument && instrument.toLowerCase() !== 'all') {
+      const rx = new RegExp(escapeRegex(instrument), 'i');
+      repos = repos.filter(r =>
+        (r.lookingFor || []).some(lf => rx.test(lf)) ||
+        (r.owner?.instruments || []).some(i => rx.test(i)) ||
+        rx.test(r.owner?.primaryRole || '')
+      );
+    }
+
+    let enriched = await attachRepoPortfolioMeta(repos, req.user?._id || null);
+
+    if (sort === 'stars') enriched.sort((a, b) => (b.starCount || 0) - (a.starCount || 0));
+    else if (sort === 'forks') enriched.sort((a, b) => (b.forkCount || 0) - (a.forkCount || 0));
+    else if (sort === 'bpm_asc') enriched.sort((a, b) => (a.bpm || 0) - (b.bpm || 0));
+    else if (sort === 'bpm_desc') enriched.sort((a, b) => (b.bpm || 0) - (a.bpm || 0));
+
+    const musicianFilter = {};
+    if (q) {
+      const rx = new RegExp(escapeRegex(q), 'i');
+      musicianFilter.$or = [{ username: rx }, { displayName: rx }, { primaryRole: rx }, { instruments: rx }];
+    }
+    if (openToCollaborate === 'true') {
+      musicianFilter.openToCollaborate = { $ne: false };
+    }
+    const musicians = await User.find(musicianFilter)
+      .select('username displayName primaryRole instruments bio openToCollaborate location avatar')
       .limit(12);
 
-    const musicians = await User.find(q ? {
-      $or: [{ username: new RegExp(escapeRegex(q), 'i') }, { displayName: new RegExp(escapeRegex(q), 'i') }, { primaryRole: new RegExp(escapeRegex(q), 'i') }]
-    } : {})
-      .select('username displayName primaryRole instruments bio avatar')
-      .limit(6);
-
-    res.json({ repositories: repos, musicians });
-  } catch {
+    res.json({
+      repositories: enriched,
+      musicians,
+      facets: {
+        genres: facetGenres,
+        keys: facetKeys,
+        instruments: facetInstruments
+      }
+    });
+  } catch (err) {
+    console.error('Discover error:', err);
     res.status(500).json({ error: 'Failed to fetch public catalog.' });
+  }
+});
+
+// Collaboration requests inbox (incoming for my repos & outgoing sent by me)
+router.get('/collab-requests/mine', authenticateToken, async (req, res) => {
+  try {
+    const [incoming, outgoing] = await Promise.all([
+      CollabRequest.find({ recipient: req.user._id })
+        .populate('repository', 'name slug genre bpm keySignature visibility')
+        .populate('requester', 'username displayName primaryRole instruments avatar')
+        .sort({ createdAt: -1 })
+        .limit(50),
+      CollabRequest.find({ requester: req.user._id })
+        .populate('repository', 'name slug genre bpm keySignature visibility')
+        .populate('recipient', 'username displayName primaryRole avatar')
+        .sort({ createdAt: -1 })
+        .limit(50)
+    ]);
+    res.json({ incoming, outgoing });
+  } catch {
+    res.status(500).json({ error: 'Failed to load collaboration requests.' });
+  }
+});
+
+// Respond to an incoming collaboration request (accept / decline)
+router.post('/collab-requests/:requestId/respond', authenticateToken, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.requestId)) {
+      return res.status(400).json({ error: 'Invalid request ID.' });
+    }
+    const { action, memberRole } = req.body;
+    if (!['accept', 'decline'].includes(action)) {
+      return res.status(400).json({ error: 'Action must be "accept" or "decline".' });
+    }
+
+    const collabReq = await CollabRequest.findById(req.params.requestId).populate('repository requester');
+    if (!collabReq) {
+      return res.status(404).json({ error: 'Collaboration request not found.' });
+    }
+    if (collabReq.recipient.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: 'Only the repository owner can respond to this request.' });
+    }
+    if (collabReq.status !== 'pending') {
+      return res.status(400).json({ error: `This request has already been ${collabReq.status}.` });
+    }
+
+    collabReq.status = action === 'accept' ? 'accepted' : 'declined';
+    collabReq.respondedAt = new Date();
+    await collabReq.save();
+
+    if (action === 'accept' && collabReq.repository) {
+      const allowedRoles = ['maintainer', 'contributor', 'reviewer', 'viewer'];
+      const cleanRole = allowedRoles.includes(memberRole) ? memberRole : 'contributor';
+      const existingMember = await RepositoryMember.findOne({
+        repository: collabReq.repository._id,
+        user: collabReq.requester._id
+      });
+      if (!existingMember) {
+        await new RepositoryMember({
+          repository: collabReq.repository._id,
+          user: collabReq.requester._id,
+          role: cleanRole,
+          instrumentRole: collabReq.roleRequested || collabReq.requester.primaryRole || 'Collaborator',
+          invitedBy: req.user._id
+        }).save();
+      }
+
+      await new AuditLog({
+        repository: collabReq.repository._id,
+        user: req.user._id,
+        action: 'COLLAB_REQUEST_ACCEPTED',
+        details: `Accepted collaboration request from @${collabReq.requester.username} as ${cleanRole} (${collabReq.roleRequested}).`
+      }).save();
+    }
+
+    const notif = await new Notification({
+      recipient: collabReq.requester._id,
+      sender: req.user._id,
+      repository: collabReq.repository?._id,
+      type: action === 'accept' ? 'collab_accepted' : 'collab_declined',
+      title: action === 'accept'
+        ? `Collab accepted: ${collabReq.repository?.name}`
+        : `Collab declined: ${collabReq.repository?.name}`,
+      message: action === 'accept'
+        ? `@${req.user.username} accepted your request to join as ${collabReq.roleRequested}.`
+        : `@${req.user.username} declined your collaboration request on ${collabReq.repository?.name}.`,
+      link: collabReq.repository ? `/${collabReq.repository.slug}` : ''
+    }).save();
+
+    if (req.io) {
+      req.io.to(`user:${collabReq.requester._id.toString()}`).emit('notification_new', notif);
+    }
+
+    res.json({ request: collabReq, message: `Request ${collabReq.status}.` });
+  } catch (err) {
+    console.error('Respond collab request error:', err);
+    res.status(500).json({ error: 'Failed to respond to collaboration request.' });
   }
 });
 
@@ -212,7 +455,7 @@ router.get('/global/activities', optionalAuth, async (req, res) => {
 // Create a new song repository (supports optional starter template tracks!)
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { name, description, genre, bpm, keySignature, timeSignature, visibility, mood, templateTracks } = req.body;
+    const { name, description, genre, bpm, keySignature, timeSignature, visibility, mood, templateTracks, collaborationStatus, lookingFor } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({ error: 'Song name is required.' });
@@ -232,6 +475,10 @@ router.post('/', authenticateToken, async (req, res) => {
     const cleanBpm = Math.max(20, Math.min(300, Number(bpm) || 120));
     const cleanVisibility = ['public', 'private', 'unlisted'].includes(visibility) ? visibility : 'public';
 
+    const cleanLookingFor = Array.isArray(lookingFor)
+      ? lookingFor.map(s => String(s).trim().slice(0, 40)).filter(Boolean).slice(0, 10)
+      : (typeof lookingFor === 'string' ? lookingFor.split(',').map(s => s.trim()).filter(Boolean).slice(0, 10) : []);
+
     const repo = new SongRepository({
       name: name.trim().slice(0, 100),
       slug,
@@ -242,6 +489,8 @@ router.post('/', authenticateToken, async (req, res) => {
       timeSignature: (timeSignature || '4/4').trim().slice(0, 10),
       mood: (mood || '').trim().slice(0, 60),
       visibility: cleanVisibility,
+      collaborationStatus: collaborationStatus === 'closed' ? 'closed' : 'open',
+      lookingFor: cleanLookingFor,
       owner: req.user._id,
       defaultBranch: 'main',
       protectedBranches: ['main']
@@ -345,7 +594,7 @@ router.post('/', authenticateToken, async (req, res) => {
 router.get('/user/:username/public', optionalAuth, async (req, res) => {
   try {
     const username = req.params.username.toLowerCase();
-    const targetUser = await User.findOne({ username }).select('username displayName primaryRole instruments bio avatar createdAt');
+    const targetUser = await User.findOne({ username }).select('username displayName primaryRole instruments bio openToCollaborate location avatar createdAt');
     if (!targetUser) {
       return res.status(404).json({ error: `Musician @${username} not found.` });
     }
@@ -356,24 +605,15 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
     if (!isSelf) repoQuery.visibility = 'public';
 
     const repos = await SongRepository.find(repoQuery)
-      .populate('owner', 'username displayName primaryRole avatar')
-      .sort({ updatedAt: -1 });
+      .populate('owner', 'username displayName primaryRole instruments openToCollaborate location avatar')
+      .populate({
+        path: 'forkedFrom',
+        select: 'name slug owner',
+        populate: { path: 'owner', select: 'username' }
+      })
+      .sort({ isPinned: -1, updatedAt: -1 });
 
-    const reposWithStats = await Promise.all(repos.map(async (r) => {
-      const [branchCount, commitCount, memberCount, stemCount] = await Promise.all([
-        Branch.countDocuments({ repository: r._id }),
-        Commit.countDocuments({ repository: r._id }),
-        RepositoryMember.countDocuments({ repository: r._id }),
-        Asset.countDocuments({ repository: r._id, isDeleted: false, branch: r.defaultBranch || 'main' })
-      ]);
-      return {
-        ...r.toObject(),
-        branchCount,
-        commitCount,
-        memberCount: memberCount + 1,
-        stemCount
-      };
-    }));
+    const reposWithStats = await attachRepoPortfolioMeta(repos, req.user?._id || null);
 
     const memberships = await RepositoryMember.find({ user: targetUser._id })
       .populate({
@@ -395,7 +635,7 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
     })
       .populate('repository', 'name slug genre bpm keySignature visibility')
       .sort({ updatedAt: -1 })
-      .limit(8);
+      .limit(10);
 
     const sampleTakes = [];
     for (const track of tracksWithTakes) {
@@ -416,7 +656,11 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
     }
 
     const genresSet = new Set();
-    reposWithStats.forEach(r => { if (r.genre) genresSet.add(r.genre); });
+    const keysSet = new Set();
+    reposWithStats.forEach(r => {
+      if (r.genre) genresSet.add(r.genre);
+      if (r.keySignature) keysSet.add(r.keySignature);
+    });
 
     const totalStemsRecorded = await Asset.countDocuments({
       repository: { $in: isSelf ? reposWithStats.map(r => r._id) : publicRepoIds },
@@ -425,7 +669,10 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
     });
 
     res.json({
-      user: targetUser,
+      user: {
+        ...targetUser.toObject(),
+        openToCollaborate: targetUser.openToCollaborate !== false
+      },
       repositories: reposWithStats,
       contributions: contributedRepos,
       sampleTakes,
@@ -433,7 +680,8 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
         totalSongs: reposWithStats.length,
         totalCollaborations: contributedRepos.length,
         totalStemsRecorded,
-        genres: Array.from(genresSet)
+        genres: Array.from(genresSet),
+        keys: Array.from(keysSet)
       }
     });
   } catch (err) {
@@ -451,7 +699,12 @@ router.get('/by-slug/:username/:slug', optionalAuth, async (req, res) => {
     }
 
     const repo = await SongRepository.findOne({ owner: ownerUser._id, slug: req.params.slug.toLowerCase(), isArchived: false })
-      .populate('owner', 'username displayName primaryRole instruments avatar');
+      .populate('owner', 'username displayName primaryRole instruments openToCollaborate avatar')
+      .populate({
+        path: 'forkedFrom',
+        select: 'name slug owner',
+        populate: { path: 'owner', select: 'username displayName' }
+      });
 
     if (!repo) {
       return res.status(404).json({ error: 'Song repository not found.' });
@@ -499,10 +752,24 @@ router.get('/by-slug/:username/:slug', optionalAuth, async (req, res) => {
   }
 });
 
-// Update repository settings (requires maintainer or owner; visibility & protectedBranches are owner-only)
+// Update repository settings (requires maintainer or owner; visibility, isPinned & protectedBranches are owner-only)
 router.put('/:id', authenticateToken, requireRepoRole('maintainer'), async (req, res) => {
   try {
-    const { name, description, genre, bpm, keySignature, timeSignature, status, visibility, protectedBranches, mood } = req.body;
+    const {
+      name,
+      description,
+      genre,
+      bpm,
+      keySignature,
+      timeSignature,
+      status,
+      visibility,
+      isPinned,
+      collaborationStatus,
+      lookingFor,
+      protectedBranches,
+      mood
+    } = req.body;
     const repo = req.repository;
 
     const allowedStatuses = ['Idea / Jam', 'Tracking', 'Arrangement', 'Mixing', 'Mastering', 'Released'];
@@ -518,6 +785,26 @@ router.put('/:id', authenticateToken, requireRepoRole('maintainer'), async (req,
     if (keySignature && keySignature.trim()) repo.keySignature = keySignature.trim().slice(0, 30);
     if (timeSignature && timeSignature.trim()) repo.timeSignature = timeSignature.trim().slice(0, 10);
     if (status && allowedStatuses.includes(status)) repo.status = status;
+
+    if (collaborationStatus && ['open', 'closed'].includes(collaborationStatus)) {
+      repo.collaborationStatus = collaborationStatus;
+    }
+    if (Array.isArray(lookingFor)) {
+      repo.lookingFor = lookingFor.map(s => String(s).trim().slice(0, 40)).filter(Boolean).slice(0, 10);
+    }
+
+    if (isPinned !== undefined) {
+      if (req.repoRole !== 'owner') {
+        return res.status(403).json({ error: 'Only the repository owner can pin or unpin repositories.' });
+      }
+      if (Boolean(isPinned) && !repo.isPinned) {
+        const pinnedCount = await SongRepository.countDocuments({ owner: repo.owner, isPinned: true, isArchived: false });
+        if (pinnedCount >= 6) {
+          return res.status(400).json({ error: 'You can pin up to 6 repositories on your profile.' });
+        }
+      }
+      repo.isPinned = Boolean(isPinned);
+    }
 
     if (visibility && allowedVisibilities.includes(visibility)) {
       if (req.repoRole !== 'owner' && visibility !== repo.visibility) {
@@ -608,6 +895,258 @@ router.post('/:id/star', authenticateToken, requireRepoRole('viewer'), async (re
     res.json({ isStarred, starCount: repo.starredBy.length });
   } catch {
     res.status(500).json({ error: 'Failed to toggle star.' });
+  }
+});
+
+// Fork a public song repository into the current user's account
+router.post('/:id/fork', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+  try {
+    const sourceRepo = req.repository;
+    const baseSlug = `${sourceRepo.slug}-fork`.replace(/[^a-z0-9-]+/g, '-').replace(/(^-|-$)/g, '');
+    let slug = baseSlug || 'forked-song';
+    let counter = 1;
+    while (await SongRepository.findOne({ owner: req.user._id, slug })) {
+      slug = `${baseSlug}-${counter++}`;
+    }
+
+    const forkedRepo = new SongRepository({
+      name: sourceRepo.name,
+      slug,
+      description: sourceRepo.description,
+      genre: sourceRepo.genre,
+      bpm: sourceRepo.bpm,
+      keySignature: sourceRepo.keySignature,
+      timeSignature: sourceRepo.timeSignature,
+      mood: sourceRepo.mood,
+      tags: [...(sourceRepo.tags || [])],
+      lookingFor: [...(sourceRepo.lookingFor || [])],
+      status: sourceRepo.status,
+      visibility: 'public',
+      collaborationStatus: 'open',
+      owner: req.user._id,
+      defaultBranch: 'main',
+      protectedBranches: ['main'],
+      forkedFrom: sourceRepo._id
+    });
+    await forkedRepo.save();
+
+    const defaultBranch = sourceRepo.defaultBranch || 'main';
+    const [sourceLyrics, sourceAssets] = await Promise.all([
+      LyricsDocument.findOne({ repository: sourceRepo._id, branch: defaultBranch }),
+      Asset.find({ repository: sourceRepo._id, branch: defaultBranch, isDeleted: false })
+    ]);
+
+    const rawText = sourceLyrics?.rawText || '[Intro]\n\n[Verse 1]\n\n[Chorus]\n\n[Outro]';
+    const snapshotTracks = [];
+
+    for (const asset of sourceAssets) {
+      const clonedTakes = (asset.takes || []).filter(t => !t.isDeleted).map(t => ({
+        takeId: t.takeId,
+        takeNumber: t.takeNumber,
+        label: t.label,
+        audioUrl: t.audioUrl,
+        originalFileName: t.originalFileName,
+        fileHash: t.fileHash,
+        duration: t.duration,
+        sampleRate: t.sampleRate,
+        fileSize: t.fileSize,
+        mimeType: t.mimeType,
+        waveformData: t.waveformData,
+        uploadedBy: t.uploadedBy,
+        notes: t.notes,
+        isDeleted: false,
+        createdAt: t.createdAt
+      }));
+
+      await new Asset({
+        repository: forkedRepo._id,
+        branch: 'main',
+        trackName: asset.trackName,
+        category: asset.category,
+        recordType: asset.recordType,
+        artistName: asset.artistName,
+        genre: asset.genre,
+        description: asset.description,
+        activeTakeId: asset.activeTakeId,
+        volume: asset.volume,
+        pan: asset.pan,
+        takes: clonedTakes
+      }).save();
+
+      const activeTake = clonedTakes.find(t => t.takeId === asset.activeTakeId) || clonedTakes[clonedTakes.length - 1];
+      if (activeTake) {
+        snapshotTracks.push({
+          trackName: asset.trackName,
+          category: asset.category,
+          takeId: activeTake.takeId,
+          takeNumber: activeTake.takeNumber,
+          label: activeTake.label,
+          audioUrl: activeTake.audioUrl,
+          duration: activeTake.duration
+        });
+      }
+    }
+
+    const forkCommit = await new Commit({
+      repository: forkedRepo._id,
+      branch: 'main',
+      commitHash: crypto.randomBytes(4).toString('hex'),
+      message: `Forked from ${sourceRepo.name} (${defaultBranch})`,
+      author: req.user._id,
+      snapshot: {
+        lyrics: {
+          content: rawText,
+          sections: (sourceLyrics?.sections || []).map(s => ({
+            id: s.sectionId,
+            label: s.label,
+            lines: (s.lines || []).map(l => l.text)
+          })),
+          version: 1
+        },
+        tracks: snapshotTracks
+      },
+      changes: { lyricsChanged: true, addedTakes: [] }
+    }).save();
+
+    await new Branch({
+      repository: forkedRepo._id,
+      name: 'main',
+      headCommit: forkCommit._id,
+      isProtected: true,
+      createdBy: req.user._id
+    }).save();
+
+    await new LyricsDocument({
+      repository: forkedRepo._id,
+      branch: 'main',
+      title: `${forkedRepo.name} - Lyrics`,
+      rawText,
+      sections: sourceLyrics?.sections || [],
+      version: 1,
+      draft: {
+        rawText,
+        lastEditedBy: req.user._id,
+        lastSavedAt: new Date()
+      },
+      publishedCommitId: forkCommit._id
+    }).save();
+
+    // Update fork count on source repo
+    sourceRepo.forkCount = (sourceRepo.forkCount || 0) + 1;
+    await sourceRepo.save();
+
+    await new AuditLog({
+      repository: forkedRepo._id,
+      user: req.user._id,
+      action: 'REPO_FORKED',
+      details: `Forked "${sourceRepo.name}" from original repository.`
+    }).save();
+
+    if (sourceRepo.owner.toString() !== req.user._id.toString()) {
+      const notif = await new Notification({
+        recipient: sourceRepo.owner,
+        sender: req.user._id,
+        repository: sourceRepo._id,
+        type: 'repo_forked',
+        title: `${sourceRepo.name} was forked`,
+        message: `@${req.user.username} forked your song repository "${sourceRepo.name}".`,
+        link: `/${forkedRepo.slug}`
+      }).save();
+      if (req.io) {
+        req.io.to(`user:${sourceRepo.owner.toString()}`).emit('notification_new', notif);
+      }
+    }
+
+    await forkedRepo.populate('owner', 'username displayName primaryRole avatar');
+    await forkedRepo.populate({
+      path: 'forkedFrom',
+      select: 'name slug owner',
+      populate: { path: 'owner', select: 'username' }
+    });
+
+    res.status(201).json({
+      repository: {
+        ...forkedRepo.toObject(),
+        myRole: 'owner',
+        starCount: 0,
+        isStarred: false
+      },
+      message: `Forked "${sourceRepo.name}" to your studio!`
+    });
+  } catch (err) {
+    console.error('Fork repo error:', err);
+    res.status(500).json({ error: 'Failed to fork repository.' });
+  }
+});
+
+// Request to collaborate on a public song repository
+router.post('/:id/collab-requests', authenticateToken, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid repository ID.' });
+    }
+    const repo = await SongRepository.findById(req.params.id);
+    if (!repo || repo.isArchived) {
+      return res.status(404).json({ error: 'Song repository not found.' });
+    }
+    if (repo.visibility === 'private') {
+      return res.status(403).json({ error: 'Cannot request collaboration on a private repository.' });
+    }
+    if (repo.owner.toString() === req.user._id.toString()) {
+      return res.status(400).json({ error: 'You already own this repository.' });
+    }
+
+    const existingMember = await RepositoryMember.findOne({ repository: repo._id, user: req.user._id });
+    if (existingMember) {
+      return res.status(409).json({ error: 'You are already a collaborator on this repository.' });
+    }
+
+    const existingPending = await CollabRequest.findOne({
+      repository: repo._id,
+      requester: req.user._id,
+      status: 'pending'
+    });
+    if (existingPending) {
+      return res.status(409).json({ error: 'You already have a pending collaboration request for this song.' });
+    }
+
+    const roleRequested = String(req.body.roleRequested || req.user.primaryRole || 'Collaborator').trim().slice(0, 60);
+    const message = String(req.body.message || '').trim().slice(0, 500);
+
+    const collabReq = await new CollabRequest({
+      repository: repo._id,
+      recipient: repo.owner,
+      requester: req.user._id,
+      roleRequested,
+      message,
+      status: 'pending'
+    }).save();
+
+    const notif = await new Notification({
+      recipient: repo.owner,
+      sender: req.user._id,
+      repository: repo._id,
+      type: 'collab_request',
+      title: `Collab request: ${repo.name}`,
+      message: `@${req.user.username} wants to contribute as ${roleRequested}${message ? ` — "${message.slice(0, 90)}"` : ''}.`,
+      link: `/${repo.slug}`
+    }).save();
+
+    if (req.io) {
+      req.io.to(`user:${repo.owner.toString()}`).emit('notification_new', notif);
+    }
+
+    await new AuditLog({
+      repository: repo._id,
+      user: req.user._id,
+      action: 'COLLAB_REQUEST_SENT',
+      details: `@${req.user.username} requested to collaborate as ${roleRequested}.`
+    }).save();
+
+    res.status(201).json({ request: collabReq, message: 'Collaboration request sent!' });
+  } catch (err) {
+    console.error('Collab request error:', err);
+    res.status(500).json({ error: 'Failed to submit collaboration request.' });
   }
 });
 

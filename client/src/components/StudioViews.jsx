@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { api } from '../services/api';
+import React, { useState, useEffect, useRef } from 'react';
+import { api, getAudioStreamUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import {
   Plus,
   GitBranch,
+  GitFork,
   Music,
   Search,
   ArrowRight,
@@ -14,36 +15,62 @@ import {
   Heart,
   Sparkles,
   Sun,
-  Moon
+  Moon,
+  Globe,
+  Lock,
+  Pin,
+  Play,
+  Pause,
+  MapPin
 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
 /* 1. SONGS & REPOSITORIES VIEW                                               */
 /* -------------------------------------------------------------------------- */
-export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoModal }) => {
+export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoModal, onRefreshRepos }) => {
+  const { toast } = useToast();
   const [filterGenre, setFilterGenre] = useState('all');
+  const [filterKey, setFilterKey] = useState('all');
   const [visibilityFilter, setVisibilityFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [togglingId, setTogglingId] = useState('');
 
   const dynamicGenres = ['all', ...Array.from(new Set(allRepos.map(r => r.genre).filter(Boolean)))];
+  const dynamicKeys = ['all', ...Array.from(new Set(allRepos.map(r => r.keySignature).filter(Boolean)))];
 
   const filtered = allRepos.filter(r => {
     const matchGenre = filterGenre === 'all' || (r.genre || '').toLowerCase() === filterGenre.toLowerCase();
+    const matchKey = filterKey === 'all' || (r.keySignature || '').toLowerCase() === filterKey.toLowerCase();
     const matchVis = visibilityFilter === 'all' || r.visibility === visibilityFilter;
     const q = search.toLowerCase();
     const matchSearch = !q ||
       r.name?.toLowerCase().includes(q) ||
       r.genre?.toLowerCase().includes(q) ||
       r.description?.toLowerCase().includes(q);
-    return matchGenre && matchVis && matchSearch;
+    return matchGenre && matchKey && matchVis && matchSearch;
   });
+
+  const handleToggleVis = async (e, repo) => {
+    e.stopPropagation();
+    const nextVis = repo.visibility === 'private' ? 'public' : 'private';
+    setTogglingId(repo._id);
+    try {
+      await api.updateRepo(repo._id, { visibility: nextVis });
+      toast.success(`"${repo.name}" is now ${nextVis}.`);
+      if (onRefreshRepos) await onRefreshRepos();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setTogglingId('');
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1c1e21] dark:text-[#f3e9dc] tracking-tight">Song Repositories</h1>
-          <p className="text-xs sm:text-sm text-[#7c8088] mt-1">Browse all version-controlled musical projects, stems, and collaborator branches.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1c1e21] dark:text-[#f3e9dc] tracking-tight">My Song Repositories</h1>
+          <p className="text-xs sm:text-sm text-[#7c8088] mt-1">Manage visibility, stems, and branches across your own and shared song projects.</p>
         </div>
         <button onClick={onOpenNewRepoModal} className="studio-btn-amber px-5 py-2.5 font-bold text-xs flex items-center space-x-2 self-start sm:self-auto">
           <Plus className="w-4 h-4" />
@@ -53,11 +80,11 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
 
       <div className="studio-card p-4 flex flex-col lg:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <div className="relative flex-1 sm:w-72">
+          <div className="relative flex-1 sm:w-64">
             <Search className="w-4 h-4 text-[#9ba0a9] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search songs, genres, descriptions..."
+              placeholder="Search songs, genres..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="studio-input w-full pl-9 pr-3 py-2 text-xs"
@@ -68,6 +95,11 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
             <option value="public">Public</option>
             <option value="private">Private</option>
             <option value="unlisted">Unlisted</option>
+          </select>
+          <select value={filterKey} onChange={e => setFilterKey(e.target.value)} className="studio-input py-2 text-xs font-mono">
+            {dynamicKeys.map(k => (
+              <option key={k} value={k}>{k === 'all' ? 'All Keys' : k}</option>
+            ))}
           </select>
         </div>
 
@@ -99,21 +131,38 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
           {filtered.map(repo => (
             <div key={repo._id} onClick={() => onOpenRepo(repo)} className="studio-card p-5 cursor-pointer hover:-translate-y-0.5 transition-all group flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#a84c26] to-[#e5a83b] flex items-center justify-center text-white shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#a84c26] to-[#e5a83b] flex items-center justify-center text-white shadow-sm shrink-0">
                     <Music className="w-5 h-5" />
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-[#f3e9dc] dark:bg-[#2a201b] text-[#5c4034] dark:text-[#d8c7b8]">
-                      {repo.visibility}
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {repo.isPinned && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#5c4034] text-[#f3e9dc] inline-flex items-center space-x-0.5">
+                        <Pin className="w-2.5 h-2.5" />
+                        <span>Pinned</span>
+                      </span>
+                    )}
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase inline-flex items-center space-x-1 border ${
+                      repo.visibility === 'private'
+                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                        : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    }`}>
+                      {repo.visibility === 'private' ? <Lock className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
+                      <span>{repo.visibility}</span>
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#f5f3ef] dark:bg-[#2a201b] text-[#4b4f57] dark:text-[#d8c7b8]">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#f5f3ef] dark:bg-[#2a201b] text-[#4b4f57] dark:text-[#d8c7b8]">
                       {repo.genre || 'Indie'}
                     </span>
                   </div>
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base group-hover:text-[#a84c26] transition-colors">{repo.name}</h3>
+                  {repo.forkedFrom && (
+                    <div className="text-[10px] font-mono text-[#a67c52] inline-flex items-center space-x-1 mt-0.5">
+                      <GitFork className="w-2.5 h-2.5" />
+                      <span>Forked from @{repo.forkedFrom.owner?.username}/{repo.forkedFrom.slug}</span>
+                    </div>
+                  )}
                   <p className="text-xs text-[#7c8088] line-clamp-2 mt-1 leading-relaxed">
                     {repo.description || 'Collaborative multitrack repository with live stems and version control.'}
                   </p>
@@ -128,13 +177,25 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
                   <span>{repo.commitCount || 1} commits</span>
                 </div>
               </div>
-              <div className="pt-4 border-t border-[#f0ece4] dark:border-[#3c2d25] mt-4 flex items-center justify-between">
-                <div className="flex items-center space-x-1.5 text-xs">
-                  <GitBranch className="w-3.5 h-3.5 text-[#a84c26]" />
-                  <span className="font-semibold">{repo.defaultBranch || 'main'}</span>
+              <div className="pt-4 border-t border-[#f0ece4] dark:border-[#3c2d25] mt-4 flex items-center justify-between gap-2">
+                <div className="flex items-center space-x-2 text-xs">
+                  <span className="inline-flex items-center space-x-1">
+                    <GitBranch className="w-3.5 h-3.5 text-[#a84c26]" />
+                    <span className="font-semibold">{repo.defaultBranch || 'main'}</span>
+                  </span>
+                  {repo.myRole === 'owner' && (
+                    <button
+                      type="button"
+                      disabled={togglingId === repo._id}
+                      onClick={(e) => handleToggleVis(e, repo)}
+                      className="px-2 py-0.5 rounded-lg border border-[#dfd3c3] dark:border-[#3c2d25] text-[10px] font-mono font-bold hover:bg-[#f3e9dc] dark:hover:bg-[#2a201b]"
+                    >
+                      {togglingId === repo._id ? '...' : (repo.visibility === 'private' ? 'Set Public' : 'Set Private')}
+                    </button>
+                  )}
                 </div>
                 <span className="text-xs font-bold text-[#a84c26] flex items-center space-x-1">
-                  <span>Open Studio</span>
+                  <span>Open</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -218,69 +279,381 @@ export const CollaborationsView = ({ allRepos = [], onOpenRepo, onInviteModal, o
 };
 
 /* -------------------------------------------------------------------------- */
-/* 3. ARTISTS DIRECTORY VIEW (Live DB)                                        */
+/* 3. DISCOVER & MATCHING VIEW (Public Repos + Artists Filter Hub)            */
 /* -------------------------------------------------------------------------- */
-export const ArtistsDirectoryView = ({ onViewProfile }) => {
+export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos }) => {
+  const { toast } = useToast();
+  const [tab, setTab] = useState('repos'); // 'repos' | 'artists'
   const [artists, setArtists] = useState([]);
+  const [repos, setRepos] = useState([]);
+  const [facets, setFacets] = useState({ genres: [], keys: [], instruments: [] });
   const [loading, setLoading] = useState(true);
 
+  const [q, setQ] = useState('');
+  const [genre, setGenre] = useState('all');
+  const [keySig, setKeySig] = useState('all');
+  const [instrument, setInstrument] = useState('all');
+  const [minBpm, setMinBpm] = useState('');
+  const [maxBpm, setMaxBpm] = useState('');
+  const [openOnly, setOpenOnly] = useState(false);
+  const [sort, setSort] = useState('recent');
+
+  const [playingId, setPlayingId] = useState(null);
+  const [forkingId, setForkingId] = useState('');
+  const audioRef = useRef(null);
+
   useEffect(() => {
-    api.getDirectory()
-      .then(res => setArtists(res.musicians || []))
-      .catch(() => setArtists([]))
-      .finally(() => setLoading(false));
+    const timer = setTimeout(() => {
+      loadDiscovery();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [q, genre, keySig, instrument, minBpm, maxBpm, openOnly, sort]);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) audioRef.current.pause();
+    };
   }, []);
+
+  const loadDiscovery = async () => {
+    setLoading(true);
+    try {
+      const [discoverRes, dirRes] = await Promise.all([
+        api.discoverPublic({
+          q,
+          genre,
+          key: keySig,
+          instrument,
+          minBpm,
+          maxBpm,
+          openToCollaborate: openOnly ? 'true' : '',
+          sort
+        }),
+        api.getDirectory({
+          q,
+          instrument,
+          genre,
+          openToCollaborate: openOnly ? 'true' : ''
+        })
+      ]);
+      setRepos(discoverRes.repositories || []);
+      if (discoverRes.facets) setFacets(discoverRes.facets);
+      setArtists(dirRes.musicians || []);
+    } catch {
+      setRepos([]);
+      setArtists([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetFilters = () => {
+    setQ('');
+    setGenre('all');
+    setKeySig('all');
+    setInstrument('all');
+    setMinBpm('');
+    setMaxBpm('');
+    setOpenOnly(false);
+    setSort('recent');
+  };
+
+  const togglePlayPreview = (e, repo) => {
+    e.stopPropagation();
+    if (!repo.previewAudioUrl) {
+      toast.info('No demo stem uploaded for this repository yet.');
+      return;
+    }
+    if (playingId === repo._id) {
+      if (audioRef.current) audioRef.current.pause();
+      setPlayingId(null);
+    } else {
+      setPlayingId(repo._id);
+      if (audioRef.current) {
+        audioRef.current.src = getAudioStreamUrl(repo.previewAudioUrl);
+        audioRef.current.play().catch(err => {
+          setPlayingId(null);
+          toast.info('Preview unavailable: ' + err.message);
+        });
+      }
+    }
+  };
+
+  const handleFork = async (e, repo) => {
+    e.stopPropagation();
+    setForkingId(repo._id);
+    try {
+      const res = await api.forkRepo(repo._id);
+      toast.success(res.message || `Forked "${repo.name}"!`);
+      if (onRefreshRepos) await onRefreshRepos();
+      if (onOpenRepo && res.repository) onOpenRepo(res.repository);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setForkingId('');
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#5c4034] dark:text-[#f3e9dc] tracking-tight">Featured Artists & Producers</h1>
-        <p className="text-xs sm:text-sm text-[#816a5d] mt-1">Explore independent musicians and inspect their public song repositories.</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#5c4034] dark:text-[#f3e9dc] tracking-tight">
+            Discover & Matching
+          </h1>
+          <p className="text-xs sm:text-sm text-[#816a5d] mt-1">
+            Filter public song repositories and musicians by instrument, genre, key, BPM, and collab availability.
+          </p>
+        </div>
+
+        <div className="inline-flex bg-[#f3e9dc] dark:bg-[#261d19] p-1 rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] text-xs font-mono font-bold self-start">
+          <button
+            onClick={() => setTab('repos')}
+            className={`px-3.5 py-1.5 rounded-lg transition-colors ${tab === 'repos' ? 'bg-[#5c4034] text-[#f3e9dc]' : 'text-[#5c4034] dark:text-[#c9b8aa]'}`}
+          >
+            Public Repos ({repos.length})
+          </button>
+          <button
+            onClick={() => setTab('artists')}
+            className={`px-3.5 py-1.5 rounded-lg transition-colors ${tab === 'artists' ? 'bg-[#5c4034] text-[#f3e9dc]' : 'text-[#5c4034] dark:text-[#c9b8aa]'}`}
+          >
+            Artists ({artists.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Matching Filters Bar */}
+      <div className="studio-card p-4 space-y-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <div className="relative lg:col-span-2">
+            <Search className="w-3.5 h-3.5 text-[#816a5d] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              placeholder="Search songs, artists, instruments..."
+              className="studio-input w-full pl-9 py-2 text-xs"
+            />
+          </div>
+
+          <select value={instrument} onChange={e => setInstrument(e.target.value)} className="studio-input py-2 text-xs font-mono">
+            <option value="all">All Instruments / Roles</option>
+            {facets.instruments.map(inst => <option key={inst} value={inst}>{inst}</option>)}
+          </select>
+
+          <select value={genre} onChange={e => setGenre(e.target.value)} className="studio-input py-2 text-xs font-mono">
+            <option value="all">All Genres</option>
+            {facets.genres.map(g => <option key={g} value={g}>{g}</option>)}
+          </select>
+
+          <select value={keySig} onChange={e => setKeySig(e.target.value)} className="studio-input py-2 text-xs font-mono">
+            <option value="all">All Keys</option>
+            {facets.keys.map(k => <option key={k} value={k}>{k}</option>)}
+          </select>
+
+          <select value={sort} onChange={e => setSort(e.target.value)} className="studio-input py-2 text-xs font-mono">
+            <option value="recent">Sort: Recent</option>
+            <option value="stars">Sort: Most Starred</option>
+            <option value="forks">Sort: Most Forked</option>
+            <option value="bpm_asc">Sort: BPM Low → High</option>
+            <option value="bpm_desc">Sort: BPM High → Low</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center space-x-1.5 font-mono">
+              <span className="text-[#816a5d]">BPM:</span>
+              <input
+                type="number"
+                placeholder="Min"
+                value={minBpm}
+                onChange={e => setMinBpm(e.target.value)}
+                className="studio-input w-20 py-1 text-xs font-mono"
+              />
+              <span className="text-[#816a5d]">–</span>
+              <input
+                type="number"
+                placeholder="Max"
+                value={maxBpm}
+                onChange={e => setMaxBpm(e.target.value)}
+                className="studio-input w-20 py-1 text-xs font-mono"
+              />
+            </div>
+
+            <label className="inline-flex items-center space-x-2 cursor-pointer select-none font-bold text-[#5c4034] dark:text-[#f3e9dc]">
+              <input
+                type="checkbox"
+                checked={openOnly}
+                onChange={e => setOpenOnly(e.target.checked)}
+                className="w-3.5 h-3.5 accent-emerald-600 rounded"
+              />
+              <span>Open to Collaborate only</span>
+            </label>
+          </div>
+
+          <button onClick={resetFilters} className="text-[11px] font-mono text-[#a67c52] font-bold hover:underline">
+            Reset Filters
+          </button>
+        </div>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-40 rounded-2xl bg-[#f3e9dc]/50 dark:bg-[#261d19] animate-pulse" />)}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3].map(i => <div key={i} className="h-44 rounded-2xl bg-[#f3e9dc]/50 dark:bg-[#261d19] animate-pulse" />)}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {artists.map(artist => (
-            <div key={artist.username} className="studio-card p-6 flex flex-col justify-between space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-extrabold text-lg">{artist.displayName}</h3>
-                    <button onClick={() => onViewProfile && onViewProfile(artist.username)} className="text-xs font-mono font-bold text-[#a67c52] hover:underline">
-                      @{artist.username}
+      ) : tab === 'repos' ? (
+        repos.length === 0 ? (
+          <div className="studio-card p-12 text-center space-y-2">
+            <Music className="w-8 h-8 mx-auto opacity-30" />
+            <p className="font-bold text-sm">No matching public song repositories</p>
+            <p className="text-xs text-[#7c8088]">Try widening your BPM range or resetting filters.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {repos.map(repo => (
+              <div
+                key={repo._id}
+                onClick={() => onOpenRepo && onOpenRepo(repo)}
+                className="studio-card p-5 flex flex-col justify-between space-y-4 cursor-pointer hover:border-[#5c4034]/40 transition-all"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-extrabold text-base truncate">{repo.name}</h3>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onViewProfile && onViewProfile(repo.owner?.username); }}
+                        className="text-[11px] font-mono text-[#a67c52] font-bold hover:underline"
+                      >
+                        @{repo.owner?.username} • View Musician Repos
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => togglePlayPreview(e, repo)}
+                      disabled={!repo.previewAudioUrl}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                        !repo.previewAudioUrl
+                          ? 'bg-[#e8dcce]/50 text-[#816a5d]/40 cursor-not-allowed'
+                          : playingId === repo._id
+                            ? 'bg-[#5c4034] text-[#f3e9dc]'
+                            : 'bg-[#f3e9dc] dark:bg-[#2a201b] text-[#5c4034] dark:text-[#f3e9dc] hover:bg-[#5c4034] hover:text-[#f3e9dc]'
+                      }`}
+                      title={repo.previewAudioUrl ? `Play demo: ${repo.previewLabel}` : 'No demo uploaded'}
+                    >
+                      {playingId === repo._id ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
                     </button>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#f3e9dc] dark:bg-[#2a201b] text-[#5c4034] dark:text-[#d8c7b8]">
-                    {artist.primaryRole}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#6e5a4a] dark:text-[#c9b8aa] leading-relaxed">{artist.bio || 'Collaborating on FriendJam Studio.'}</p>
-                {artist.instruments?.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {artist.instruments.map(inst => (
-                      <span key={inst} className="px-2 py-0.5 rounded-md bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25] text-[10px] font-mono">
-                        {inst}
+
+                  {repo.description && (
+                    <p className="text-xs text-[#6e5a4a] dark:text-[#c9b8aa] line-clamp-2 leading-relaxed">{repo.description}</p>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                    <span className="px-2 py-0.5 rounded bg-[#5c4034]/10 dark:bg-[#a67c52]/20 font-bold">{repo.genre}</span>
+                    <span className="px-2 py-0.5 rounded bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25]">{repo.bpm} BPM</span>
+                    <span className="px-2 py-0.5 rounded bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25]">{repo.keySignature}</span>
+                    {repo.collaborationStatus !== 'closed' && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold">
+                        Open
                       </span>
-                    ))}
+                    )}
                   </div>
-                )}
-              </div>
-              <div className="pt-4 border-t border-[#dfd3c3]/70 dark:border-[#3c2d25] flex items-center justify-between">
-                <div className="text-xs font-mono text-[#816a5d]">
-                  {artist.publicReposCount} Public Repos • {artist.collaborationsCount} Collabs
+
+                  {repo.lookingFor?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 text-[10px] font-mono">
+                      <span className="text-[#a67c52] font-bold">Needs:</span>
+                      {repo.lookingFor.slice(0, 3).map(lf => (
+                        <span key={lf} className="px-1.5 py-0.5 rounded bg-[#f3e9dc] dark:bg-[#2a201b]">{lf}</span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <button onClick={() => onViewProfile && onViewProfile(artist.username)} className="studio-btn-primary px-4 py-2 text-xs">
-                  View Public Repos →
-                </button>
+
+                <div className="pt-3 border-t border-[#dfd3c3]/70 dark:border-[#3c2d25] flex items-center justify-between text-[11px] font-mono">
+                  <div className="flex items-center space-x-3 text-[#816a5d]">
+                    <span className="inline-flex items-center space-x-1"><Heart className="w-3 h-3" /><span>{repo.starCount || 0}</span></span>
+                    <span className="inline-flex items-center space-x-1"><GitFork className="w-3 h-3" /><span>{repo.forkCount || 0}</span></span>
+                    <span>{repo.stemCount || 0} stems</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      disabled={forkingId === repo._id}
+                      onClick={(e) => handleFork(e, repo)}
+                      className="px-2.5 py-1 rounded-lg border border-[#dfd3c3] dark:border-[#3c2d25] hover:bg-[#f3e9dc] dark:hover:bg-[#2a201b] font-bold text-[10px] inline-flex items-center space-x-1"
+                    >
+                      <GitFork className="w-3 h-3" />
+                      <span>{forkingId === repo._id ? '...' : 'Fork'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )
+      ) : (
+        artists.length === 0 ? (
+          <div className="studio-card p-12 text-center text-xs text-[#7c8088]">No matching artists found.</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {artists.map(artist => (
+              <div key={artist.username} className="studio-card p-6 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-extrabold text-lg">{artist.displayName}</h3>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                          artist.openToCollaborate !== false
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                            : 'bg-neutral-100 text-neutral-600 border-neutral-200'
+                        }`}>
+                          {artist.openToCollaborate !== false ? '● Open to Collab' : 'Closed'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                        <button onClick={() => onViewProfile && onViewProfile(artist.username)} className="text-xs font-mono font-bold text-[#a67c52] hover:underline">
+                          @{artist.username}
+                        </button>
+                        {artist.location && (
+                          <span className="text-[11px] text-[#816a5d] inline-flex items-center space-x-0.5">
+                            <MapPin className="w-3 h-3" /><span>{artist.location}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#f3e9dc] dark:bg-[#2a201b] text-[#5c4034] dark:text-[#d8c7b8] shrink-0">
+                      {artist.primaryRole}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#6e5a4a] dark:text-[#c9b8aa] leading-relaxed">{artist.bio || 'Collaborating on FriendJam Studio.'}</p>
+                  {artist.instruments?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {artist.instruments.map(inst => (
+                        <span key={inst} className="px-2 py-0.5 rounded-md bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25] text-[10px] font-mono">
+                          {inst}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="pt-4 border-t border-[#dfd3c3]/70 dark:border-[#3c2d25] flex items-center justify-between">
+                  <div className="text-xs font-mono text-[#816a5d]">
+                    {artist.publicReposCount} Public Repos • {artist.collaborationsCount} Collabs
+                  </div>
+                  <button onClick={() => onViewProfile && onViewProfile(artist.username)} className="studio-btn-primary px-4 py-2 text-xs">
+                    View Musician Repos →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
       )}
+
+      <audio ref={audioRef} preload="none" onEnded={() => setPlayingId(null)} />
     </div>
   );
 };
@@ -558,7 +931,9 @@ export const StudioSettingsView = () => {
     displayName: user?.displayName || '',
     primaryRole: user?.primaryRole || '',
     instrumentsText: (user?.instruments || []).join(', '),
-    bio: user?.bio || ''
+    bio: user?.bio || '',
+    location: user?.location || '',
+    openToCollaborate: user?.openToCollaborate !== false
   });
   const [saving, setSaving] = useState(false);
 
@@ -575,7 +950,9 @@ export const StudioSettingsView = () => {
         displayName: form.displayName,
         primaryRole: form.primaryRole,
         instruments,
-        bio: form.bio
+        bio: form.bio,
+        location: form.location,
+        openToCollaborate: form.openToCollaborate
       });
       updateUser(res.user);
       toast.success('Profile saved to database!');
@@ -606,14 +983,29 @@ export const StudioSettingsView = () => {
             <input type="text" value={form.primaryRole} onChange={e => setForm({ ...form, primaryRole: e.target.value })} className="studio-input w-full text-xs" />
           </div>
         </div>
-        <div>
-          <label className="block text-xs font-bold mb-1">INSTRUMENTS (COMMA SEPARATED)</label>
-          <input type="text" value={form.instrumentsText} onChange={e => setForm({ ...form, instrumentsText: e.target.value })} placeholder="Acoustic Guitar, Vocals, Piano" className="studio-input w-full text-xs" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div>
+            <label className="block text-xs font-bold mb-1">INSTRUMENTS (COMMA SEPARATED)</label>
+            <input type="text" value={form.instrumentsText} onChange={e => setForm({ ...form, instrumentsText: e.target.value })} placeholder="Acoustic Guitar, Vocals, Piano" className="studio-input w-full text-xs" />
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">LOCATION</label>
+            <input type="text" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="Mumbai, India" className="studio-input w-full text-xs" />
+          </div>
         </div>
         <div>
           <label className="block text-xs font-bold mb-1">BIO</label>
           <textarea rows={3} maxLength={300} value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })} className="studio-input w-full text-xs" />
         </div>
+        <label className="flex items-center space-x-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={form.openToCollaborate}
+            onChange={e => setForm({ ...form, openToCollaborate: e.target.checked })}
+            className="w-4 h-4 accent-emerald-600 rounded"
+          />
+          <span className="text-xs font-bold">Open to Collaborate <span className="font-normal text-[#7c8088]">(shows badge on your public musician profile & discovery filters)</span></span>
+        </label>
         <button type="submit" disabled={saving} className="studio-btn-amber px-6 py-2.5 font-bold text-xs">
           {saving ? 'Saving...' : 'Save Musician Profile'}
         </button>

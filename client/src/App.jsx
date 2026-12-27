@@ -97,7 +97,9 @@ const MainApp = () => {
     bpm: 120,
     keySignature: 'C Major',
     timeSignature: '4/4',
-    visibility: 'public'
+    visibility: 'public',
+    collaborationStatus: 'open',
+    lookingFor: ''
   });
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -309,6 +311,11 @@ const MainApp = () => {
                   setIsMessagesOpen(true);
                 }}
                 onInviteModal={() => setShowInviteModal(true)}
+                onEditProfile={() => {
+                  setViewingMusician(null);
+                  setActiveNav('settings');
+                  navigate('/');
+                }}
                 onNavigate={navigate}
               />
             ) : selectedRepo ? (
@@ -317,6 +324,10 @@ const MainApp = () => {
                 onBackToDashboard={() => {
                   setSelectedRepo(null);
                   loadRepositories();
+                }}
+                onOpenRepo={(r) => {
+                  loadRepositories();
+                  setSelectedRepo(r);
                 }}
                 onRepoDeleted={() => {
                   setSelectedRepo(null);
@@ -329,6 +340,7 @@ const MainApp = () => {
                 allRepos={allRepos}
                 onOpenRepo={(r) => setSelectedRepo(r)}
                 onOpenNewRepoModal={() => openNewRepoModal(null)}
+                onRefreshRepos={loadRepositories}
               />
             ) : activeNav === 'collaborations' ? (
               <CollaborationsView 
@@ -342,6 +354,7 @@ const MainApp = () => {
                 allRepos={allRepos}
                 onOpenRepo={(r) => setSelectedRepo(r)}
                 onViewProfile={(u) => navigate('/u/' + u)}
+                onRefreshRepos={loadRepositories}
               />
             ) : activeNav === 'recently-played' || activeNav === 'liked' ? (
               <LikedSongsView 
@@ -475,17 +488,29 @@ const MainApp = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-xs text-[#5c4034] mb-1">VISIBILITY</label>
-                <select
-                  value={newRepoData.visibility}
-                  onChange={e => setNewRepoData({ ...newRepoData, visibility: e.target.value })}
-                  className="studio-input w-full text-xs"
-                >
-                  <option value="public">Public (Visible in musician portfolios)</option>
-                  <option value="private">Private (Members only — audio protected)</option>
-                  <option value="unlisted">Unlisted (Link access only)</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-xs text-[#5c4034] mb-1">VISIBILITY</label>
+                  <select
+                    value={newRepoData.visibility}
+                    onChange={e => setNewRepoData({ ...newRepoData, visibility: e.target.value })}
+                    className="studio-input w-full text-xs"
+                  >
+                    <option value="public">Public (Discoverable & in portfolio)</option>
+                    <option value="private">Private (Band & invite-only)</option>
+                    <option value="unlisted">Unlisted (Link access only)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-xs text-[#5c4034] mb-1">LOOKING FOR (OPTIONAL)</label>
+                  <input
+                    type="text"
+                    value={newRepoData.lookingFor || ''}
+                    onChange={e => setNewRepoData({ ...newRepoData, lookingFor: e.target.value })}
+                    placeholder="Vocals, Drums, Mixing"
+                    className="studio-input w-full text-xs"
+                  />
+                </div>
               </div>
 
               <div className="pt-2">

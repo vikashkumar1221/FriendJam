@@ -163,3 +163,149 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* ========================================================================== */
+/* Santos Bravos × FriendJam Dark Crimson Editorial Motion & Effects          */
+/* ========================================================================== */
+
+@keyframes ambientShift {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: hue-rotate(0deg) opacity(0.55);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.5%, 1%, 0);
+    filter: hue-rotate(-14deg) opacity(0.75);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: hue-rotate(0deg) opacity(0.55);
+  }
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes editorialReveal {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+@keyframes marqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-ambient-shift {
+  animation: ambientShift 12s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 24s ease-in-out infinite;
+}
+
+.animate-editorial-reveal {
+  animation: editorialReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 8s ease-in-out infinite;
+}
+
+.animate-marquee-slow {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee-slow:hover {
+  animation-play-state: paused;
+}
+
+.editorial-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.crimson-liquid-blob {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(248, 194, 115, 0.42) 0%, transparent 42%),
+    radial-gradient(circle at 68% 70%, rgba(92, 46, 19, 0.9) 0%, transparent 55%),
+    linear-gradient(135deg, #211007 0%, #6b3516 48%, #120905 100%);
+  box-shadow:
+    inset 0 10px 30px rgba(255, 224, 178, 0.25),
+    inset 0 -20px 40px rgba(0, 0, 0, 0.65),
+    0 25px 70px rgba(224, 145, 50, 0.3);
+  border-radius: 58% 42% 38% 62% / 56% 36% 64% 44%;
+}
+
+.polaroid-card {
+  background-color: #f3ede3;
+  box-shadow: 0 24px 55px -16px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 0.35s ease;
+}
+
+.polaroid-card:hover {
+  box-shadow: 0 34px 75px -14px rgba(224, 145, 50, 0.38), 0 10px 26px rgba(0, 0, 0, 0.65);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.reveal-section {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqBounce 0.9s ease-in-out infinite;
+}

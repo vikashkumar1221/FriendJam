@@ -47,8 +47,9 @@ export const api = {
     return handleResponse(res, 'Failed to search users');
   },
 
-  async getDirectory() {
-    const res = await fetch('/api/auth/directory', { headers: getAuthHeaders() });
+  async getDirectory(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`/api/auth/directory${query ? `?${query}` : ''}`, { headers: getAuthHeaders() });
     return handleResponse(res, 'Failed to load musician directory');
   },
 
@@ -59,9 +60,45 @@ export const api = {
     return handleResponse(res, 'Failed to fetch repositories');
   },
 
-  async discoverPublic(q = '') {
-    const res = await fetch(`/api/repos/public/discover${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+  async discoverPublic(params = {}) {
+    const queryObj = typeof params === 'string' ? (params ? { q: params } : {}) : params;
+    const cleaned = Object.fromEntries(
+      Object.entries(queryObj).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all')
+    );
+    const query = new URLSearchParams(cleaned).toString();
+    const res = await fetch(`/api/repos/public/discover${query ? `?${query}` : ''}`, { headers: getAuthHeaders() });
     return handleResponse(res, 'Failed to load public catalog');
+  },
+
+  async forkRepo(repoId) {
+    const res = await fetch(`/api/repos/${repoId}/fork`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to fork repository');
+  },
+
+  async requestCollab(repoId, data) {
+    const res = await fetch(`/api/repos/${repoId}/collab-requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data)
+    });
+    return handleResponse(res, 'Failed to submit collaboration request');
+  },
+
+  async getCollabRequests() {
+    const res = await fetch('/api/repos/collab-requests/mine', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load collaboration requests');
+  },
+
+  async respondCollabRequest(requestId, action, memberRole = 'contributor') {
+    const res = await fetch(`/api/repos/collab-requests/${requestId}/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ action, memberRole })
+    });
+    return handleResponse(res, 'Failed to respond to collaboration request');
   },
 
   async getAnalytics() {

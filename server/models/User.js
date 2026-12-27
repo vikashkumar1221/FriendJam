@@ -41,6 +41,16 @@ const userSchema = new mongoose.Schema({
     default: '',
     maxlength: 300
   },
+  openToCollaborate: {
+    type: Boolean,
+    default: true
+  },
+  location: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 80
+  },
   avatar: {
     type: String,
     default: ''

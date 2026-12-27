@@ -93,12 +93,19 @@ app.get('/uploads/audio/:filename', optionalAuth, async (req, res) => {
       return res.status(404).json({ error: 'Audio file not found.' });
     }
 
-    // Look up owning repository for access check
+    // Look up owning repositories for access check (handles forked repos sharing audio URLs)
     const audioUrl = `/uploads/audio/${safeFilename}`;
-    const asset = await Asset.findOne({ 'takes.audioUrl': audioUrl }).select('repository');
-    if (asset && asset.repository) {
-      const repo = await SongRepository.findById(asset.repository).select('visibility owner');
-      const allowed = await canReadRepository(repo, req.user);
+    const assets = await Asset.find({ 'takes.audioUrl': audioUrl }).select('repository');
+    if (assets.length > 0) {
+      const repoIds = [...new Set(assets.map(a => a.repository).filter(Boolean).map(id => id.toString()))];
+      const repos = await SongRepository.find({ _id: { $in: repoIds } }).select('visibility owner');
+      let allowed = false;
+      for (const repo of repos) {
+        if (await canReadRepository(repo, req.user)) {
+          allowed = true;
+          break;
+        }
+      }
       if (!allowed) {
         return res.status(403).json({ error: 'Access denied: This audio belongs to a private repository.' });
       }

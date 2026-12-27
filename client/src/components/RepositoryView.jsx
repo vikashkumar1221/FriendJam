@@ -26,10 +26,16 @@ import {
   ShieldCheck,
   Disc3,
   Upload,
-  Heart
+  Heart,
+  Globe,
+  Lock,
+  GitFork,
+  Pin,
+  UserPlus,
+  X
 } from 'lucide-react';
 
-export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoDeleted }) => {
+export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoDeleted, onOpenRepo }) => {
   const { toast } = useToast();
   const { addToQueue } = usePlayer();
   const [currentBranch, setCurrentBranch] = useState(repo.defaultBranch || 'main');
@@ -43,6 +49,13 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
   const [copiedLink, setCopiedLink] = useState(false);
   const [isStarred, setIsStarred] = useState(Boolean(repo.isStarred));
   const [starCount, setStarCount] = useState(repo.starCount || 0);
+  const [togglingVis, setTogglingVis] = useState(false);
+  const [togglingPin, setTogglingPin] = useState(false);
+  const [forking, setForking] = useState(false);
+  const [showCollabModal, setShowCollabModal] = useState(false);
+  const [collabRole, setCollabRole] = useState('Vocals');
+  const [collabMsg, setCollabMsg] = useState('');
+  const [sendingCollab, setSendingCollab] = useState(false);
 
   useEffect(() => {
     loadRepoMeta();
@@ -72,6 +85,69 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
     }
   };
 
+  const handleToggleVisibility = async () => {
+    if (userRole !== 'owner') return;
+    const nextVis = repoData.visibility === 'private' ? 'public' : 'private';
+    setTogglingVis(true);
+    try {
+      const res = await api.updateRepo(repoData._id, { visibility: nextVis });
+      setRepoData(prev => ({ ...prev, ...res.repository, visibility: nextVis }));
+      toast.success(
+        nextVis === 'public'
+          ? 'Repository is now Public & discoverable!'
+          : 'Repository is now Private (band & invite-only).'
+      );
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setTogglingVis(false);
+    }
+  };
+
+  const handleTogglePin = async () => {
+    if (userRole !== 'owner') return;
+    const nextPin = !repoData.isPinned;
+    setTogglingPin(true);
+    try {
+      const res = await api.updateRepo(repoData._id, { isPinned: nextPin });
+      setRepoData(prev => ({ ...prev, ...res.repository, isPinned: nextPin }));
+      toast.success(nextPin ? 'Pinned to your public musician portfolio!' : 'Unpinned from portfolio.');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setTogglingPin(false);
+    }
+  };
+
+  const handleFork = async () => {
+    setForking(true);
+    try {
+      const res = await api.forkRepo(repoData._id);
+      toast.success(res.message || `Forked "${repoData.name}"!`);
+      setRepoData(prev => ({ ...prev, forkCount: (prev.forkCount || 0) + 1 }));
+      if (onOpenRepo && res.repository) onOpenRepo(res.repository);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setForking(false);
+    }
+  };
+
+  const handleSubmitCollabRequest = async (e) => {
+    e.preventDefault();
+    setSendingCollab(true);
+    try {
+      await api.requestCollab(repoData._id, { roleRequested: collabRole, message: collabMsg });
+      toast.success('Collaboration request sent to the song owner!');
+      setShowCollabModal(false);
+      setCollabMsg('');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSendingCollab(false);
+    }
+  };
+
   const tabs = [
     { id: 'songs', label: 'Songs', icon: Disc3 },
     { id: 'tracks', label: 'Multitrack Studio', icon: Music },
@@ -98,7 +174,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
           <span>Back to All Songs</span>
         </button>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canUpload && (
             <button
               onClick={() => setShowUploadSongModal(true)}
@@ -106,6 +182,60 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload Song</span>
+            </button>
+          )}
+
+          {userRole === 'owner' && (
+            <>
+              <button
+                onClick={handleToggleVisibility}
+                disabled={togglingVis}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer ${
+                  repoData.visibility === 'private'
+                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                    : 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                }`}
+                title="Click to toggle repository visibility between Public and Private"
+              >
+                {repoData.visibility === 'private' ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
+                <span>{togglingVis ? 'Updating...' : (repoData.visibility === 'private' ? 'Private → Make Public' : 'Public → Make Private')}</span>
+              </button>
+
+              <button
+                onClick={handleTogglePin}
+                disabled={togglingPin}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer ${
+                  repoData.isPinned
+                    ? 'bg-[#5c4034] border-[#5c4034] text-[#f3e9dc]'
+                    : 'bg-white dark:bg-[#1e1714] border-[#dfd3c3] dark:border-[#3c2d25] text-[#5c4034] dark:text-[#f3e9dc] hover:bg-[#f3e9dc]'
+                }`}
+                title="Pin or unpin this repository on your public musician portfolio"
+              >
+                <Pin className="w-3.5 h-3.5" />
+                <span>{repoData.isPinned ? 'Pinned' : 'Pin'}</span>
+              </button>
+            </>
+          )}
+
+          {repoData.visibility !== 'private' && (
+            <button
+              onClick={handleFork}
+              disabled={forking}
+              className="px-3 py-1.5 rounded-xl border bg-white dark:bg-[#1e1714] border-[#dfd3c3] dark:border-[#3c2d25] text-[#5c4034] dark:text-[#f3e9dc] hover:bg-[#f3e9dc] text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
+              title="Fork this song repository (branches, lyrics & stems) into your studio"
+            >
+              <GitFork className="w-3.5 h-3.5" />
+              <span>{forking ? 'Forking...' : `Fork${repoData.forkCount ? ` (${repoData.forkCount})` : ''}`}</span>
+            </button>
+          )}
+
+          {userRole === 'viewer' && repoData.visibility !== 'private' && (
+            <button
+              onClick={() => setShowCollabModal(true)}
+              className="studio-btn-amber px-3.5 py-1.5 text-xs font-bold inline-flex items-center space-x-1.5 shadow-sm cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Request Collab</span>
             </button>
           )}
 
@@ -133,11 +263,10 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             className="px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-[#f3e9dc] text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
             title="Copy shareable link to this musician's public repositories"
           >
-            <span>{copiedLink ? 'PORTFOLIO LINK COPIED!' : 'SHARE MUSICIAN REPOS'}</span>
+            <span>{copiedLink ? 'COPIED!' : 'SHARE PORTFOLIO'}</span>
           </button>
 
-          <span className="text-[#816a5d] font-mono text-[11px]">ROLE:</span>
-          <span className="bg-[#f3e9dc] text-[#5c4034] px-2.5 py-0.5 rounded-full font-bold uppercase text-[11px] border border-[#dfd3c3]">
+          <span className="bg-[#f3e9dc] text-[#5c4034] px-2.5 py-1 rounded-full font-bold uppercase text-[10px] font-mono border border-[#dfd3c3]">
             {userRole}
           </span>
         </div>
@@ -149,7 +278,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b border-[#ece8e1] pb-5">
           
           <div className="space-y-1.5">
-            <div className="flex items-center space-x-2 text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <button
                 onClick={() => onViewProfile && onViewProfile(repoData.owner?.username || 'vikash')}
                 className="text-[#a67c52] hover:text-[#5c4034] hover:underline font-bold transition-colors cursor-pointer flex items-center space-x-1"
@@ -160,10 +289,41 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
               </button>
               <span className="text-[#dfd3c3]">/</span>
               <span className="text-[#5c4034] font-bold">{repoData.slug}</span>
-              <span className="bg-[#f3e9dc] text-[#5c4034] px-2 py-0.5 rounded-full uppercase text-[10px] font-bold border border-[#dfd3c3]">
-                {repoData.visibility}
+              <span className={`px-2 py-0.5 rounded-full uppercase text-[10px] font-bold border inline-flex items-center space-x-1 ${
+                repoData.visibility === 'private'
+                  ? 'bg-amber-50 text-amber-900 border-amber-300'
+                  : repoData.visibility === 'unlisted'
+                    ? 'bg-slate-100 text-slate-700 border-slate-300'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}>
+                {repoData.visibility === 'private' ? <Lock className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
+                <span>{repoData.visibility}</span>
               </span>
+              {repoData.isPinned && (
+                <span className="bg-[#5c4034] text-[#f3e9dc] px-2 py-0.5 rounded-full uppercase text-[10px] font-bold inline-flex items-center space-x-1">
+                  <Pin className="w-2.5 h-2.5" />
+                  <span>Pinned</span>
+                </span>
+              )}
+              {repoData.collaborationStatus === 'open' && repoData.visibility !== 'private' && (
+                <span className="bg-[#f3e9dc] text-[#5c4034] border border-[#dfd3c3] px-2 py-0.5 rounded-full text-[10px] font-bold">
+                  Open to Collab
+                </span>
+              )}
             </div>
+
+            {repoData.forkedFrom && (
+              <div className="text-[11px] font-mono text-[#816a5d] flex items-center space-x-1">
+                <GitFork className="w-3 h-3" />
+                <span>Forked from</span>
+                <button
+                  onClick={() => onViewProfile && repoData.forkedFrom.owner?.username && onViewProfile(repoData.forkedFrom.owner.username)}
+                  className="text-[#a67c52] font-bold hover:underline"
+                >
+                  @{repoData.forkedFrom.owner?.username || 'artist'}/{repoData.forkedFrom.slug || repoData.forkedFrom.name}
+                </button>
+              </div>
+            )}
 
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1c1e21] font-sans">
               {repoData.name}
@@ -173,6 +333,17 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
               <p className="text-xs sm:text-sm text-[#5b5f69] max-w-2xl leading-relaxed pt-0.5">
                 {repoData.description}
               </p>
+            )}
+
+            {repoData.lookingFor?.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[10px] font-mono uppercase text-[#816a5d] font-bold">Looking for:</span>
+                {repoData.lookingFor.map(role => (
+                  <span key={role} className="px-2 py-0.5 rounded-md bg-[#fbf7f2] border border-[#dfd3c3] text-[10px] font-mono font-bold text-[#5c4034]">
+                    {role}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
 
@@ -362,6 +533,50 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
           />
         )}
       </main>
+
+      {showCollabModal && (
+        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#fbf7f2] max-w-md w-full p-6 rounded-3xl shadow-2xl border border-[#dfd3c3] space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
+              <span className="font-bold uppercase tracking-wider text-[#5c4034] font-mono">
+                Request to Collaborate
+              </span>
+              <button onClick={() => setShowCollabModal(false)} className="text-[#5c4034] p-1">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[#6e5a4a] leading-relaxed">
+              Send a collaboration pitch to <strong>@{repoData.owner?.username}</strong> for <strong>{repoData.name}</strong>.
+            </p>
+            <form onSubmit={handleSubmitCollabRequest} className="space-y-3">
+              <div>
+                <label className="block font-bold mb-1">ROLE / INSTRUMENT YOU OFFER</label>
+                <input
+                  type="text"
+                  required
+                  value={collabRole}
+                  onChange={e => setCollabRole(e.target.value)}
+                  placeholder="e.g. Vocal Harmonies, Drums, Mixing"
+                  className="studio-input w-full text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">PITCH MESSAGE</label>
+                <textarea
+                  rows={3}
+                  value={collabMsg}
+                  onChange={e => setCollabMsg(e.target.value)}
+                  placeholder="I loved the groove! I'd love to track harmonies on the chorus..."
+                  className="studio-input w-full text-xs"
+                />
+              </div>
+              <button type="submit" disabled={sendingCollab} className="studio-btn-amber w-full py-2.5 font-bold text-xs">
+                {sendingCollab ? 'Sending Request...' : 'Send Collaboration Request'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {showUploadSongModal && (
         <UploadSongModal

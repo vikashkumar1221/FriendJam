@@ -72,7 +72,7 @@ export const Sidebar = ({
     { id: 'dashboard', label: 'Dashboard', icon: Home },
     { id: 'repositories', label: 'Repositories', icon: Disc3 },
     { id: 'collaborations', label: 'Collaborators', icon: Users },
-    { id: 'projects', label: 'Artists', icon: FolderKanban },
+    { id: 'projects', label: 'Discover', icon: FolderKanban },
   ];
 
   const personalItems = [

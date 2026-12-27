@@ -1,6 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Eye, EyeOff, ArrowLeft, AlertCircle } from 'lucide-react';
+import { EditorialCursor } from './EditorialCursor';
+
+const FriendJamEmblem = ({ className = 'w-6 h-4' }) => (
+  <svg viewBox="0 0 36 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M2 12C5 4 9 4 12 12C15 20 19 20 22 12C25 4 29 4 34 12"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+    />
+    <circle cx="18" cy="12" r="2.2" fill="currentColor" />
+  </svg>
+);
 
 export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate }) => {
   const { login, register, switchDemoAccount } = useAuth();
@@ -73,54 +86,74 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
   const demoMusicians = ['vikash', 'neha', 'maya-vocals', 'sid-guitar', 'arjun-drums'];
 
   return (
-    <div className="min-h-screen w-full bg-[#f3e9dc] text-[#5c4034] flex flex-col lg:flex-row font-sans">
-      {/* Left Brand Panel with subtle local studio image */}
-      <div className="relative w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-14 lg:p-20 overflow-hidden bg-[#5c4034] text-[#f3e9dc]">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-25"
-          style={{ backgroundImage: `url('/images/hero_studio.jpg')` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#5c4034] via-[#5c4034]/75 to-[#5c4034]/85" />
+    <div className="min-h-screen w-full bg-[#0e0c0a] text-[#f5f2ed] flex flex-col lg:flex-row font-sans selection:bg-[#e09132] selection:text-white">
+      <EditorialCursor />
 
-        <div className="relative z-10">
+      {/* Left Cinematic Crimson Brand Panel */}
+      <div className="relative w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-14 lg:p-20 overflow-hidden bg-[#120905]">
+        <img
+          src="/images/hero_studio.jpg"
+          alt="FriendJam Studio"
+          className="absolute inset-0 w-full h-full object-cover opacity-35 animate-ken-burns"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#3b1f0e]/65 to-[#0e0c0a]/85" />
+        <div className="absolute -right-24 bottom-12 w-80 h-80 crimson-liquid-blob opacity-55 animate-float-slow pointer-events-none" />
+        <div className="absolute inset-0 editorial-grain opacity-50 pointer-events-none" />
+
+        <div className="relative z-10 flex items-center justify-between">
           {onBackToHome && (
             <button
               onClick={onBackToHome}
-              className="inline-flex items-center space-x-2 text-xs font-medium text-[#f3e9dc]/85 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center space-x-2 text-xs font-mono uppercase tracking-[0.2em] text-white/75 hover:text-white transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-[#e09132]" />
               <span>Back</span>
             </button>
           )}
         </div>
 
-        <div className="relative z-10 my-12 lg:my-auto max-w-md space-y-3">
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#f3e9dc] leading-tight">
-            FriendJam.
-          </h1>
-          <p className="text-base text-[#f3e9dc]/80 leading-relaxed">
-            Version control for songs, stems, and lyrics.
-          </p>
+        <div className="relative z-10 my-12 lg:my-auto max-w-md space-y-6">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 text-white">
+              <span className="font-display text-5xl sm:text-6xl tracking-[0.06em] uppercase leading-none">FRIEND</span>
+              <FriendJamEmblem className="w-9 h-6 text-[#e09132]" />
+              <span className="font-display text-5xl sm:text-6xl tracking-[0.06em] uppercase leading-none">JAM</span>
+            </div>
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-white/70">
+              Version control for songs, stems &amp; lyrics
+            </p>
+          </div>
+
+          <blockquote className="pt-5 border-t border-white/20 font-editorial italic text-2xl sm:text-3xl leading-snug text-[#f3ede3]">
+            &ldquo;Music has a way of finding you, even in the darkest of places.&rdquo;
+          </blockquote>
         </div>
 
-        <div className="relative z-10 text-xs text-[#f3e9dc]/60">© 2026 FriendJam</div>
+        <div className="relative z-10 text-[11px] font-mono uppercase tracking-[0.2em] text-white/45">
+          © 2026 | FriendJam Studio
+        </div>
       </div>
 
-      {/* Right Auth Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-20 bg-[#f3e9dc]">
-        <div className="w-full max-w-sm space-y-6">
+      {/* Right Dark Auth Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-20 bg-[#0e0c0a] relative">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(224, 145, 50,0.1),transparent_45%)] pointer-events-none" />
+
+        <div className="relative z-10 w-full max-w-sm space-y-6">
           <div className="space-y-1">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#5c4034]">
-              {authMode === 'register' ? 'Create account' : 'Log in'}
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#e09132]">
+              {authMode === 'register' ? 'Join The Collective' : 'Welcome Back'}
+            </p>
+            <h2 className="font-display uppercase text-4xl sm:text-5xl tracking-wide text-white leading-none">
+              {authMode === 'register' ? 'Create Account' : 'Log In'}
             </h2>
-            <p className="text-sm text-[#6e5a4a]">
-              {authMode === 'register' ? 'Start collaborating on songs.' : 'Access your studio workspace.'}
+            <p className="text-xs text-white/60 pt-1">
+              {authMode === 'register' ? 'Start collaborating on songs and stems.' : 'Enter your darkroom studio workspace.'}
             </p>
           </div>
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+            <div className="p-3 bg-[#26160b] border border-[#e09132]/40 rounded-xl text-[#f6d29f] text-xs flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#e09132]" />
               <span>{error}</span>
             </div>
           )}
@@ -134,7 +167,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.email}
                   onChange={e => setFormData({ ...formData, email: e.target.value })}
                   placeholder="Email"
-                  className="w-full px-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none"
+                  className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
                 />
                 <input
                   type="text"
@@ -149,7 +182,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                     }));
                   }}
                   placeholder="Full name"
-                  className="w-full px-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none"
+                  className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
                 />
                 <input
                   type="text"
@@ -157,7 +190,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.username}
                   onChange={e => setFormData({ ...formData, username: e.target.value })}
                   placeholder="Username"
-                  className="w-full px-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none"
+                  className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
                 />
               </>
             )}
@@ -169,7 +202,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                 value={formData.login}
                 onChange={e => setFormData({ ...formData, login: e.target.value })}
                 placeholder="Email or username"
-                className="w-full px-4 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none"
+                className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
               />
             )}
 
@@ -180,12 +213,12 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
                 placeholder="Password"
-                className="w-full pl-4 pr-11 py-3 bg-white border border-[#dfd3c3] focus:border-[#5c4034] rounded-xl text-[#5c4034] placeholder-[#816a5d]/70 outline-none"
+                className="w-full pl-4 pr-11 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#816a5d] hover:text-[#5c4034] cursor-pointer"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-white/45 hover:text-white cursor-pointer"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -195,26 +228,27 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-[#5c4034] hover:bg-[#4a3329] text-[#f3e9dc] font-bold text-sm transition-colors cursor-pointer"
+              data-cursor="ENTER"
+              className="w-full py-3 rounded-xl bg-[#f3ede3] hover:bg-[#e09132] text-[#0f0c0a] hover:text-white font-mono uppercase tracking-[0.18em] font-bold text-xs transition-colors cursor-pointer"
             >
-              {loading ? 'Please wait...' : authMode === 'register' ? 'Sign up' : 'Log in'}
+              {loading ? 'Please wait...' : authMode === 'register' ? 'Sign Up' : 'Log In'}
             </button>
           </form>
 
-          <p className="text-center text-xs text-[#6e5a4a]">
+          <p className="text-center text-xs text-white/55">
             {authMode === 'register' ? 'Already have an account? ' : "Don't have an account? "}
             <button
               type="button"
               onClick={() => toggleAuthMode(authMode === 'register' ? 'login' : 'register')}
-              className="text-[#5c4034] underline font-bold cursor-pointer"
+              className="text-white hover:text-[#e09132] underline font-bold cursor-pointer"
             >
               {authMode === 'register' ? 'Log in' : 'Sign up'}
             </button>
           </p>
 
-          <div className="pt-4 border-t border-[#dfd3c3] space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#816a5d]">
-              <span>Demo accounts</span>
+          <div className="pt-5 border-t border-white/10 space-y-2.5">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.16em] text-white/45">
+              <span>Quick Demo Access</span>
               <span>Password123!</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -224,7 +258,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   type="button"
                   onClick={() => handleDemoLogin(u)}
                   disabled={demoLoading === u}
-                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#5c4034] hover:text-[#f3e9dc] border border-[#dfd3c3] text-[11px] font-mono text-[#5c4034] transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#1c1713] hover:bg-[#e09132] hover:border-[#e09132] border border-white/15 text-[11px] font-mono text-white/80 hover:text-white transition-colors cursor-pointer"
                 >
                   @{u}
                 </button>

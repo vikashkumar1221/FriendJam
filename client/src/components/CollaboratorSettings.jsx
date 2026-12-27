@@ -21,6 +21,9 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
     timeSignature: repo.timeSignature || '4/4',
     status: repo.status || 'Tracking',
     visibility: repo.visibility || 'public',
+    isPinned: Boolean(repo.isPinned),
+    collaborationStatus: repo.collaborationStatus || 'open',
+    lookingForText: (repo.lookingFor || []).join(', '),
     protectedBranches: repo.protectedBranches || ['main']
   });
   const [savingSettings, setSavingSettings] = useState(false);
@@ -51,7 +54,15 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
     e.preventDefault();
     setSavingSettings(true);
     try {
-      const res = await api.updateRepo(repo._id, repoSettings);
+      const payload = {
+        ...repoSettings,
+        lookingFor: repoSettings.lookingForText
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+      };
+      delete payload.lookingForText;
+      const res = await api.updateRepo(repo._id, payload);
       toast.success('Repository configuration updated!');
       if (onRepoUpdated) onRepoUpdated(res.repository);
     } catch (err) {
@@ -338,11 +349,48 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                 onChange={e => setRepoSettings({ ...repoSettings, visibility: e.target.value })}
                 className="studio-input w-full bg-white font-mono text-xs"
               >
-                <option value="public">Public (Visible in musician portfolios)</option>
-                <option value="private">Private (Members only — audio protected)</option>
+                <option value="public">Public (Visible in musician portfolios & discovery)</option>
+                <option value="private">Private (Band & invite-only — audio protected)</option>
                 <option value="unlisted">Unlisted (Link access only)</option>
               </select>
             </div>
+            <div>
+              <label className="block font-bold mb-1">COLLABORATION STATUS</label>
+              <select
+                disabled={!isOwnerOrMaintainer}
+                value={repoSettings.collaborationStatus}
+                onChange={e => setRepoSettings({ ...repoSettings, collaborationStatus: e.target.value })}
+                className="studio-input w-full bg-white font-mono text-xs"
+              >
+                <option value="open">Open to Collaborators (Accepting requests)</option>
+                <option value="closed">Closed (Invite-only right now)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+              <label className="block font-bold mb-1">LOOKING FOR ROLES / INSTRUMENTS (COMMA SEPARATED)</label>
+              <input
+                type="text"
+                disabled={!isOwnerOrMaintainer}
+                value={repoSettings.lookingForText}
+                onChange={e => setRepoSettings({ ...repoSettings, lookingForText: e.target.value })}
+                placeholder="Vocal Harmonies, Acoustic Drums, Mixing"
+                className="studio-input w-full font-mono text-xs"
+              />
+            </div>
+            {isOwner && (
+              <label className="flex items-center space-x-2.5 pt-5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={repoSettings.isPinned}
+                  onChange={e => setRepoSettings({ ...repoSettings, isPinned: e.target.checked })}
+                  className="w-4 h-4 accent-[#5c4034] rounded"
+                />
+                <span className="font-bold text-xs text-[#5c4034]">Pin / Feature on my public musician portfolio</span>
+              </label>
+            )}
           </div>
 
           {isOwnerOrMaintainer && (

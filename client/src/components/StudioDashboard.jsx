@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
-import { Plus, ArrowRight, UserPlus } from 'lucide-react';
+import { Plus, ArrowRight, UserPlus, Globe, Lock, Pin, GitFork, Check, X } from 'lucide-react';
 
 export const StudioDashboard = ({
   onOpenRepo,
@@ -9,13 +10,17 @@ export const StudioDashboard = ({
   onInviteModal,
   searchQuery,
   allRepos = [],
+  onRefreshRepos,
   onOpenMessage,
   onViewProfile
 }) => {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [activities, setActivities] = useState([]);
   const [collaborators, setCollaborators] = useState([]);
+  const [collabRequests, setCollabRequests] = useState([]);
   const [selectedTag, setSelectedTag] = useState('all');
+  const [togglingId, setTogglingId] = useState('');
 
   useEffect(() => {
     api.getGlobalActivities()
@@ -24,7 +29,36 @@ export const StudioDashboard = ({
     api.getDirectory()
       .then(data => setCollaborators(data.musicians || []))
       .catch(() => setCollaborators([]));
+    api.getCollabRequests()
+      .then(data => setCollabRequests((data.incoming || []).filter(r => r.status === 'pending')))
+      .catch(() => setCollabRequests([]));
   }, []);
+
+  const handleQuickToggleVisibility = async (e, repo) => {
+    e.stopPropagation();
+    const nextVis = repo.visibility === 'private' ? 'public' : 'private';
+    setTogglingId(repo._id);
+    try {
+      await api.updateRepo(repo._id, { visibility: nextVis });
+      toast.success(`"${repo.name}" is now ${nextVis}.`);
+      if (onRefreshRepos) await onRefreshRepos();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setTogglingId('');
+    }
+  };
+
+  const handleRespondCollab = async (requestId, action) => {
+    try {
+      await api.respondCollabRequest(requestId, action, 'contributor');
+      setCollabRequests(prev => prev.filter(r => r._id !== requestId));
+      toast.success(action === 'accept' ? 'Collaborator added to your song!' : 'Request declined.');
+      if (action === 'accept' && onRefreshRepos) await onRefreshRepos();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   const genres = ['all', ...Array.from(new Set(allRepos.map(r => r.genre).filter(Boolean)))];
 
@@ -142,14 +176,27 @@ export const StudioDashboard = ({
                     onClick={() => onOpenRepo(repo)}
                     className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#fbf7f2] dark:hover:bg-[#261d19] cursor-pointer transition-colors"
                   >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-sm text-[#5c4034] dark:text-[#f3e9dc] truncate">
                           {repo.name}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#f3e9dc] dark:bg-[#2a201b] text-[#6e5a4a] dark:text-[#d8c7b8]">
-                          {repo.visibility}
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center space-x-1 border ${
+                          repo.visibility === 'private'
+                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                            : repo.visibility === 'unlisted'
+                              ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                              : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        }`}>
+                          {repo.visibility === 'private' ? <Lock className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
+                          <span className="uppercase">{repo.visibility}</span>
                         </span>
+                        {repo.isPinned && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#5c4034] text-[#f3e9dc] inline-flex items-center space-x-1">
+                            <Pin className="w-2.5 h-2.5" />
+                            <span>Pinned</span>
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] font-mono text-[#816a5d] dark:text-[#b8a596] flex flex-wrap items-center gap-x-2">
                         <span>{repo.genre}</span>
@@ -159,13 +206,42 @@ export const StudioDashboard = ({
                         <span>{repo.keySignature}</span>
                         <span>•</span>
                         <span>{repo.branchCount || 1} branches</span>
+                        {repo.forkCount > 0 && (
+                          <>
+                            <span>•</span>
+                            <span className="inline-flex items-center space-x-0.5">
+                              <GitFork className="w-2.5 h-2.5" />
+                              <span>{repo.forkCount}</span>
+                            </span>
+                          </>
+                        )}
                       </div>
+                      {repo.forkedFrom && (
+                        <div className="text-[10px] font-mono text-[#a67c52] inline-flex items-center space-x-1">
+                          <GitFork className="w-2.5 h-2.5" />
+                          <span>Forked from @{repo.forkedFrom.owner?.username}/{repo.forkedFrom.slug}</span>
+                        </div>
+                      )}
                     </div>
 
-                    <span className="text-xs font-bold text-[#5c4034] dark:text-[#f5be57] inline-flex items-center space-x-1 shrink-0">
-                      <span>Open</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {repo.myRole === 'owner' && (
+                        <button
+                          type="button"
+                          disabled={togglingId === repo._id}
+                          onClick={(e) => handleQuickToggleVisibility(e, repo)}
+                          className="px-2.5 py-1 rounded-lg border border-[#dfd3c3] dark:border-[#3c2d25] bg-white dark:bg-[#1e1714] hover:bg-[#f3e9dc] dark:hover:bg-[#2a201b] text-[10px] font-mono font-bold text-[#5c4034] dark:text-[#f3e9dc] inline-flex items-center space-x-1 transition-colors"
+                          title="Toggle Public / Private visibility"
+                        >
+                          {repo.visibility === 'private' ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                          <span>{togglingId === repo._id ? '...' : (repo.visibility === 'private' ? 'Make Public' : 'Make Private')}</span>
+                        </button>
+                      )}
+                      <span className="text-xs font-bold text-[#5c4034] dark:text-[#f5be57] inline-flex items-center space-x-1">
+                        <span>Open</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -173,11 +249,62 @@ export const StudioDashboard = ({
           </div>
         </div>
 
-        {/* Right: Recent Activity */}
-        <div className="lg:col-span-4 space-y-3.5">
-          <h2 className="text-base font-bold text-[#5c4034] dark:text-[#f3e9dc]">
-            Recent Activity
-          </h2>
+        {/* Right: Incoming Collab Requests + Recent Activity */}
+        <div className="lg:col-span-4 space-y-5">
+          {collabRequests.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-base font-bold text-[#5c4034] dark:text-[#f3e9dc] flex items-center justify-between">
+                <span>Collab Requests</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#a84c26] text-white text-[10px] font-mono font-bold">
+                  {collabRequests.length}
+                </span>
+              </h2>
+              <div className="studio-card p-3.5 space-y-3 text-xs">
+                {collabRequests.map(req => (
+                  <div key={req._id} className="pb-3 border-b border-[#ece8e1] dark:border-[#3c2d25] last:border-b-0 last:pb-0 space-y-2">
+                    <div>
+                      <p className="text-[#5c4034] dark:text-[#f3e9dc] leading-snug">
+                        <button
+                          type="button"
+                          onClick={() => onViewProfile && onViewProfile(req.requester?.username)}
+                          className="font-bold hover:underline"
+                        >
+                          @{req.requester?.username}
+                        </button>{' '}
+                        wants to join <strong>{req.repository?.name}</strong> as <span className="font-mono font-bold text-[#a67c52]">{req.roleRequested}</span>
+                      </p>
+                      {req.message && (
+                        <p className="text-[11px] text-[#6e5a4a] dark:text-[#b8a596] mt-1 italic">"{req.message}"</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRespondCollab(req._id, 'accept')}
+                        className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center justify-center space-x-1"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>Accept</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRespondCollab(req._id, 'decline')}
+                        className="flex-1 py-1.5 rounded-lg border border-[#dfd3c3] dark:border-[#3c2d25] hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5c4034] dark:text-[#f3e9dc] font-bold text-[11px] inline-flex items-center justify-center space-x-1"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>Decline</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-3.5">
+            <h2 className="text-base font-bold text-[#5c4034] dark:text-[#f3e9dc]">
+              Recent Activity
+            </h2>
           <div className="studio-card p-4 space-y-3 text-xs">
             {activities.length === 0 ? (
               <p className="text-[#816a5d] text-xs py-2 text-center">No recent activity.</p>
@@ -194,6 +321,7 @@ export const StudioDashboard = ({
                 </div>
               ))
             )}
+          </div>
           </div>
         </div>
       </div>

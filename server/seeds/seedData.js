@@ -196,6 +196,50 @@ async function seedInitialData() {
     bio: 'Groove-first basslines and arrangements.'
   }).save();
 
+  await new User({
+    username: 'kabir-synth',
+    email: 'kabir@musiccollab.io',
+    passwordHash: pwHash,
+    displayName: 'Kabir Nair',
+    primaryRole: 'Synth & Electronic',
+    instruments: ['Analog Synth', 'Drum Machine', 'Ableton'],
+    bio: 'Analog synth head turning dusty arpeggios and midnight drum machines into hypnotic electronic cuts.',
+    location: 'Mumbai, IN'
+  }).save();
+
+  await new User({
+    username: 'ananya-keys',
+    email: 'ananya@musiccollab.io',
+    passwordHash: pwHash,
+    displayName: 'Ananya Iyer',
+    primaryRole: 'Keys & Composer',
+    instruments: ['Piano', 'Rhodes', 'Composition'],
+    bio: 'Classically trained pianist weaving warm upright voicings and cinematic chord progressions.',
+    location: 'Chennai, IN'
+  }).save();
+
+  await new User({
+    username: 'dev-mix',
+    email: 'dev@musiccollab.io',
+    passwordHash: pwHash,
+    displayName: 'Dev Malhotra',
+    primaryRole: 'Mixing & Mastering',
+    instruments: ['Mixing', 'Mastering', 'Sound Design'],
+    bio: 'Dynamic mix engineer focused on wide stereo imaging and preserving raw acoustic emotion.',
+    location: 'Delhi, IN'
+  }).save();
+
+  await new User({
+    username: 'tara-strings',
+    email: 'tara@musiccollab.io',
+    passwordHash: pwHash,
+    displayName: 'Tara Menon',
+    primaryRole: 'Strings & Violin',
+    instruments: ['Violin', 'Cello', 'Arrangement'],
+    bio: 'Acoustic string arranger adding intimate violin swells and warm organic textures to indie tracks.',
+    location: 'Kochi, IN'
+  }).save();
+
   // Create the flagship repository: "Adhoori Kahani"
   const repo = new SongRepository({
     name: 'Adhoori Kahani',
@@ -207,6 +251,9 @@ async function seedInitialData() {
     timeSignature: '4/4',
     status: 'Tracking',
     visibility: 'public',
+    isPinned: true,
+    collaborationStatus: 'open',
+    lookingFor: ['Vocal Harmonies', 'Ambient Guitar', 'Mixing'],
     owner: vikash._id,
     defaultBranch: 'main',
     protectedBranches: ['main']
@@ -779,6 +826,9 @@ Adhoori kahani...`,
     timeSignature: '4/4',
     status: 'Tracking',
     visibility: 'public',
+    isPinned: true,
+    collaborationStatus: 'open',
+    lookingFor: ['Drums', 'Fuzz Bass', 'Lead Vocals'],
     owner: vikash._id,
     defaultBranch: 'main',
     protectedBranches: ['main'],
@@ -819,6 +869,9 @@ Adhoori kahani...`,
     timeSignature: '4/4',
     status: 'Tracking',
     visibility: 'public',
+    isPinned: false,
+    collaborationStatus: 'open',
+    lookingFor: ['Synths', 'Percussion', 'Mastering'],
     owner: vikash._id,
     defaultBranch: 'main',
     protectedBranches: ['main'],

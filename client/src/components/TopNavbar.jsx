@@ -149,6 +149,16 @@ export const TopNavbar = ({
           >
             Collaborations
           </button>
+          <button
+            onClick={() => setActiveNav && setActiveNav('projects')}
+            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
+              activeNav === 'projects'
+                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
+                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
+            }`}
+          >
+            Discover
+          </button>
         </nav>
 
         {/* Global Search Bar */}

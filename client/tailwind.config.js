@@ -69,7 +69,9 @@ export default {
       fontFamily: {
         sans: ['"Space Grotesk"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['"JetBrains Mono"', '"Space Mono"', 'monospace'],
-        editorial: ['"Instrument Serif"', 'Georgia', 'serif']
+        editorial: ['"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['"Anton"', '"Oswald"', 'Impact', 'sans-serif'],
+        condensed: ['"Oswald"', '"Anton"', 'sans-serif']
       },
       boxShadow: {
         'soft': '0 4px 20px -2px rgba(92, 64, 52, 0.08), 0 2px 6px -1px rgba(92, 64, 52, 0.05)',

@@ -49,6 +49,29 @@ const songRepositorySchema = new mongoose.Schema({
     enum: ['public', 'private', 'unlisted'],
     default: 'public'
   },
+  isPinned: {
+    type: Boolean,
+    default: false
+  },
+  collaborationStatus: {
+    type: String,
+    enum: ['open', 'closed'],
+    default: 'open'
+  },
+  lookingFor: [{
+    type: String,
+    trim: true,
+    maxlength: 40
+  }],
+  forkedFrom: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'SongRepository',
+    default: null
+  },
+  forkCount: {
+    type: Number,
+    default: 0
+  },
   owner: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

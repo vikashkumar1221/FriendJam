@@ -13,6 +13,8 @@ const updateProfileSchema = z.object({
   primaryRole: z.string().trim().max(60).optional(),
   instruments: z.array(z.string().trim().max(40)).max(15).optional(),
   bio: z.string().trim().max(300).optional(),
+  openToCollaborate: z.boolean().optional(),
+  location: z.string().trim().max(80).optional(),
   avatar: z.string().trim().max(500).optional()
 });
 
@@ -25,6 +27,8 @@ function serializeUser(u, includeEmail = false) {
     primaryRole: u.primaryRole,
     instruments: u.instruments || [],
     bio: u.bio || '',
+    openToCollaborate: u.openToCollaborate !== false,
+    location: u.location || '',
     avatar: u.avatar || '',
     createdAt: u.createdAt
   };
@@ -121,7 +125,7 @@ router.get('/me', authenticateToken, async (req, res) => {
 // Update current user profile
 router.put('/me', authenticateToken, validateBody(updateProfileSchema), async (req, res) => {
   try {
-    const { displayName, primaryRole, instruments, bio, avatar } = req.body;
+    const { displayName, primaryRole, instruments, bio, openToCollaborate, location, avatar } = req.body;
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ error: 'User not found.' });
 
@@ -129,6 +133,8 @@ router.put('/me', authenticateToken, validateBody(updateProfileSchema), async (r
     if (primaryRole !== undefined) user.primaryRole = primaryRole;
     if (instruments !== undefined) user.instruments = instruments;
     if (bio !== undefined) user.bio = bio;
+    if (openToCollaborate !== undefined) user.openToCollaborate = openToCollaborate;
+    if (location !== undefined) user.location = location;
     if (avatar !== undefined) user.avatar = avatar;
 
     await user.save();
@@ -165,27 +171,60 @@ router.get('/users', authenticateToken, async (req, res) => {
   }
 });
 
-// Musicians directory with real repository & collaboration counts
+// Musicians directory with real repository counts & matching filters
 router.get('/directory', async (req, res) => {
   try {
-    const users = await User.find()
+    const q = req.query.q ? req.query.q.trim() : '';
+    const instrument = req.query.instrument ? req.query.instrument.trim() : '';
+    const role = req.query.role ? req.query.role.trim() : '';
+    const genre = req.query.genre ? req.query.genre.trim() : '';
+    const openToCollaborate = req.query.openToCollaborate;
+
+    const filter = {};
+    const andClauses = [];
+
+    if (q) {
+      const rx = new RegExp(escapeRegex(q), 'i');
+      andClauses.push({ $or: [{ username: rx }, { displayName: rx }, { primaryRole: rx }, { bio: rx }, { instruments: rx }] });
+    }
+    if (instrument && instrument.toLowerCase() !== 'all') {
+      const rx = new RegExp(escapeRegex(instrument), 'i');
+      andClauses.push({ $or: [{ instruments: rx }, { primaryRole: rx }] });
+    }
+    if (role && role.toLowerCase() !== 'all') {
+      andClauses.push({ primaryRole: new RegExp(escapeRegex(role), 'i') });
+    }
+    if (openToCollaborate === 'true') {
+      andClauses.push({ openToCollaborate: { $ne: false } });
+    } else if (openToCollaborate === 'false') {
+      andClauses.push({ openToCollaborate: false });
+    }
+    if (andClauses.length > 0) filter.$and = andClauses;
+
+    const users = await User.find(filter)
       .sort({ createdAt: 1 })
-      .limit(50)
-      .select('username displayName primaryRole instruments bio avatar createdAt');
+      .limit(60)
+      .select('username displayName primaryRole instruments bio openToCollaborate location avatar createdAt');
 
     const enriched = await Promise.all(users.map(async (u) => {
-      const [publicRepos, collabCount] = await Promise.all([
-        SongRepository.countDocuments({ owner: u._id, visibility: 'public', isArchived: false }),
+      const [publicReposList, collabCount] = await Promise.all([
+        SongRepository.find({ owner: u._id, visibility: 'public', isArchived: false }).select('genre bpm keySignature'),
         RepositoryMember.countDocuments({ user: u._id })
       ]);
+      const genres = [...new Set(publicReposList.map(r => r.genre).filter(Boolean))];
       return {
         ...serializeUser(u, false),
-        publicReposCount: publicRepos,
-        collaborationsCount: collabCount
+        publicReposCount: publicReposList.length,
+        collaborationsCount: collabCount,
+        genres
       };
     }));
 
-    res.json({ musicians: enriched });
+    const finalMusicians = genre && genre.toLowerCase() !== 'all'
+      ? enriched.filter(m => m.genres.some(g => g.toLowerCase().includes(genre.toLowerCase())))
+      : enriched;
+
+    res.json({ musicians: finalMusicians });
   } catch (err) {
     console.error('Directory error:', err);
     res.status(500).json({ error: 'Failed to load musician directory.' });

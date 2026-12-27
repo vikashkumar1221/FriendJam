@@ -29,6 +29,10 @@ const notificationSchema = new mongoose.Schema({
       'branch_created',
       'commit_created',
       'member_invited',
+      'collab_request',
+      'collab_accepted',
+      'collab_declined',
+      'repo_forked',
       'comment_added',
       'mention'
     ],
