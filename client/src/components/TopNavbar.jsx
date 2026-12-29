@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
@@ -12,13 +11,10 @@ import {
   Menu, 
   LogOut, 
   CheckCircle2,
-  Share2,
-  Sun,
-  Moon
+  Share2
 } from 'lucide-react';
 
 export const TopNavbar = ({ 
-  onOpenNewRepoModal, 
   onToggleSidebar, 
   onSearch, 
   searchQuery, 
@@ -28,7 +24,6 @@ export const TopNavbar = ({
   onViewProfile 
 }) => {
   const { user, logout, switchDemoAccount } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -104,122 +99,92 @@ export const TopNavbar = ({
     { u: 'rohan', name: 'Rohan Verma', role: 'Bass & Arrangement' },
   ];
 
+  const navLabels = {
+    dashboard: 'Dashboard',
+    repositories: 'Repositories',
+    collaborations: 'Collaborators',
+    projects: 'Discover',
+    liked: 'Favorites',
+    'recently-played': 'Favorites',
+    templates: 'Templates',
+    shared: 'Shared with Me',
+    analytics: 'Analytics',
+    settings: 'Settings',
+    help: 'Help',
+    radio: 'Repositories'
+  };
+
   return (
-    <header className="sticky top-0 z-30 bg-[#fbf7f2]/95 dark:bg-[#1b1512]/95 backdrop-blur-md border-b border-[#dfd3c3] dark:border-[#3c2d25] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 transition-colors">
+    <header className="sticky top-0 z-30 bg-[#0b0907]/55 backdrop-blur-2xl border-b border-white/[0.06] px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
       
-      {/* Left: Mobile hamburger + Navigation links */}
-      <div className="flex items-center space-x-3 flex-1 max-w-2xl min-w-0">
+      {/* Left: Mobile menu + clean breadcrumb + spacious liquid search */}
+      <div className="flex items-center gap-4 flex-1 min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="lg:hidden p-2 rounded-xl border border-[#dfd3c3] bg-white text-[#5c4034] shadow-sm flex-shrink-0"
+          className="lg:hidden p-2 rounded-full liquid-pill text-white/80 hover:text-white flex-shrink-0 cursor-pointer"
           title="Toggle Navigation Menu"
         >
-          <Menu className="w-4 h-4 text-[#5c4034]" />
+          <Menu className="w-4 h-4" />
         </button>
 
-        {/* Top Navigation Links */}
-        <nav className="hidden md:flex items-center space-x-1.5 text-xs flex-shrink-0">
-          <button
-            onClick={() => setActiveNav && setActiveNav('dashboard')}
-            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
-              activeNav === 'dashboard'
-                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
-                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
-            }`}
-          >
-            Dashboard
-          </button>
-          <button
-            onClick={() => setActiveNav && setActiveNav('repositories')}
-            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
-              activeNav === 'repositories'
-                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
-                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
-            }`}
-          >
-            Repositories
-          </button>
-          <button
-            onClick={() => setActiveNav && setActiveNav('collaborations')}
-            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
-              activeNav === 'collaborations'
-                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
-                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
-            }`}
-          >
-            Collaborations
-          </button>
-          <button
-            onClick={() => setActiveNav && setActiveNav('projects')}
-            className={`px-3.5 py-1.5 rounded-xl font-medium transition-colors ${
-              activeNav === 'projects'
-                ? 'bg-[#5c4034] text-[#f3e9dc] font-bold shadow-sm'
-                : 'text-[#6e5a4a] hover:text-[#5c4034] hover:bg-[#ebdccb]/60'
-            }`}
-          >
-            Discover
-          </button>
-        </nav>
+        {/* Subtle current-section pill instead of duplicate nav links */}
+        <span className="hidden md:inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/45 whitespace-nowrap flex-shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#e09132]" />
+          <span className="text-white/80">{navLabels[activeNav] || 'Studio'}</span>
+        </span>
 
-        {/* Global Search Bar */}
-        <div className="relative w-full max-w-md ml-1">
-          <Search className="w-3.5 h-3.5 text-[#816a5d] absolute left-3.5 top-2.5" />
+        {/* Spacious Liquid-Glass Global Search Bar */}
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-3.5 h-3.5 text-white/40 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             id="studio-search-input"
             type="text"
             value={searchQuery}
             onChange={e => onSearch && onSearch(e.target.value)}
-            placeholder="Search songs or genres..."
-            className="w-full pl-9 pr-4 py-2 bg-[#f3e9dc] dark:bg-[#261d19] rounded-xl text-xs text-[#5c4034] dark:text-[#f3e9dc] placeholder-[#816a5d] focus:outline-none focus:bg-white dark:focus:bg-[#16110f] border border-transparent focus:border-[#dfd3c3] dark:focus:border-[#5c4034] transition-all"
+            placeholder="Search songs, genres, artists..."
+            className="w-full pl-10 pr-14 py-2 liquid-pill rounded-full text-xs text-white placeholder-white/35 focus:outline-none focus:border-[#e09132]/60 focus:bg-white/[0.07] transition-all"
           />
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[9px] font-mono text-white/40 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+            ⌘K
+          </kbd>
         </div>
       </div>
 
-      {/* Right: Theme Toggle, Messages, Notifications & User Profile */}
+      {/* Right: Liquid Glass Action Controls & User Pill */}
       <div className="flex items-center space-x-2.5 flex-shrink-0">
-
-        {/* Dark / Light Mode Toggle */}
-        <button
-          onClick={toggleTheme}
-          className="w-9 h-9 rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] bg-white dark:bg-[#261d19] flex items-center justify-center hover:bg-[#f3e9dc] dark:hover:bg-[#332721] transition-colors shadow-sm"
-          title={isDark ? 'Switch to Warm Cream Light Theme' : 'Switch to Dark Studio Theme'}
-          aria-label="Toggle theme"
-        >
-          {isDark ? <Sun className="w-4 h-4 text-[#f5be57]" /> : <Moon className="w-4 h-4 text-[#5c4034]" />}
-        </button>
 
         {/* Messages Button */}
         <button
           onClick={onToggleMessages}
-          className="w-9 h-9 rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] bg-white dark:bg-[#261d19] flex items-center justify-center hover:bg-[#f3e9dc] dark:hover:bg-[#332721] transition-colors shadow-sm"
+          className="w-9 h-9 rounded-full liquid-pill flex items-center justify-center hover:border-[#e09132]/60 hover:text-[#e09132] text-white/75 transition-all cursor-pointer"
           title="Messages"
         >
-          <MessageSquare className="w-4 h-4 text-[#5c4034] dark:text-[#f3e9dc]" />
+          <MessageSquare className="w-4 h-4" />
         </button>
 
         {/* Notifications Icon with Badge */}
         <div className="relative">
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className="w-9 h-9 rounded-xl border border-[#dfd3c3] bg-white flex items-center justify-center hover:bg-[#f3e9dc] transition-colors relative shadow-sm"
+            className="w-9 h-9 rounded-full liquid-pill flex items-center justify-center hover:border-[#e09132]/60 hover:text-[#e09132] text-white/75 transition-all relative cursor-pointer"
             title="Notifications"
           >
-            <Bell className="w-4 h-4 text-[#5c4034]" />
+            <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#a67c52] border-2 border-white" />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#e09132] border-2 border-[#0e0c0a]" />
             )}
           </button>
 
           {showNotifs && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#dfd3c3] z-50 p-3 text-xs">
-              <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-2 mb-2 px-1">
-                <span className="font-bold uppercase tracking-wider text-[11px] text-[#5c4034]">
-                  Activity Feed [{unreadCount} unread]
+            <div className="absolute right-0 mt-3 w-80 liquid-glass bg-[#130f0d]/85 rounded-3xl z-50 p-4 text-xs text-white">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2 px-1">
+                <span className="font-bold font-mono uppercase tracking-[0.16em] text-[10px] text-[#e09132]">
+                  Activity [{unreadCount} unread]
                 </span>
                 {unreadCount > 0 && (
                   <button 
                     onClick={handleMarkAllRead}
-                    className="text-[10px] text-[#5c4034] underline hover:text-[#4a3329]"
+                    className="text-[10px] font-mono text-white/60 underline hover:text-white cursor-pointer"
                   >
                     Mark all read
                   </button>
@@ -228,7 +193,7 @@ export const TopNavbar = ({
 
               <div className="max-h-64 overflow-y-auto space-y-1.5">
                 {notifications.length === 0 ? (
-                  <div className="p-3 text-center text-neutral-500 text-xs">
+                  <div className="p-4 text-center text-white/40 text-xs font-mono">
                     No new notifications.
                   </div>
                 ) : (
@@ -236,16 +201,16 @@ export const TopNavbar = ({
                     <div 
                       key={n._id}
                       className={`p-2.5 rounded-xl border text-[11px] ${
-                        n.isRead ? 'bg-[#fbfaf8] border-[#ebe6de]' : 'bg-[#fff7ed] border-[#fed7aa]'
+                        n.isRead ? 'bg-[#0e0c0a]/60 border-white/10' : 'bg-[#26160b] border-[#e09132]/35'
                       }`}
                     >
-                      <div className="font-bold flex items-center justify-between text-[#1c1e21]">
+                      <div className="font-bold flex items-center justify-between text-white">
                         <span>{n.title}</span>
-                        <span className="text-[9px] text-[#8c9099]">
+                        <span className="text-[9px] font-mono text-white/45">
                           {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <p className="text-neutral-600 mt-0.5">{n.message}</p>
+                      <p className="text-white/65 mt-0.5">{n.message}</p>
                     </div>
                   ))
                 )}
@@ -254,38 +219,38 @@ export const TopNavbar = ({
           )}
         </div>
 
-        {/* User Profile Pill matching Dribbble circle avatar */}
+        {/* User Profile Pill */}
         <div className="relative">
           <button
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center space-x-2 p-1 pl-1.5 pr-2.5 rounded-full border border-[#e4dfd6] bg-white hover:bg-[#f5f2ec] transition-all shadow-sm"
+            className="flex items-center space-x-2.5 p-1 pl-1.5 pr-3.5 rounded-full liquid-pill hover:border-[#e09132]/50 transition-all cursor-pointer"
           >
-            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#a84c26] to-[#e5a83b] text-white font-bold text-xs flex items-center justify-center shadow-sm">
+            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#7d4018] to-[#e09132] text-white font-display text-sm flex items-center justify-center">
               {user?.username?.[0]?.toUpperCase() || 'V'}
             </div>
 
             <div className="text-left hidden md:block">
-              <div className="font-bold text-xs leading-none text-[#1c1e21]">
+              <div className="font-bold text-xs leading-none text-white">
                 {user?.displayName || 'Vikash'}
               </div>
             </div>
 
-            <ChevronDown className="w-3.5 h-3.5 text-[#8c9099]" />
+            <ChevronDown className="w-3.5 h-3.5 text-white/50" />
           </button>
 
           {/* User Persona Switcher & Logout Dropdown */}
           {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#dfd3c3] z-50 p-3 text-xs space-y-2">
+            <div className="absolute right-0 mt-3 w-80 liquid-glass bg-[#130f0d]/90 rounded-3xl z-50 p-3.5 text-xs space-y-2.5 text-white">
               
               {/* Public Portfolio Header Action */}
-              <div className="p-3 bg-[#f3e9dc] rounded-xl border border-[#dfd3c3] space-y-2">
+              <div className="p-3 bg-gradient-to-br from-[#26160b] to-[#14110e] rounded-xl border border-[#e09132]/30 space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-bold text-[#5c4034] text-xs leading-none">
+                    <p className="font-bold text-white text-xs leading-none">
                       {user?.displayName || 'Vikash'}
                     </p>
-                    <p className="text-[10px] font-mono text-[#a67c52] mt-0.5">
-                      @{user?.username} • {user?.primaryRole || 'Musician'}
+                    <p className="text-[10px] font-mono text-[#e09132] mt-1">
+                      @{user?.username} · {user?.primaryRole || 'Musician'}
                     </p>
                   </div>
                 </div>
@@ -296,17 +261,17 @@ export const TopNavbar = ({
                       setShowUserMenu(false);
                       if (onViewProfile) onViewProfile(user?.username);
                     }}
-                    className="flex-1 bg-[#5c4034] text-[#f3e9dc] hover:bg-[#4a3329] py-1.5 px-3 rounded-lg font-bold text-[11px] font-mono text-center transition-colors shadow-sm cursor-pointer"
+                    className="flex-1 bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132] hover:text-white py-1.5 px-3 rounded-full font-bold text-[10px] font-mono uppercase tracking-[0.1em] text-center transition-colors cursor-pointer"
                   >
-                    View Public Portfolio
+                    View Portfolio
                   </button>
                   <button
                     onClick={() => {
                       const url = `${window.location.origin}/u/${user?.username}`;
                       navigator.clipboard.writeText(url);
-                      toast.success('Public portfolio link copied to clipboard!');
+                      toast.success('Public portfolio link copied!');
                     }}
-                    className="p-1.5 rounded-lg bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-neutral-100 transition-colors"
+                    className="p-1.5 rounded-full bg-white/10 border border-white/15 text-white hover:border-[#e09132] transition-colors cursor-pointer"
                     title="Copy Shareable Link"
                   >
                     <Share2 className="w-3.5 h-3.5" />
@@ -314,12 +279,12 @@ export const TopNavbar = ({
                 </div>
               </div>
 
-              <div className="px-3 py-1.5 border-b border-[#dfd3c3] bg-[#fbf7f2] rounded-xl">
-                <p className="font-bold uppercase tracking-wider text-[10px] text-[#816a5d]">
-                  Switch Collaborator Persona
+              <div className="px-3 py-1.5 border-b border-white/10">
+                <p className="font-bold font-mono uppercase tracking-[0.18em] text-[10px] text-[#e09132]">
+                  Switch Persona
                 </p>
-                <p className="text-[#6e5a4a] text-[10px] mt-0.5">
-                  Test multi-track permissions & takes:
+                <p className="text-white/45 text-[10px] mt-0.5">
+                  Test multi-track permissions &amp; takes:
                 </p>
               </div>
 
@@ -329,34 +294,34 @@ export const TopNavbar = ({
                     key={p.u}
                     onClick={() => handleSwitchAccount(p.u)}
                     disabled={switching}
-                    className={`w-full text-left px-3 py-2 rounded-xl border flex items-center justify-between transition-colors ${
+                    className={`w-full text-left px-3 py-2 rounded-xl border flex items-center justify-between transition-colors cursor-pointer ${
                       user?.username === p.u 
-                        ? 'bg-[#f3e9dc] border-[#dfd3c3] text-[#5c4034] font-bold' 
-                        : 'bg-white border-transparent hover:bg-[#fbf7f2] text-[#5c4034]'
+                        ? 'bg-[#e09132]/15 border-[#e09132]/50 text-white font-bold' 
+                        : 'bg-transparent border-transparent hover:bg-white/5 text-white/80'
                     }`}
                   >
                     <div>
-                      <div className="font-bold">@{p.u}</div>
-                      <div className="text-[10px] text-[#816a5d]">{p.role}</div>
+                      <div className="font-bold font-mono text-[11px]">@{p.u}</div>
+                      <div className="text-[10px] text-white/45">{p.role}</div>
                     </div>
-                    {user?.username === p.u && <CheckCircle2 className="w-4 h-4 text-[#5c4034]" />}
+                    {user?.username === p.u && <CheckCircle2 className="w-4 h-4 text-[#e09132]" />}
                   </button>
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-[#dfd3c3] flex justify-between px-2">
+              <div className="pt-2 border-t border-white/10 flex justify-between px-2">
                 <button
                   onClick={() => {
                     setShowUserMenu(false);
                     if (onViewProfile) onViewProfile(user?.username);
                   }}
-                  className="text-[10px] text-[#5c4034] font-bold underline hover:text-[#4a3329]"
+                  className="text-[10px] font-mono text-[#e09132] hover:underline cursor-pointer"
                 >
-                  My Repositories Page
+                  My Portfolio →
                 </button>
                 <button
                   onClick={logout}
-                  className="text-red-700 hover:text-red-900 font-bold flex items-center space-x-1"
+                  className="text-rose-400 hover:text-rose-300 font-bold flex items-center space-x-1 cursor-pointer"
                 >
                   <LogOut className="w-3 h-3" />
                   <span>Log Out</span>

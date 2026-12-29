@@ -3,14 +3,14 @@ import { Columns, AlignLeft } from 'lucide-react';
 
 /**
  * Reusable GitHub-style Lyrics Diff Viewer supporting both Unified and Side-by-Side views
- * with clear color highlights for added (green), removed (red), and modified (amber) lines.
+ * Styled in dark editorial obsidian & amber-gold to match LandingPage.
  */
 export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Head', defaultMode = 'split', maxHeight = 'max-h-72' }) => {
   const [mode, setMode] = useState(defaultMode);
 
   if (!diff || diff.length === 0) {
     return (
-      <div className="p-4 border border-[#e8e4dc] dark:border-[#3c2d25] rounded-2xl bg-[#f8f6f2] dark:bg-[#221a16] text-[#7a7e85] text-xs font-mono">
+      <div className="p-4 border border-white/10 rounded-2xl bg-[#0e0c0a] text-white/45 text-xs font-mono">
         No lyrics differences detected.
       </div>
     );
@@ -24,25 +24,25 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
   }, { added: 0, removed: 0, modified: 0 });
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.1em]">
         <div className="flex items-center space-x-2">
-          <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold">
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-700/50 text-emerald-300 font-bold">
             +{stats.added} added
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 font-bold">
+          <span className="px-2.5 py-0.5 rounded-full bg-rose-950/70 border border-rose-700/50 text-rose-300 font-bold">
             -{stats.removed} removed
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold">
+          <span className="px-2.5 py-0.5 rounded-full bg-amber-950/70 border border-amber-700/50 text-amber-300 font-bold">
             ~{stats.modified} modified
           </span>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] overflow-hidden bg-white dark:bg-[#1e1714]">
+        <div className="inline-flex rounded-full border border-white/15 overflow-hidden bg-[#171310] p-0.5">
           <button
             type="button"
             onClick={() => setMode('split')}
-            className={`px-2.5 py-1 flex items-center space-x-1 transition-colors ${mode === 'split' ? 'bg-[#5c4034] text-[#f3e9dc] font-bold' : 'text-[#6e5a4a] dark:text-[#b8a596] hover:bg-[#f3e9dc] dark:hover:bg-[#2c221d]'}`}
+            className={`px-3 py-1 rounded-full flex items-center space-x-1 transition-colors cursor-pointer ${mode === 'split' ? 'bg-[#e09132] text-[#0e0c0a] font-bold' : 'text-white/60 hover:text-white'}`}
           >
             <Columns className="w-3 h-3" />
             <span>Split</span>
@@ -50,7 +50,7 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
           <button
             type="button"
             onClick={() => setMode('unified')}
-            className={`px-2.5 py-1 flex items-center space-x-1 transition-colors ${mode === 'unified' ? 'bg-[#5c4034] text-[#f3e9dc] font-bold' : 'text-[#6e5a4a] dark:text-[#b8a596] hover:bg-[#f3e9dc] dark:hover:bg-[#2c221d]'}`}
+            className={`px-3 py-1 rounded-full flex items-center space-x-1 transition-colors cursor-pointer ${mode === 'unified' ? 'bg-[#e09132] text-[#0e0c0a] font-bold' : 'text-white/60 hover:text-white'}`}
           >
             <AlignLeft className="w-3 h-3" />
             <span>Unified</span>
@@ -58,34 +58,34 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
         </div>
       </div>
 
-      <div className={`${maxHeight} overflow-y-auto border border-[#dfd3c3] dark:border-[#3c2d25] rounded-2xl font-mono text-[11px] bg-[#fbfaf8] dark:bg-[#181210]`}>
+      <div className={`${maxHeight} overflow-y-auto border border-white/10 rounded-2xl font-mono text-[11px] bg-[#0e0c0a]`}>
         {mode === 'split' ? (
           <div className="min-w-[520px]">
-            <div className="grid grid-cols-2 border-b border-[#dfd3c3] dark:border-[#3c2d25] bg-[#f3e9dc]/60 dark:bg-[#241b17] text-[10px] font-bold uppercase text-[#5c4034] dark:text-[#d8c7b8] sticky top-0 z-10">
-              <div className="px-3 py-1.5 border-r border-[#dfd3c3] dark:border-[#3c2d25] truncate">{baseLabel}</div>
-              <div className="px-3 py-1.5 truncate">{headLabel}</div>
+            <div className="grid grid-cols-2 border-b border-white/10 bg-[#171310] text-[10px] font-bold uppercase tracking-[0.14em] text-[#e09132] sticky top-0 z-10">
+              <div className="px-3 py-2 border-r border-white/10 truncate">{baseLabel}</div>
+              <div className="px-3 py-2 truncate">{headLabel}</div>
             </div>
-            <div className="divide-y divide-[#ece8e1] dark:divide-[#2c221d]">
+            <div className="divide-y divide-white/5">
               {diff.map((d, idx) => {
                 const leftCls =
-                  d.type === 'removed' ? 'bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-200 line-through' :
-                  d.type === 'modified' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200' :
-                  d.type === 'added' ? 'bg-neutral-100/60 dark:bg-[#1f1815] text-neutral-400' :
-                  'text-[#4b4f57] dark:text-[#c9b8aa]';
+                  d.type === 'removed' ? 'bg-rose-950/45 text-rose-200 line-through' :
+                  d.type === 'modified' ? 'bg-amber-950/35 text-amber-200' :
+                  d.type === 'added' ? 'bg-white/[0.02] text-white/25' :
+                  'text-white/70';
                 const rightCls =
-                  d.type === 'added' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-medium' :
-                  d.type === 'modified' ? 'bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 font-medium' :
-                  d.type === 'removed' ? 'bg-neutral-100/60 dark:bg-[#1f1815] text-neutral-400' :
-                  'text-[#4b4f57] dark:text-[#c9b8aa]';
+                  d.type === 'added' ? 'bg-emerald-950/45 text-emerald-200 font-medium' :
+                  d.type === 'modified' ? 'bg-emerald-950/35 text-emerald-200 font-medium' :
+                  d.type === 'removed' ? 'bg-white/[0.02] text-white/25' :
+                  'text-white/70';
 
                 return (
                   <div key={idx} className="grid grid-cols-2">
-                    <div className={`px-2.5 py-1.5 border-r border-[#ece8e1] dark:border-[#2c221d] flex items-start space-x-2 ${leftCls}`}>
-                      <span className="w-5 text-[10px] opacity-50 select-none text-right shrink-0">{d.baseLineNo ?? ''}</span>
+                    <div className={`px-2.5 py-1.5 border-r border-white/5 flex items-start space-x-2 ${leftCls}`}>
+                      <span className="w-5 text-[10px] opacity-45 select-none text-right shrink-0">{d.baseLineNo ?? ''}</span>
                       <span className="whitespace-pre-wrap break-words flex-1">{d.baseText ?? ''}</span>
                     </div>
                     <div className={`px-2.5 py-1.5 flex items-start space-x-2 ${rightCls}`}>
-                      <span className="w-5 text-[10px] opacity-50 select-none text-right shrink-0">{d.compareLineNo ?? ''}</span>
+                      <span className="w-5 text-[10px] opacity-45 select-none text-right shrink-0">{d.compareLineNo ?? ''}</span>
                       <span className="whitespace-pre-wrap break-words flex-1">{d.compareText ?? ''}</span>
                     </div>
                   </div>
@@ -94,15 +94,15 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-[#ece8e1] dark:divide-[#2c221d]">
+          <div className="divide-y divide-white/5">
             {diff.map((d, idx) => (
               <div
                 key={idx}
                 className={`px-3 py-1.5 flex items-start space-x-2 ${
-                  d.type === 'added' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 font-medium' :
-                  d.type === 'removed' ? 'bg-red-50 dark:bg-red-950/40 text-red-950 dark:text-red-200 line-through' :
-                  d.type === 'modified' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 font-medium' :
-                  'text-[#4b4f57] dark:text-[#c9b8aa]'
+                  d.type === 'added' ? 'bg-emerald-950/45 text-emerald-200 font-medium' :
+                  d.type === 'removed' ? 'bg-rose-950/45 text-rose-200 line-through' :
+                  d.type === 'modified' ? 'bg-amber-950/40 text-amber-200 font-medium' :
+                  'text-white/70'
                 }`}
               >
                 <span className="w-4 font-bold select-none text-center shrink-0">
@@ -111,8 +111,8 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
                 <span className="flex-1 whitespace-pre-wrap break-words">
                   {d.type === 'modified' ? (
                     <>
-                      <span className="line-through text-red-700 dark:text-red-300 mr-2">{d.baseText}</span>
-                      <span className="text-emerald-800 dark:text-emerald-300">→ {d.compareText}</span>
+                      <span className="line-through text-rose-300 mr-2">{d.baseText}</span>
+                      <span className="text-emerald-300">→ {d.compareText}</span>
                     </>
                   ) : (
                     d.compareText !== null ? d.compareText : d.baseText

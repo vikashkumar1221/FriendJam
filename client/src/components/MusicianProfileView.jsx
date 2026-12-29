@@ -31,7 +31,6 @@ import {
 import { api, getAudioStreamUrl } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { EditorialCursor } from './EditorialCursor';
 
 const LOCAL_PORTRAITS = {
   'arjun-drums': '/images/arjun.jpg',
@@ -461,7 +460,6 @@ export const MusicianProfileView = ({
 
   return (
     <div className="relative min-h-screen bg-[#0e0c0a] text-[#f5f2ed] px-4 sm:px-6 lg:px-8 pt-4 pb-24 font-sans selection:bg-[#e09132] selection:text-white overflow-hidden">
-      {isPublicGuest && <EditorialCursor />}
 
       {/* Ambient Crimson Glow */}
       <div className="pointer-events-none fixed -top-40 right-0 w-[460px] h-[460px] rounded-full bg-[#753914]/20 blur-[120px]" />

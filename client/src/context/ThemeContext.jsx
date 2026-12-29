@@ -5,9 +5,9 @@ const ThemeContext = createContext(null);
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('friendjam_theme') || 'light';
+      return localStorage.getItem('friendjam_theme') || 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
 

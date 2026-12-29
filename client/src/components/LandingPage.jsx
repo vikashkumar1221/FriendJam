@@ -20,7 +20,6 @@ import {
   Music2
 } from 'lucide-react';
 import { api, getAudioStreamUrl } from '../services/api';
-import { EditorialCursor } from './EditorialCursor';
 
 const ARTISTS_SHOWCASE = [
   {
@@ -358,7 +357,6 @@ export const LandingPage = ({ onNavigate }) => {
 
   return (
     <div className="min-h-screen bg-[#0e0c0a] text-[#f5f2ed] font-sans antialiased overflow-x-hidden selection:bg-[#e09132] selection:text-white">
-      <EditorialCursor />
 
       {/* ==================================================================== */}
       {/* 1. FULL-BLEED CINEMATIC HERO                                         */}

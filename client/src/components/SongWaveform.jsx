@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import { getAudioStreamUrl } from '../services/api';
-import { useTheme } from '../context/ThemeContext';
 
 /**
  * Interactive WaveSurfer.js waveform synced to the persistent PlayerContext.
- * Falls back cleanly to precomputed server peak bars if WaveSurfer cannot decode the file.
+ * Styled in dark editorial obsidian & amber-gold to match LandingPage.
  */
 export const SongWaveform = ({
   audioUrl,
@@ -18,7 +17,6 @@ export const SongWaveform = ({
 }) => {
   const containerRef = useRef(null);
   const wsRef = useRef(null);
-  const { isDark } = useTheme();
   const [ready, setReady] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
 
@@ -33,9 +31,9 @@ export const SongWaveform = ({
         container: containerRef.current,
         url: getAudioStreamUrl(audioUrl),
         height,
-        waveColor: isDark ? '#5c473b' : '#d5c3b0',
-        progressColor: isDark ? '#e5a83b' : '#5c4034',
-        cursorColor: isDark ? '#f5be57' : '#a84c26',
+        waveColor: 'rgba(255, 255, 255, 0.22)',
+        progressColor: '#e09132',
+        cursorColor: '#f3ede3',
         cursorWidth: 2,
         barWidth: 2,
         barGap: 2,
@@ -65,9 +63,8 @@ export const SongWaveform = ({
       }
       wsRef.current = null;
     };
-  }, [audioUrl, isDark, height]);
+  }, [audioUrl, height]);
 
-  // Keep WaveSurfer playhead cursor synced with global persistent player
   useEffect(() => {
     const ws = wsRef.current;
     if (!ws || !ready) return;
@@ -98,7 +95,7 @@ export const SongWaveform = ({
           return (
             <span
               key={idx}
-              className={`flex-1 rounded-full transition-colors ${played ? 'bg-[#5c4034] dark:bg-[#e5a83b]' : 'bg-[#d5c3b0] dark:bg-[#5c473b]'}`}
+              className={`flex-1 rounded-full transition-colors ${played ? 'bg-[#e09132]' : 'bg-white/20'}`}
               style={{ height: `${Math.max(12, Math.min(100, Math.round(val * 95)))}%` }}
             />
           );
@@ -111,7 +108,7 @@ export const SongWaveform = ({
     <div className="relative w-full" style={{ minHeight: height }}>
       <div ref={containerRef} className="w-full cursor-pointer" />
       {!ready && (
-        <div className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-[#816a5d] pointer-events-none">
+        <div className="absolute inset-0 flex items-center justify-center text-[10px] font-mono uppercase tracking-[0.14em] text-white/40 pointer-events-none">
           Loading waveform...
         </div>
       )}

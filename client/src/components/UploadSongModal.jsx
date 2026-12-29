@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const ALLOWED_EXTS = ['.mp3', '.wav', '.m4a', '.ogg'];
-const MAX_SIZE_BYTES = 150 * 1024 * 1024; // 150 MB
+const MAX_SIZE_BYTES = 150 * 1024 * 1024;
 
 function formatBytes(bytes) {
   if (!bytes) return '0 B';
@@ -17,7 +17,7 @@ function formatBytes(bytes) {
 export const UploadSongModal = ({
   repo,
   currentBranch,
-  replaceSong = null, // When provided, replaces audio file for existing song
+  replaceSong = null,
   onClose,
   onUploaded
 }) => {
@@ -107,31 +107,28 @@ export const UploadSongModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#1e1714] max-w-lg w-full p-6 sm:p-7 rounded-3xl shadow-2xl border border-[#dfd3c3] dark:border-[#3c2d25] space-y-4 text-xs">
-        <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-[#14110e] max-w-lg w-full p-6 sm:p-7 rounded-3xl shadow-2xl border border-white/15 space-y-5 text-xs text-white animate-editorial-reveal">
+        <div className="flex items-start justify-between border-b border-white/10 pb-3">
           <div>
-            <h3 className="font-bold text-sm text-[#5c4034] dark:text-[#f3e9dc]">
+            <p className="editorial-eyebrow mb-0.5">{repo.name} · {currentBranch}</p>
+            <h3 className="font-display uppercase text-2xl sm:text-3xl text-white leading-none">
               {replaceSong ? `Replace Audio: ${replaceSong.title}` : 'Upload Song'}
             </h3>
-            <p className="text-[11px] text-[#816a5d] font-mono mt-0.5">
-              {repo.name} • branch: {currentBranch}
-            </p>
           </div>
-          <button onClick={onClose} disabled={uploading} className="p-1 text-[#816a5d] hover:text-[#5c4034] dark:hover:text-white">
+          <button onClick={onClose} disabled={uploading} className="p-1 text-white/50 hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {error && (
-          <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-800 dark:text-red-200 rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="p-3 bg-[#26160b] border border-[#e09132]/40 text-[#f6d29f] rounded-xl flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#e09132]" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Drag-and-Drop Dropzone */}
           <div
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
@@ -139,8 +136,8 @@ export const UploadSongModal = ({
             onClick={() => !uploading && inputRef.current?.click()}
             className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
               dragging
-                ? 'border-[#5c4034] bg-[#f3e9dc]/70 dark:bg-[#2f231d]'
-                : 'border-[#dfd3c3] dark:border-[#3c2d25] bg-[#fbf7f2] dark:bg-[#241b17] hover:border-[#a67c52]'
+                ? 'border-[#e09132] bg-[#26160b]/60'
+                : 'border-white/15 bg-[#0e0c0a] hover:border-[#e09132]/60'
             }`}
           >
             <input
@@ -152,20 +149,20 @@ export const UploadSongModal = ({
             />
             {file ? (
               <div className="flex items-center justify-center gap-3 text-left">
-                <FileAudio className="w-7 h-7 text-[#a84c26] shrink-0" />
+                <FileAudio className="w-7 h-7 text-[#e09132] shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-bold text-xs text-[#5c4034] dark:text-[#f3e9dc] truncate">{file.name}</p>
-                  <p className="text-[11px] font-mono text-[#816a5d]">{formatBytes(file.size)}</p>
+                  <p className="font-bold text-xs text-white truncate">{file.name}</p>
+                  <p className="text-[11px] font-mono text-white/50">{formatBytes(file.size)}</p>
                 </div>
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Upload className="w-6 h-6 mx-auto text-[#816a5d]" />
-                <p className="font-bold text-[#5c4034] dark:text-[#f3e9dc]">
-                  Drag & drop audio file here, or click to browse
+                <Upload className="w-6 h-6 mx-auto text-[#e09132]" />
+                <p className="font-bold text-white">
+                  Drag &amp; drop audio file here, or click to browse
                 </p>
-                <p className="text-[11px] font-mono text-[#816a5d]">
-                  MP3, WAV, M4A, OGG • Max 150 MB
+                <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/45">
+                  MP3, WAV, M4A, OGG · Max 150 MB
                 </p>
               </div>
             )}
@@ -175,7 +172,7 @@ export const UploadSongModal = ({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold mb-1 text-[#5c4034] dark:text-[#f3e9dc]">Song Title *</label>
+                  <label className="block font-mono uppercase tracking-[0.14em] text-[10px] text-white/55 mb-1">Song Title *</label>
                   <input
                     type="text"
                     required
@@ -186,7 +183,7 @@ export const UploadSongModal = ({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1 text-[#5c4034] dark:text-[#f3e9dc]">Artist Name</label>
+                  <label className="block font-mono uppercase tracking-[0.14em] text-[10px] text-white/55 mb-1">Artist Name</label>
                   <input
                     type="text"
                     value={artistName}
@@ -198,7 +195,7 @@ export const UploadSongModal = ({
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-[#5c4034] dark:text-[#f3e9dc]">Genre</label>
+                <label className="block font-mono uppercase tracking-[0.14em] text-[10px] text-white/55 mb-1">Genre</label>
                 <input
                   type="text"
                   value={genre}
@@ -211,7 +208,7 @@ export const UploadSongModal = ({
           )}
 
           <div>
-            <label className="block font-bold mb-1 text-[#5c4034] dark:text-[#f3e9dc]">
+            <label className="block font-mono uppercase tracking-[0.14em] text-[10px] text-white/55 mb-1">
               {replaceSong ? 'Version Note' : 'Description'}
             </label>
             <textarea
@@ -223,16 +220,15 @@ export const UploadSongModal = ({
             />
           </div>
 
-          {/* Real Upload Progress Bar */}
           {uploading && (
-            <div className="space-y-1">
-              <div className="flex justify-between font-mono text-[11px] text-[#5c4034] dark:text-[#f3e9dc]">
+            <div className="space-y-1.5">
+              <div className="flex justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#e09132]">
                 <span>{progress < 100 ? 'Uploading audio...' : 'Processing waveform...'}</span>
                 <span>{progress}%</span>
               </div>
-              <div className="w-full h-2 bg-[#f3e9dc] dark:bg-[#2a201b] rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#5c4034] dark:bg-[#e5a83b] transition-all duration-150"
+                  className="h-full bg-[#e09132] transition-all duration-150"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -244,14 +240,14 @@ export const UploadSongModal = ({
               type="button"
               onClick={onClose}
               disabled={uploading}
-              className="px-4 py-2 rounded-xl border border-[#dfd3c3] dark:border-[#3c2d25] font-semibold"
+              className="studio-btn-copper px-4 py-2 text-[10px] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={uploading || !file}
-              className="studio-btn-amber px-5 py-2 font-bold text-xs disabled:opacity-50"
+              className="studio-btn-amber px-5 py-2 text-[10px] disabled:opacity-40 cursor-pointer"
             >
               {uploading ? `Uploading ${progress}%` : replaceSong ? 'Replace Audio' : 'Upload Song'}
             </button>

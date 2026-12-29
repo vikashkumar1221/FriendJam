@@ -559,26 +559,26 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-[#e5a83b] hover:bg-[#f5be57] text-[#1c1e21] flex items-center justify-center font-bold shadow-copper transition-transform hover:scale-105"
+              className="w-10 h-10 rounded-full bg-[#e09132] hover:bg-[#e09132] text-white flex items-center justify-center font-bold shadow-copper transition-transform hover:scale-105"
               title={isPlaying ? 'Pause' : 'Play all stems in sync'}
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-[#1c1e21]" /> : <Play className="w-4 h-4 fill-[#1c1e21] ml-0.5" />}
             </button>
-            <button onClick={stopPlayback} className="w-8 h-8 rounded-full bg-[#2d3036] hover:bg-[#383b42] flex items-center justify-center" title="Stop">
+            <button onClick={stopPlayback} className="w-8 h-8 rounded-full bg-[#221b16] hover:bg-white/15 flex items-center justify-center" title="Stop">
               <Square className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => seekTo(0)} className="w-8 h-8 rounded-full bg-[#2d3036] hover:bg-[#383b42] flex items-center justify-center" title="Rewind">
+            <button onClick={() => seekTo(0)} className="w-8 h-8 rounded-full bg-[#221b16] hover:bg-white/15 flex items-center justify-center" title="Rewind">
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setIsLooping(v => !v)}
-              className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${isLooping ? 'bg-[#e5a83b] text-[#1c1e21]' : 'bg-[#2d3036] hover:bg-[#383b42] text-white'}`}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${isLooping ? 'bg-[#e09132] text-[#0e0c0a]' : 'bg-[#221b16] hover:bg-white/15 text-white'}`}
               title="Toggle Loop"
             >
               <Repeat className="w-3.5 h-3.5" />
             </button>
 
-            <div className="bg-[#141518] border border-[#2d3036] px-3 py-1.5 rounded-full font-mono text-xs text-[#f5be57] font-bold tracking-wider">
+            <div className="bg-[#0e0c0a] border border-white/10 px-3 py-1.5 rounded-full font-mono text-xs text-[#e09132] font-bold tracking-wider">
               {formatTime(currentTime)} / {formatTime(duration)}
             </div>
 
@@ -586,7 +586,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
             <select
               value={playbackRate}
               onChange={e => setPlaybackRate(Number(e.target.value))}
-              className="bg-[#141518] border border-[#2d3036] px-2.5 py-1.5 rounded-full font-mono text-[11px] text-white outline-none cursor-pointer"
+              className="bg-[#0e0c0a] border border-white/10 px-2.5 py-1.5 rounded-full font-mono text-[11px] text-white outline-none cursor-pointer"
               title="Playback Speed"
             >
               {[0.5, 0.75, 1, 1.25, 1.5, 2].map(r => (
@@ -597,8 +597,8 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
             <button
               onClick={() => setSyncListen(v => !v)}
               className={`px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center space-x-1 border transition-colors ${
-                syncListen ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300' : 'bg-[#141518] border-[#2d3036] text-neutral-400 hover:text-white'
-              }`}
+ syncListen ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300' : 'bg-[#0e0c0a] border-white/10 text-neutral-400 hover:text-white'
+ }`}
               title="Broadcast/follow playhead position across collaborators"
             >
               <Radio className="w-3 h-3" />
@@ -608,8 +608,8 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
 
           {/* Master Volume & Actions */}
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <div className="flex items-center space-x-2 bg-[#141518] px-3 py-1.5 rounded-full border border-[#2d3036]">
-              <Volume2 className="w-3.5 h-3.5 text-[#8c9099]" />
+            <div className="flex items-center space-x-2 bg-[#0e0c0a] px-3 py-1.5 rounded-full border border-white/10">
+              <Volume2 className="w-3.5 h-3.5 text-white/45" />
               <input
                 type="range"
                 min="0"
@@ -624,7 +624,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
             <button
               onClick={handleExportMixdown}
               disabled={mixingExport || tracks.length === 0}
-              className="px-3 py-1.5 rounded-full bg-[#2d3036] hover:bg-[#3e424a] text-white text-[11px] font-bold font-sans inline-flex items-center space-x-1 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-full bg-[#221b16] hover:bg-[#3e424a] text-white text-[11px] font-bold font-sans inline-flex items-center space-x-1 disabled:opacity-50"
               title="Bounce & download stereo WAV mix of active tracks"
             >
               <Download className="w-3.5 h-3.5" />
@@ -638,14 +638,14 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                     setCommitMessage(`Snapshot stems on ${currentBranch}`);
                     setShowCommitModal(true);
                   }}
-                  className="px-3 py-1.5 rounded-full bg-[#2d3036] hover:bg-[#3e424a] text-[#f5be57] text-[11px] font-bold font-sans inline-flex items-center space-x-1"
+                  className="px-3 py-1.5 rounded-full bg-[#221b16] hover:bg-[#3e424a] text-[#e09132] text-[11px] font-bold font-sans inline-flex items-center space-x-1"
                 >
                   <GitCommit className="w-3.5 h-3.5" />
                   <span>Commit</span>
                 </button>
                 <button
                   onClick={() => setShowNewTrackModal(true)}
-                  className="bg-[#e5a83b] hover:bg-[#f5be57] text-[#1c1e21] px-3.5 py-1.5 rounded-full text-xs font-bold font-sans flex items-center space-x-1"
+                  className="bg-[#e09132] hover:bg-[#e09132] text-white px-3.5 py-1.5 rounded-full text-xs font-bold font-sans flex items-center space-x-1"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[3]" />
                   <span>Add Stem</span>
@@ -662,10 +662,10 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
               const rect = e.currentTarget.getBoundingClientRect();
               seekTo(((e.clientX - rect.left) / rect.width) * duration);
             }}
-            className="h-5 bg-[#141518] rounded-xl border border-[#2d3036] relative cursor-pointer overflow-hidden"
+            className="h-5 bg-[#0e0c0a] rounded-xl border border-white/10 relative cursor-pointer overflow-hidden"
           >
             <div
-              className="h-full bg-[#e5a83b]/30 border-r-2 border-[#e5a83b]"
+              className="h-full bg-[#e09132]/15 border-r-2 border-[#e09132]"
               style={{ width: `${Math.min(100, (currentTime / duration) * 100)}%` }}
             />
             {comments.map((c, idx) => {
@@ -676,7 +676,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                   key={c._id || idx}
                   type="button"
                   onClick={(e) => { e.stopPropagation(); seekTo(c.timestampSeconds); }}
-                  className="absolute top-0 w-2 h-full bg-[#f97316] hover:w-3 z-10 transition-all"
+                  className="absolute top-0 w-2 h-full bg-[#e09132] hover:w-3 z-10 transition-all"
                   style={{ left: `${pct}%` }}
                   title={`@${c.author?.username || 'User'} at ${formatTime(c.timestampSeconds)}: "${c.content}"`}
                 />
@@ -697,14 +697,14 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-32 rounded-3xl bg-white dark:bg-[#1e1714] border border-[#e8e4dc] dark:border-[#3c2d25] animate-pulse" />
+            <div key={i} className="h-32 rounded-3xl bg-[#171310] border border-white/10 animate-pulse" />
           ))}
         </div>
       ) : tracks.length === 0 ? (
-        <div className="bg-white dark:bg-[#1e1714] p-12 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] text-center space-y-3 shadow-soft">
-          <Headphones className="w-8 h-8 mx-auto text-[#a84c26]" />
-          <h3 className="font-bold text-base text-[#1c1e21] dark:text-[#f3e9dc]">No audio tracks on branch "{currentBranch}" yet.</h3>
-          <p className="text-xs text-[#7a7e85] max-w-md mx-auto">Add a track stem and upload WAV, MP3, FLAC, OGG, or M4A takes to begin collaborating.</p>
+        <div className="bg-[#171310] p-12 rounded-3xl border border-white/10 text-center space-y-3 shadow-soft">
+          <Headphones className="w-8 h-8 mx-auto text-[#e09132]" />
+          <h3 className="font-bold text-base text-white">No audio tracks on branch "{currentBranch}" yet.</h3>
+          <p className="text-xs text-white/50 max-w-md mx-auto">Add a track stem and upload WAV, MP3, FLAC, OGG, or M4A takes to begin collaborating.</p>
           {canEdit && (
             <button onClick={() => setShowNewTrackModal(true)} className="studio-btn-amber px-4 py-2 text-xs font-bold inline-flex items-center space-x-1.5">
               <Plus className="w-3.5 h-3.5" />
@@ -724,9 +724,9 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
             return (
               <div
                 key={track._id}
-                className={`bg-white dark:bg-[#1e1714] p-5 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft transition-all ${
-                  track.isMuted ? 'opacity-55' : track.isSolo ? 'ring-2 ring-[#a84c26]' : ''
-                }`}
+                className={`bg-[#171310] p-5 rounded-3xl border border-white/10 shadow-soft transition-all ${
+ track.isMuted ? 'opacity-55' : track.isSolo ? 'ring-2 ring-[#a84c26]' : ''
+ }`}
               >
                 {activeTake && (
                   <audio
@@ -750,13 +750,13 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                   {/* Left: Track Info & Mixer Controls */}
-                  <div className="lg:col-span-4 space-y-3 border-b lg:border-b-0 lg:border-r border-[#ece8e1] dark:border-[#3c2d25] pb-4 lg:pb-0 lg:pr-5">
+                  <div className="lg:col-span-4 space-y-3 border-b lg:border-b-0 lg:border-r border-white/10 pb-4 lg:pb-0 lg:pr-5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center space-x-2.5 min-w-0">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#a84c26] shrink-0" />
-                        <span className="font-bold text-base text-[#1c1e21] dark:text-[#f3e9dc] truncate">{track.trackName}</span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#e09132] shrink-0" />
+                        <span className="font-bold text-base text-white truncate">{track.trackName}</span>
                       </div>
-                      <span className="bg-[#f0ede6] dark:bg-[#2c221d] text-[#555962] dark:text-[#d8c7b8] text-[10px] font-mono px-2 py-0.5 rounded-full uppercase shrink-0">
+                      <span className="bg-[#1a1511] text-white/65 text-[10px] font-mono px-2 py-0.5 rounded-full uppercase shrink-0">
                         {track.category}
                       </span>
                     </div>
@@ -781,7 +781,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                       {takesCount >= 2 && (
                         <button
                           onClick={() => handleABCycle(track)}
-                          className="p-1.5 rounded-xl bg-[#f5f2ec] dark:bg-[#2a201b] hover:bg-[#e8dcce] text-[#5c4034] dark:text-[#f3e9dc] border border-[#dfd3c3] dark:border-[#3c2d25]"
+                          className="p-1.5 rounded-xl bg-[#1a1511] hover:bg-white/10 text-[#f3ede3] border border-white/15"
                           title="A/B compare next take"
                         >
                           <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -809,8 +809,8 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                       <button
                         onClick={() => handleToggleMute(track)}
                         className={`w-7 h-7 rounded-full font-bold transition-all text-xs flex items-center justify-center ${
-                          track.isMuted ? 'bg-red-600 text-white' : 'bg-[#f0ede6] dark:bg-[#2c221d] text-[#4a4d54] dark:text-[#d8c7b8]'
-                        }`}
+ track.isMuted ? 'bg-red-600 text-white' : 'bg-[#1a1511] text-white/75 '
+ }`}
                         title="Mute track"
                       >
                         M
@@ -818,28 +818,28 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                       <button
                         onClick={() => handleToggleSolo(track)}
                         className={`w-7 h-7 rounded-full font-bold transition-all text-xs flex items-center justify-center ${
-                          track.isSolo ? 'bg-blue-600 text-white' : 'bg-[#f0ede6] dark:bg-[#2c221d] text-[#4a4d54] dark:text-[#d8c7b8]'
-                        }`}
+ track.isSolo ? 'bg-blue-600 text-white' : 'bg-[#1a1511] text-white/75 '
+ }`}
                         title="Solo track"
                       >
                         S
                       </button>
 
                       <div className="flex items-center space-x-1 flex-1">
-                        <span className="text-[10px] text-[#8c9099] font-mono">VOL</span>
+                        <span className="text-[10px] text-white/45 font-mono">VOL</span>
                         <input
                           type="range"
                           min="0"
                           max="100"
                           value={track.volume}
                           onChange={e => handleVolumeChange(track, Number(e.target.value))}
-                          className="w-full accent-[#a84c26] h-1.5 cursor-pointer"
+                          className="w-full accent-[#e09132] h-1.5 cursor-pointer"
                         />
-                        <span className="text-[10px] w-6 text-right font-mono text-[#555962] dark:text-[#c9b8aa]">{track.volume}</span>
+                        <span className="text-[10px] w-6 text-right font-mono text-white/65">{track.volume}</span>
                       </div>
 
                       <div className="flex items-center space-x-1 w-20">
-                        <span className="text-[10px] text-[#8c9099] font-mono">
+                        <span className="text-[10px] text-white/45 font-mono">
                           {track.pan === 0 ? 'C' : track.pan < 0 ? `L${Math.abs(track.pan)}` : `R${track.pan}`}
                         </span>
                         <input
@@ -848,7 +848,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                           max="50"
                           value={track.pan}
                           onChange={e => handlePanChange(track, Number(e.target.value))}
-                          className="w-full accent-[#a84c26] h-1.5 cursor-pointer"
+                          className="w-full accent-[#e09132] h-1.5 cursor-pointer"
                           title="Stereo Pan (L/R via Web Audio API)"
                         />
                       </div>
@@ -863,11 +863,11 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                         const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                         seekTo(pct * duration);
                       }}
-                      className="h-20 bg-[#f8f6f2] dark:bg-[#16110f] rounded-2xl border border-[#e4dfd6] dark:border-[#3c2d25] relative overflow-hidden cursor-pointer group hover:border-[#a84c26]/60 transition-colors"
+                      className="h-20 bg-[#0e0c0a] rounded-2xl border border-white/10 relative overflow-hidden cursor-pointer group hover:border-[#e09132]/60 transition-colors"
                       title="Click anywhere to seek playhead"
                     >
                       <div
-                        className="absolute top-0 bottom-0 w-0.5 bg-[#1c1e21] dark:bg-[#f5be57] z-20 pointer-events-none"
+                        className="absolute top-0 bottom-0 w-0.5 bg-[#e09132]  z-20 pointer-events-none"
                         style={{ left: `${Math.min(100, (currentTime / duration) * 100)}%` }}
                       />
 
@@ -879,8 +879,8 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                             <div
                               key={idx}
                               className={`flex-1 rounded-full transition-colors ${
-                                isPlayed ? 'bg-[#a84c26]' : 'bg-[#e5a83b] opacity-65 group-hover:opacity-90'
-                              }`}
+ isPlayed ? 'bg-[#e09132]' : 'bg-[#e09132] opacity-65 group-hover:opacity-90'
+ }`}
                               style={{ height: `${heightPct}%` }}
                             />
                           );
@@ -909,12 +909,12 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                     </div>
 
                     {/* Metadata & Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7a7e85]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/50">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span>ACTIVE: <strong className="text-[#1c1e21] dark:text-[#f3e9dc]">{activeTake?.label || 'No take'}</strong></span>
+                        <span>ACTIVE: <strong className="text-white">{activeTake?.label || 'No take'}</strong></span>
                         {activeTake && <span>• @{activeTake.uploadedBy?.username || 'musician'}</span>}
                         {analysis && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-950/50 text-emerald-300 font-mono text-[10px] font-bold">
                             {analysis.bpm ? `${analysis.bpm} BPM` : ''} {analysis.keySignature ? `• ${analysis.keySignature}` : ''}
                           </span>
                         )}
@@ -927,7 +927,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                             setCommentTimestamp(Number(currentTime.toFixed(2)));
                             setShowCommentModal(true);
                           }}
-                          className="hover:text-[#a84c26] font-semibold inline-flex items-center space-x-1"
+                          className="hover:text-[#e09132] font-semibold inline-flex items-center space-x-1"
                           title="Add comment at current playhead timestamp"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
@@ -939,7 +939,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                             <button
                               onClick={() => handleAnalyzeTake(track, activeTake)}
                               disabled={analyzingTakeId === activeTake.takeId}
-                              className="hover:text-[#a84c26] font-semibold inline-flex items-center space-x-1"
+                              className="hover:text-[#e09132] font-semibold inline-flex items-center space-x-1"
                               title="Detect BPM & musical key from WAV audio"
                             >
                               <Activity className="w-3.5 h-3.5" />
@@ -949,7 +949,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                             <a
                               href={getAudioStreamUrl(activeTake.audioUrl)}
                               download={activeTake.originalFileName || `${track.trackName}.wav`}
-                              className="hover:text-[#a84c26] font-semibold inline-flex items-center space-x-1"
+                              className="hover:text-[#e09132] font-semibold inline-flex items-center space-x-1"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>WAV</span>
@@ -958,7 +958,7 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
                         )}
 
                         {canEdit && (
-                          <button onClick={() => handleDeleteTrack(track)} className="hover:text-red-700 text-[#a0a4ad] p-1" title="Move track to trash">
+                          <button onClick={() => handleDeleteTrack(track)} className="hover:text-rose-300 text-white/55 p-1" title="Move track to trash">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -975,14 +975,14 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
       {/* Upload Take Modal */}
       {showUploadModal && targetTrack && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1e1714] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] dark:border-[#3c2d25] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono">UPLOAD NEW TAKE</span>
+          <div className="bg-[#171310] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="font-bold uppercase tracking-wider text-white font-mono">UPLOAD NEW TAKE</span>
               <button onClick={() => setShowUploadModal(false)} className="text-neutral-500 font-bold p-1">✕</button>
             </div>
-            <div className="bg-[#f8f5ee] dark:bg-[#261d19] p-3 rounded-2xl border border-[#ece8e1] dark:border-[#3c2d25] space-y-1">
+            <div className="bg-[#120e0b] p-3 rounded-2xl border border-white/10 space-y-1">
               <div>TRACK: <strong>{targetTrack.trackName}</strong> [{targetTrack.category}]</div>
-              <div className="text-[10px] text-[#7a7e85]">Previous takes are never overwritten. Magic-byte verified (max 150 MB).</div>
+              <div className="text-[10px] text-white/50">Previous takes are never overwritten. Magic-byte verified (max 150 MB).</div>
             </div>
             <form onSubmit={handleUploadTake} className="space-y-3.5">
               <input type="file" required accept="audio/*" onChange={e => setUploadFile(e.target.files[0])} className="studio-input w-full p-2 text-xs" />
@@ -999,9 +999,9 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
       {/* New Track Modal */}
       {showNewTrackModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1e1714] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] dark:border-[#3c2d25] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono">ADD TRACK STEM</span>
+          <div className="bg-[#171310] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="font-bold uppercase tracking-wider text-white font-mono">ADD TRACK STEM</span>
               <button onClick={() => setShowNewTrackModal(false)} className="text-neutral-500 font-bold p-1">✕</button>
             </div>
             <form onSubmit={handleCreateTrack} className="space-y-3.5">
@@ -1025,18 +1025,18 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
       {/* Timestamp Comment Modal */}
       {showCommentModal && commentTrack && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1e1714] max-w-md w-full p-6 rounded-3xl shadow-player border border-[#e2ded5] dark:border-[#3c2d25] space-y-3 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-2">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono">
+          <div className="bg-[#171310] max-w-md w-full p-6 rounded-3xl shadow-player border border-white/15 space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <span className="font-bold uppercase tracking-wider text-white font-mono">
                 TIMECODE PIN @ {formatTime(commentTimestamp)}
               </span>
               <button onClick={() => setShowCommentModal(false)} className="text-neutral-500 font-bold p-1">✕</button>
             </div>
-            <div className="text-[#6e5a4a] dark:text-[#c9b8aa]">TRACK: <strong>{commentTrack.trackName}</strong></div>
+            <div className="text-white/60">TRACK: <strong>{commentTrack.trackName}</strong></div>
             <form onSubmit={handleAddComment} className="space-y-3">
               <textarea rows={3} required value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="Mix critique or arrangement note..." className="studio-input w-full" />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setShowCommentModal(false)} className="px-4 py-1.5 rounded-full border border-[#e2ded5] dark:border-[#3c2d25]">Cancel</button>
+                <button type="button" onClick={() => setShowCommentModal(false)} className="px-4 py-1.5 rounded-full border border-white/15">Cancel</button>
                 <button type="submit" className="studio-btn-amber px-4 py-1.5 font-bold">Post Pin</button>
               </div>
             </form>
@@ -1047,9 +1047,9 @@ export const MultitrackStudio = ({ repo, currentBranch, userRole }) => {
       {/* Commit Stems Snapshot Modal */}
       {showCommitModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1e1714] max-w-md w-full p-6 rounded-3xl shadow-player border border-[#e2ded5] dark:border-[#3c2d25] space-y-3 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-2">
-              <span className="font-bold font-mono uppercase text-[#1c1e21] dark:text-[#f3e9dc]">COMMIT AUDIO & MIX SNAPSHOT</span>
+          <div className="bg-[#171310] max-w-md w-full p-6 rounded-3xl shadow-player border border-white/15 space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <span className="font-bold font-mono uppercase text-white">COMMIT AUDIO & MIX SNAPSHOT</span>
               <button onClick={() => setShowCommitModal(false)} className="text-neutral-500 font-bold p-1">✕</button>
             </div>
             <form onSubmit={handleCommitSnapshot} className="space-y-3">

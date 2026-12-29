@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Eye, EyeOff, ArrowLeft, AlertCircle } from 'lucide-react';
-import { EditorialCursor } from './EditorialCursor';
 
 const FriendJamEmblem = ({ className = 'w-6 h-4' }) => (
   <svg viewBox="0 0 36 24" fill="none" className={className} aria-hidden="true">
@@ -87,7 +86,6 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
 
   return (
     <div className="min-h-screen w-full bg-[#0e0c0a] text-[#f5f2ed] flex flex-col lg:flex-row font-sans selection:bg-[#e09132] selection:text-white">
-      <EditorialCursor />
 
       {/* Left Cinematic Crimson Brand Panel */}
       <div className="relative w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-14 lg:p-20 overflow-hidden bg-[#120905]">

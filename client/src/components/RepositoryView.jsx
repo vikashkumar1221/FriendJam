@@ -19,8 +19,6 @@ import {
   GitPullRequest, 
   Settings, 
   Trash2, 
-  Layers, 
-  Sliders, 
   ArrowLeft,
   ChevronDown,
   ShieldCheck,
@@ -40,7 +38,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
   const { addToQueue } = usePlayer();
   const [currentBranch, setCurrentBranch] = useState(repo.defaultBranch || 'main');
   const [branches, setBranches] = useState([]);
-  const [activeTab, setActiveTab] = useState('songs'); // 'songs', 'tracks', 'lyrics', 'commits', 'pulls', 'branches', 'settings', 'recovery'
+  const [activeTab, setActiveTab] = useState('songs');
   const [showUploadSongModal, setShowUploadSongModal] = useState(false);
   const [songsRefreshKey, setSongsRefreshKey] = useState(0);
   const [repoData, setRepoData] = useState(repo);
@@ -162,23 +160,23 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
   const canUpload = ['contributor', 'maintainer', 'owner'].includes(userRole);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="px-5 sm:px-8 lg:px-12 py-8 lg:py-10 space-y-8 max-w-[1380px] mx-auto animate-editorial-reveal">
       
       {/* Top Breadcrumb Nav */}
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
         <button
           onClick={onBackToDashboard}
-          className="hover:text-[#a84c26] flex items-center space-x-1.5 font-medium text-[#7a7e85] transition-colors"
+          className="font-mono uppercase tracking-[0.16em] text-[11px] text-white/60 hover:text-[#e09132] flex items-center space-x-2 transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to All Songs</span>
+          <ArrowLeft className="w-3.5 h-3.5 text-[#e09132]" />
+          <span>Back to Studio</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           {canUpload && (
             <button
               onClick={() => setShowUploadSongModal(true)}
-              className="studio-btn-amber px-3.5 py-1.5 text-xs font-bold inline-flex items-center space-x-1.5 shadow-sm cursor-pointer"
+              className="studio-btn-amber px-4 py-1.5 text-[10px] inline-flex items-center space-x-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload Song</span>
@@ -190,28 +188,28 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
               <button
                 onClick={handleToggleVisibility}
                 disabled={togglingVis}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full border text-[10px] font-mono uppercase tracking-[0.1em] font-bold flex items-center space-x-1.5 transition-colors cursor-pointer ${
                   repoData.visibility === 'private'
-                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                    : 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                    ? 'bg-stone-900 border-amber-500/40 text-amber-200 hover:border-[#e09132]'
+                    : 'bg-emerald-950/70 border-emerald-700/50 text-emerald-300 hover:border-emerald-400'
                 }`}
-                title="Click to toggle repository visibility between Public and Private"
+                title="Click to toggle repository visibility"
               >
-                {repoData.visibility === 'private' ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
-                <span>{togglingVis ? 'Updating...' : (repoData.visibility === 'private' ? 'Private → Make Public' : 'Public → Make Private')}</span>
+                {repoData.visibility === 'private' ? <Lock className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
+                <span>{togglingVis ? '...' : (repoData.visibility === 'private' ? 'Set Public' : 'Set Private')}</span>
               </button>
 
               <button
                 onClick={handleTogglePin}
                 disabled={togglingPin}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full border text-[10px] font-mono uppercase tracking-[0.1em] font-bold flex items-center space-x-1.5 transition-colors cursor-pointer ${
                   repoData.isPinned
-                    ? 'bg-[#5c4034] border-[#5c4034] text-[#f3e9dc]'
-                    : 'bg-white dark:bg-[#1e1714] border-[#dfd3c3] dark:border-[#3c2d25] text-[#5c4034] dark:text-[#f3e9dc] hover:bg-[#f3e9dc]'
+                    ? 'bg-[#e09132] border-[#e09132] text-[#0e0c0a]'
+                    : 'bg-[#171310] border-white/15 text-white/75 hover:border-[#e09132]'
                 }`}
-                title="Pin or unpin this repository on your public musician portfolio"
+                title="Pin or unpin on your public portfolio"
               >
-                <Pin className="w-3.5 h-3.5" />
+                <Pin className="w-3 h-3" />
                 <span>{repoData.isPinned ? 'Pinned' : 'Pin'}</span>
               </button>
             </>
@@ -221,10 +219,10 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             <button
               onClick={handleFork}
               disabled={forking}
-              className="px-3 py-1.5 rounded-xl border bg-white dark:bg-[#1e1714] border-[#dfd3c3] dark:border-[#3c2d25] text-[#5c4034] dark:text-[#f3e9dc] hover:bg-[#f3e9dc] text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
-              title="Fork this song repository (branches, lyrics & stems) into your studio"
+              className="px-3 py-1.5 rounded-full border bg-[#171310] border-white/15 text-white/80 hover:border-[#e09132] hover:text-[#e09132] text-[10px] font-mono uppercase font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
+              title="Fork this song repository into your studio"
             >
-              <GitFork className="w-3.5 h-3.5" />
+              <GitFork className="w-3 h-3" />
               <span>{forking ? 'Forking...' : `Fork${repoData.forkCount ? ` (${repoData.forkCount})` : ''}`}</span>
             </button>
           )}
@@ -232,7 +230,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
           {userRole === 'viewer' && repoData.visibility !== 'private' && (
             <button
               onClick={() => setShowCollabModal(true)}
-              className="studio-btn-amber px-3.5 py-1.5 text-xs font-bold inline-flex items-center space-x-1.5 shadow-sm cursor-pointer"
+              className="studio-btn-amber px-4 py-1.5 text-[10px] inline-flex items-center space-x-1.5 cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Request Collab</span>
@@ -241,14 +239,14 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
 
           <button
             onClick={handleToggleStar}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full border text-[10px] font-mono font-bold flex items-center space-x-1.5 transition-colors cursor-pointer ${
               isStarred
-                ? 'bg-[#fff7ed] border-[#f5be57] text-[#a84c26]'
-                : 'bg-white dark:bg-[#1e1714] border-[#dfd3c3] dark:border-[#3c2d25] text-[#5c4034] dark:text-[#f3e9dc]'
+                ? 'bg-[#26160b] border-[#e09132] text-[#e09132]'
+                : 'bg-[#171310] border-white/15 text-white/75 hover:border-[#e09132]'
             }`}
             title="Star / Favorite this song"
           >
-            <Heart className={`w-3.5 h-3.5 ${isStarred ? 'fill-[#a84c26] text-[#a84c26]' : ''}`} />
+            <Heart className={`w-3.5 h-3.5 ${isStarred ? 'fill-[#e09132] text-[#e09132]' : ''}`} />
             <span>{starCount}</span>
           </button>
 
@@ -260,86 +258,84 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
               toast.success('Portfolio link copied!');
               setTimeout(() => setCopiedLink(false), 2500);
             }}
-            className="px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c3] text-[#5c4034] hover:bg-[#f3e9dc] text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
-            title="Copy shareable link to this musician's public repositories"
+            className="px-3 py-1.5 rounded-full bg-[#171310] border border-white/15 text-white/80 hover:border-[#e09132] text-[10px] font-mono uppercase tracking-[0.1em] font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
           >
-            <span>{copiedLink ? 'COPIED!' : 'SHARE PORTFOLIO'}</span>
+            <span>{copiedLink ? 'COPIED!' : 'SHARE'}</span>
           </button>
 
-          <span className="bg-[#f3e9dc] text-[#5c4034] px-2.5 py-1 rounded-full font-bold uppercase text-[10px] font-mono border border-[#dfd3c3]">
+          <span className="bg-[#e09132]/15 text-[#e09132] px-2.5 py-1 rounded-full font-bold uppercase text-[9px] font-mono tracking-[0.12em] border border-[#e09132]/30">
             {userRole}
           </span>
         </div>
       </div>
 
-      {/* Main Repository Header Card */}
-      <div className="bg-white p-6 sm:p-7 rounded-3xl border border-[#e8e4dc] shadow-soft space-y-5">
-        
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b border-[#ece8e1] pb-5">
+      {/* Main Repository Header Card (Dark Editorial Hero Card) */}
+      <div className="relative overflow-hidden studio-card studio-card-highlight p-6 sm:p-8 space-y-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#e09132]/15 blur-3xl" />
+
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/10 pb-6">
           
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
               <button
                 onClick={() => onViewProfile && onViewProfile(repoData.owner?.username || 'vikash')}
-                className="text-[#a67c52] hover:text-[#5c4034] hover:underline font-bold transition-colors cursor-pointer flex items-center space-x-1"
-                title={`View all public songs by @${repoData.owner?.username || 'vikash'}`}
+                className="text-[#e09132] hover:text-white hover:underline font-bold transition-colors cursor-pointer inline-flex items-center space-x-1"
               >
                 <span>@{repoData.owner?.username || 'vikash'}</span>
-                <span className="text-[10px] bg-[#5c4034]/10 text-[#5c4034] px-1.5 py-0.2 rounded-md">View Musician Repos ➔</span>
               </button>
-              <span className="text-[#dfd3c3]">/</span>
-              <span className="text-[#5c4034] font-bold">{repoData.slug}</span>
-              <span className={`px-2 py-0.5 rounded-full uppercase text-[10px] font-bold border inline-flex items-center space-x-1 ${
+              <span className="text-white/30">/</span>
+              <span className="text-white/85 font-bold">{repoData.slug}</span>
+              <span className={`px-2 py-0.5 rounded-full uppercase text-[9px] font-bold border inline-flex items-center space-x-1 ${
                 repoData.visibility === 'private'
-                  ? 'bg-amber-50 text-amber-900 border-amber-300'
+                  ? 'bg-stone-900 text-amber-200 border-amber-500/35'
                   : repoData.visibility === 'unlisted'
-                    ? 'bg-slate-100 text-slate-700 border-slate-300'
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    ? 'bg-white/5 text-white/70 border-white/15'
+                    : 'bg-emerald-950/70 text-emerald-300 border-emerald-700/50'
               }`}>
                 {repoData.visibility === 'private' ? <Lock className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
                 <span>{repoData.visibility}</span>
               </span>
               {repoData.isPinned && (
-                <span className="bg-[#5c4034] text-[#f3e9dc] px-2 py-0.5 rounded-full uppercase text-[10px] font-bold inline-flex items-center space-x-1">
+                <span className="bg-[#e09132] text-[#0e0c0a] px-2 py-0.5 rounded-full uppercase text-[9px] font-bold inline-flex items-center space-x-1">
                   <Pin className="w-2.5 h-2.5" />
                   <span>Pinned</span>
                 </span>
               )}
               {repoData.collaborationStatus === 'open' && repoData.visibility !== 'private' && (
-                <span className="bg-[#f3e9dc] text-[#5c4034] border border-[#dfd3c3] px-2 py-0.5 rounded-full text-[10px] font-bold">
+                <span className="bg-white/5 text-[#f3ede3] border border-white/15 px-2 py-0.5 rounded-full text-[9px] uppercase font-bold">
                   Open to Collab
                 </span>
               )}
             </div>
 
             {repoData.forkedFrom && (
-              <div className="text-[11px] font-mono text-[#816a5d] flex items-center space-x-1">
-                <GitFork className="w-3 h-3" />
+              <div className="text-[11px] font-mono text-white/50 flex items-center space-x-1">
+                <GitFork className="w-3 h-3 text-[#e09132]" />
                 <span>Forked from</span>
                 <button
                   onClick={() => onViewProfile && repoData.forkedFrom.owner?.username && onViewProfile(repoData.forkedFrom.owner.username)}
-                  className="text-[#a67c52] font-bold hover:underline"
+                  className="text-[#e09132] font-bold hover:underline cursor-pointer"
                 >
                   @{repoData.forkedFrom.owner?.username || 'artist'}/{repoData.forkedFrom.slug || repoData.forkedFrom.name}
                 </button>
               </div>
             )}
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1c1e21] font-sans">
+            <h1 className="font-display uppercase text-4xl sm:text-6xl leading-[0.88] text-white tracking-[-0.01em]">
               {repoData.name}
             </h1>
 
             {repoData.description && (
-              <p className="text-xs sm:text-sm text-[#5b5f69] max-w-2xl leading-relaxed pt-0.5">
+              <p className="font-editorial italic text-base sm:text-lg text-white/65 max-w-2xl leading-relaxed">
                 {repoData.description}
               </p>
             )}
 
             {repoData.lookingFor?.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[10px] font-mono uppercase text-[#816a5d] font-bold">Looking for:</span>
+                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#e09132] font-bold">Looking for:</span>
                 {repoData.lookingFor.map(role => (
-                  <span key={role} className="px-2 py-0.5 rounded-md bg-[#fbf7f2] border border-[#dfd3c3] text-[10px] font-mono font-bold text-[#5c4034]">
+                  <span key={role} className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/15 text-[10px] font-mono font-bold text-[#f3ede3]">
                     {role}
                   </span>
                 ))}
@@ -347,50 +343,50 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             )}
           </div>
 
-          {/* Key musical parameters pills */}
+          {/* Musical Specs Pills */}
           <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono">
-            <div className="bg-[#f8f6f2] border border-[#e4dfd6] px-3.5 py-2 rounded-2xl text-center min-w-20 shadow-sm">
-              <span className="text-[10px] text-[#8c9099] block font-bold">KEY</span>
-              <span className="font-bold text-sm text-[#1c1e21]">{repoData.keySignature}</span>
+            <div className="bg-[#0e0c0a]/80 border border-white/15 px-4 py-2.5 rounded-2xl text-center min-w-20">
+              <span className="text-[9px] text-white/45 block uppercase tracking-[0.16em]">Key</span>
+              <span className="font-bold text-sm text-white">{repoData.keySignature}</span>
             </div>
 
-            <div className="bg-[#f8f6f2] border border-[#e4dfd6] px-3.5 py-2 rounded-2xl text-center min-w-20 shadow-sm">
-              <span className="text-[10px] text-[#8c9099] block font-bold">TEMPO</span>
-              <span className="font-bold text-sm text-[#1c1e21]">{repoData.bpm} BPM</span>
+            <div className="bg-[#0e0c0a]/80 border border-white/15 px-4 py-2.5 rounded-2xl text-center min-w-20">
+              <span className="text-[9px] text-white/45 block uppercase tracking-[0.16em]">Tempo</span>
+              <span className="font-bold text-sm text-white">{repoData.bpm} BPM</span>
             </div>
 
-            <div className="bg-[#f8f6f2] border border-[#e4dfd6] px-3.5 py-2 rounded-2xl text-center min-w-20 shadow-sm">
-              <span className="text-[10px] text-[#8c9099] block font-bold">METER</span>
-              <span className="font-bold text-sm text-[#1c1e21]">{repoData.timeSignature}</span>
+            <div className="bg-[#0e0c0a]/80 border border-white/15 px-4 py-2.5 rounded-2xl text-center min-w-20">
+              <span className="text-[9px] text-white/45 block uppercase tracking-[0.16em]">Meter</span>
+              <span className="font-bold text-sm text-white">{repoData.timeSignature}</span>
             </div>
 
-            <div className="bg-gradient-to-r from-[#a84c26] to-[#87381a] text-white px-4 py-2 rounded-2xl text-center min-w-24 shadow-copper">
-              <span className="text-[10px] text-[#f5be57] block font-bold uppercase">STATUS</span>
-              <span className="font-bold text-sm uppercase">{repoData.status}</span>
+            <div className="liquid-glass bg-[#e09132]/15 border-[#e09132]/35 px-4 py-2.5 rounded-2xl text-center min-w-24">
+              <span className="text-[9px] text-[#e09132] block font-bold uppercase tracking-[0.16em]">Status</span>
+              <span className="font-display text-lg uppercase leading-tight text-white">{repoData.status}</span>
             </div>
           </div>
 
         </div>
 
         {/* Branch Selector & Active Workspace Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
           
-          <div className="flex items-center space-x-2.5">
-            <span className="text-[#7a7e85] font-medium font-mono">BRANCH:</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-white/45 font-mono uppercase tracking-[0.14em] text-[10px]">Branch:</span>
             
             <div className="relative">
               <button
                 onClick={() => setShowBranchMenu(!showBranchMenu)}
-                className="flex items-center space-x-2 px-3 py-1.5 rounded-full border border-[#e2ded5] bg-[#f8f6f2] hover:bg-[#f3efe9] font-semibold text-[#1c1e21] transition-all shadow-sm"
+                className="flex items-center space-x-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-[#0e0c0a] hover:border-[#e09132] font-mono font-bold text-white transition-all cursor-pointer"
               >
-                <GitBranch className="w-3.5 h-3.5 text-[#a84c26]" />
+                <GitBranch className="w-3.5 h-3.5 text-[#e09132]" />
                 <span>{currentBranch}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#8c9099]" />
+                <ChevronDown className="w-3.5 h-3.5 text-white/45" />
               </button>
 
               {showBranchMenu && (
-                <div className="absolute left-0 mt-2 w-64 bg-white rounded-2xl shadow-soft-lg border border-[#e2ded5] z-40 p-2 text-xs">
-                  <div className="font-bold uppercase text-[10px] text-[#8c9099] px-2.5 py-1.5 border-b border-[#ece8e1] mb-1 font-mono">
+                <div className="absolute left-0 mt-2 w-64 bg-[#171310] rounded-2xl shadow-2xl border border-white/15 z-40 p-2 text-xs">
+                  <div className="font-bold uppercase text-[9px] tracking-[0.2em] text-[#e09132] px-2.5 py-1.5 border-b border-white/10 mb-1 font-mono">
                     Select Branch
                   </div>
                   <div className="space-y-1 max-h-48 overflow-y-auto">
@@ -401,15 +397,15 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
                           setCurrentBranch(b.name);
                           setShowBranchMenu(false);
                         }}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-xl border flex items-center justify-between transition-colors ${
+                        className={`w-full text-left px-2.5 py-1.5 rounded-xl border flex items-center justify-between transition-colors cursor-pointer font-mono ${
                           currentBranch === b.name 
-                            ? 'bg-[#fff7ed] border-[#fed7aa] text-[#9a3412] font-bold' 
-                            : 'bg-white hover:bg-[#f5f2ec] border-transparent text-[#2b2d30]'
+                            ? 'bg-[#e09132]/15 border-[#e09132]/50 text-[#e09132] font-bold' 
+                            : 'bg-transparent hover:bg-white/5 border-transparent text-white/80'
                         }`}
                       >
                         <span>{b.name}</span>
                         {b.name === (repoData.defaultBranch || 'main') && (
-                          <span className="text-[9px] bg-[#1c1e21] text-white px-1.5 py-0.2 rounded-full">default</span>
+                          <span className="text-[9px] bg-[#f3ede3] text-[#0e0c0a] px-1.5 py-0.5 rounded-full font-bold">default</span>
                         )}
                       </button>
                     ))}
@@ -419,27 +415,27 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             </div>
 
             {currentBranch === (repoData.defaultBranch || 'main') ? (
-              <span className="bg-[#f0f9f4] text-[#059669] border border-[#a7f3d0] px-2.5 py-0.5 rounded-full text-[11px] font-bold flex items-center space-x-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="bg-emerald-950/70 text-emerald-300 border border-emerald-700/50 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold flex items-center space-x-1">
+                <ShieldCheck className="w-3 h-3" />
                 <span>Protected Branch</span>
               </span>
             ) : (
-              <span className="bg-[#f0ede6] text-[#555962] px-2.5 py-0.5 rounded-full text-[11px] font-medium font-mono">
-                Independent Contributor Branch
+              <span className="bg-white/5 text-white/60 border border-white/10 px-2.5 py-1 rounded-full text-[10px] font-mono">
+                Contributor Branch
               </span>
             )}
           </div>
 
-          <div className="text-[11px] text-[#8c9099] font-mono">
-            Song ID: <code className="bg-[#f0ede6] px-2 py-0.5 rounded-md text-[#3a3d44]">{repoData._id}</code>
+          <div className="text-[10px] text-white/40 font-mono">
+            ID: <code className="bg-black/40 border border-white/10 px-2 py-0.5 rounded text-white/70">{repoData._id}</code>
           </div>
 
         </div>
 
       </div>
 
-      {/* Workshop Navigation Tabs as Elegant Pills */}
-      <div className="flex overflow-x-auto pb-1 gap-2 text-xs font-sans">
+      {/* Workshop Navigation Tabs — Airy Wrapped Liquid Glass Pill Strip */}
+      <div className="flex flex-wrap p-1.5 gap-1.5 text-[11px] font-mono uppercase tracking-[0.1em] liquid-pill rounded-3xl w-fit max-w-full">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -448,13 +444,13 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 font-bold rounded-full flex items-center space-x-2 whitespace-nowrap transition-all ${
+              className={`px-4 py-2 font-bold rounded-full flex items-center space-x-2 whitespace-nowrap transition-all duration-200 cursor-pointer ${
                 isActive 
-                  ? 'studio-btn-primary shadow-sm' 
-                  : 'bg-white text-[#555962] hover:bg-[#ede8dc] border border-[#e4dfd6]'
+                  ? 'bg-[#e09132] text-[#0e0c0a] shadow-[0_8px_22px_-8px_rgba(224,145,50,0.65)]' 
+                  : 'text-white/60 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#e5a83b]' : 'text-[#7a7e85]'}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0e0c0a]' : 'text-[#e09132]/80'}`} />
               <span>{tab.label}</span>
             </button>
           );
@@ -462,7 +458,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
       </div>
 
       {/* Tab Panels */}
-      <main className="transition-opacity">
+      <div className="transition-opacity pb-16">
         {activeTab === 'songs' && (
           <RepoSongsPanel
             repo={repoData}
@@ -532,25 +528,26 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
             userRole={userRole} 
           />
         )}
-      </main>
+      </div>
 
       {showCollabModal && (
-        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#fbf7f2] max-w-md w-full p-6 rounded-3xl shadow-2xl border border-[#dfd3c3] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#5c4034] font-mono">
-                Request to Collaborate
-              </span>
-              <button onClick={() => setShowCollabModal(false)} className="text-[#5c4034] p-1">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#14110e] max-w-md w-full p-6 sm:p-7 rounded-3xl shadow-2xl border border-white/15 space-y-4 text-xs text-white animate-editorial-reveal">
+            <div className="flex items-start justify-between border-b border-white/10 pb-3">
+              <div>
+                <p className="editorial-eyebrow mb-0.5">Collaboration</p>
+                <h3 className="font-display uppercase text-2xl text-white">Request to Collaborate</h3>
+              </div>
+              <button onClick={() => setShowCollabModal(false)} className="text-white/50 hover:text-white p-1 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[#6e5a4a] leading-relaxed">
-              Send a collaboration pitch to <strong>@{repoData.owner?.username}</strong> for <strong>{repoData.name}</strong>.
+            <p className="text-white/60 leading-relaxed">
+              Send a collaboration pitch to <strong className="text-[#e09132]">@{repoData.owner?.username}</strong> for <strong className="text-white">{repoData.name}</strong>.
             </p>
             <form onSubmit={handleSubmitCollabRequest} className="space-y-3">
               <div>
-                <label className="block font-bold mb-1">ROLE / INSTRUMENT YOU OFFER</label>
+                <label className="block font-mono uppercase tracking-[0.14em] text-[10px] text-white/55 mb-1.5">Role / Instrument You Offer</label>
                 <input
                   type="text"
                   required
@@ -561,7 +558,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
                 />
               </div>
               <div>
-                <label className="block font-bold mb-1">PITCH MESSAGE</label>
+                <label className="block font-mono uppercase tracking-[0.14em] text-[10px] text-white/55 mb-1.5">Pitch Message</label>
                 <textarea
                   rows={3}
                   value={collabMsg}
@@ -570,7 +567,7 @@ export const RepositoryView = ({ repo, onBackToDashboard, onViewProfile, onRepoD
                   className="studio-input w-full text-xs"
                 />
               </div>
-              <button type="submit" disabled={sendingCollab} className="studio-btn-amber w-full py-2.5 font-bold text-xs">
+              <button type="submit" disabled={sendingCollab} className="studio-btn-amber w-full py-2.5 text-[11px] cursor-pointer">
                 {sendingCollab ? 'Sending Request...' : 'Send Collaboration Request'}
               </button>
             </form>

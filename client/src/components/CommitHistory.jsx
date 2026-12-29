@@ -200,11 +200,11 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
   return (
     <div className="space-y-6">
       {/* Header & Compare Any Two Versions Bar */}
-      <div className="bg-white dark:bg-[#1e1714] p-4 sm:p-5 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-4 text-xs">
+      <div className="bg-[#171310] p-4 sm:p-5 rounded-3xl border border-white/10 shadow-soft space-y-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 font-mono">
-            <GitCommit className="w-4 h-4 text-[#a84c26]" />
-            <span className="font-bold text-[#1c1e21] dark:text-[#f3e9dc] uppercase">
+            <GitCommit className="w-4 h-4 text-[#e09132]" />
+            <span className="font-bold text-white uppercase">
               INTERACTIVE VERSION GRAPH ({visibleCommits.length} COMMITS)
             </span>
             <select
@@ -221,7 +221,7 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
 
           <button
             onClick={loadGraph}
-            className="text-[#a84c26] dark:text-[#d9a066] hover:underline font-bold font-mono inline-flex items-center space-x-1"
+            className="text-[#e09132] hover:underline font-bold font-mono inline-flex items-center space-x-1"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>REFRESH</span>
@@ -230,9 +230,9 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
 
         {/* Select and compare ANY two versions */}
         {graphCommits.length >= 2 && (
-          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#ece8e1] dark:border-[#3c2d25] font-mono">
-            <GitCompare className="w-4 h-4 text-[#a67c52] shrink-0" />
-            <span className="text-[11px] text-[#6e5a4a] dark:text-[#b8a596]">Compare</span>
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10 font-mono">
+            <GitCompare className="w-4 h-4 text-[#e09132] shrink-0" />
+            <span className="text-[11px] text-white/60">Compare</span>
             <select
               value={compareBaseHash}
               onChange={e => setCompareBaseHash(e.target.value)}
@@ -244,7 +244,7 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                 </option>
               ))}
             </select>
-            <span className="text-[#8c9099]">→</span>
+            <span className="text-white/45">→</span>
             <select
               value={compareHeadHash}
               onChange={e => setCompareHeadHash(e.target.value)}
@@ -273,10 +273,10 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
               key={name}
               onClick={() => setBranchFilter(branchFilter === name ? 'all' : name)}
               className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono border transition-all ${
-                branchFilter === name
-                  ? 'border-[#5c4034] bg-[#5c4034] text-[#f3e9dc] font-bold'
-                  : 'border-[#dfd3c3] dark:border-[#3c2d25] bg-[#fbf7f2] dark:bg-[#261d19] text-[#5c4034] dark:text-[#d8c7b8]'
-              }`}
+ branchFilter === name
+ ? 'border-[#e09132]/50 bg-[#e09132] text-[#0e0c0a] font-bold'
+ : 'border-white/15 bg-[#0e0c0a] text-[#f3ede3] '
+ }`}
             >
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
               <span>{name}</span>
@@ -288,15 +288,15 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
       {/* Main Commit Graph + Inspector Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Visual SVG Graph Timeline */}
-        <div className="lg:col-span-6 bg-white dark:bg-[#1e1714] rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft overflow-hidden">
+        <div className="lg:col-span-6 bg-[#171310] rounded-3xl border border-white/10 shadow-soft overflow-hidden">
           {loading ? (
             <div className="p-8 space-y-3">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-14 rounded-2xl bg-[#f3e9dc]/60 dark:bg-[#2a201b] animate-pulse" />
+                <div key={i} className="h-14 rounded-2xl bg-[#171310]/90 animate-pulse" />
               ))}
             </div>
           ) : visibleCommits.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#7a7e85] space-y-2">
+            <div className="p-10 text-center text-xs text-white/50 space-y-2">
               <History className="w-7 h-7 mx-auto opacity-40" />
               <p>No commits recorded for this filter yet.</p>
             </div>
@@ -306,7 +306,7 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
               <svg
                 width={graphLayout.width}
                 height={graphLayout.height}
-                className="shrink-0 bg-[#fbfaf8] dark:bg-[#181210] border-r border-[#ece8e1] dark:border-[#2c221d]"
+                className="shrink-0 bg-[#0e0c0a] border-r border-white/10"
               >
                 {graphLayout.edges.map((e, i) => {
                   const midY = (e.from.y + e.to.y) / 2;
@@ -350,7 +350,7 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
               </svg>
 
               {/* Commit Rows aligned to SVG rowHeight */}
-              <div className="flex-1 min-w-[260px] divide-y divide-[#ece8e1] dark:divide-[#2c221d]">
+              <div className="flex-1 min-w-[260px] divide-y divide-white/10">
                 {graphLayout.nodes.map((n) => {
                   const commit = n.commit;
                   const isSelected = selectedCommit?.commitHash === commit.commitHash;
@@ -362,10 +362,10 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                       onClick={() => handleInspectCommit(commit)}
                       style={{ height: `${graphLayout.rowHeight}px` }}
                       className={`px-3.5 py-2 cursor-pointer transition-colors flex flex-col justify-center ${
-                        isSelected
-                          ? 'bg-[#fff7ed] dark:bg-[#2f231d]'
-                          : 'hover:bg-[#fbfaf8] dark:hover:bg-[#241b17]'
-                      }`}
+ isSelected
+ ? 'bg-[#26160b] '
+ : 'hover:bg-[#0e0c0a] dark:hover:bg-[#14110e]'
+ }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
                         <div className="flex items-center space-x-1.5 min-w-0">
@@ -375,30 +375,30 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                           >
                             {commit.commitHash}
                           </span>
-                          <span className="truncate text-[#6e5a4a] dark:text-[#c7b3a1] font-semibold">
+                          <span className="truncate text-white/60  font-semibold">
                             {commit.branch}
                           </span>
                           {isMerge && (
-                            <GitMerge className="w-3 h-3 text-purple-600 shrink-0" title="Merge commit" />
+                            <GitMerge className="w-3 h-3 text-purple-300 shrink-0" title="Merge commit" />
                           )}
                         </div>
-                        <span className="text-[#8c9099] shrink-0">
+                        <span className="text-white/45 shrink-0">
                           {new Date(commit.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                         </span>
                       </div>
 
-                      <p className="font-bold text-xs text-[#1c1e21] dark:text-[#f3e9dc] truncate mt-0.5">
+                      <p className="font-bold text-xs text-white truncate mt-0.5">
                         {commit.message.split('\n')[0]}
                       </p>
 
-                      <div className="flex items-center justify-between text-[10px] font-mono text-[#8c9099] mt-0.5">
-                        <span>@{commit.author?.username || 'musician'}</span>
-                        <div className="flex items-center space-x-1">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-white/45 mt-0.5 min-w-0">
+                        <span className="truncate">@{commit.author?.username || 'musician'}</span>
+                        <div className="flex items-center space-x-1 shrink-0">
                           {commit.changes?.lyricsChanged && (
-                            <span className="bg-[#f0ede6] dark:bg-[#2c221d] px-1.5 rounded text-[#5c4034] dark:text-[#d8c7b8]">lyrics</span>
+                            <span className="bg-[#1a1511] px-1.5 rounded text-[#f3ede3]">lyrics</span>
                           )}
                           {(commit.changes?.addedTakes?.length > 0 || commit.snapshot?.tracks?.length > 0) && (
-                            <span className="bg-[#ffedd5] dark:bg-amber-950/60 px-1.5 rounded text-[#9a3412] dark:text-amber-300">
+                            <span className="bg-[#2e1b0e] px-1.5 rounded text-[#e09132] whitespace-nowrap">
                               {commit.snapshot?.tracks?.length || commit.changes?.addedTakes?.length} stems
                             </span>
                           )}
@@ -409,7 +409,7 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                               setCompareHeadHash(commit.commitHash);
                               toast.info(`Selected [${commit.commitHash}] as comparison head.`);
                             }}
-                            className="hover:underline text-[#a84c26] dark:text-[#d9a066] ml-1"
+                            className="hover:underline text-[#e09132] ml-1 shrink-0"
                           >
                             Diff
                           </button>
@@ -426,19 +426,19 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
         {/* Right: Commit Inspector OR Arbitrary Two-Commit Comparison */}
         <div className="lg:col-span-6 space-y-4">
           {compareResult ? (
-            <div className="bg-white dark:bg-[#1e1714] p-6 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-4 text-xs sticky top-20">
-              <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
+            <div className="bg-[#171310] p-6 rounded-3xl border border-white/10 shadow-soft space-y-4 text-xs sticky top-20">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
-                  <span className="font-bold font-mono uppercase text-[#1c1e21] dark:text-[#f3e9dc] block">
+                  <span className="font-bold font-mono uppercase text-white block">
                     COMPARE [{compareResult.baseCommit.commitHash}] → [{compareResult.headCommit.commitHash}]
                   </span>
-                  <span className="text-[11px] font-mono text-[#8c9099]">
+                  <span className="text-[11px] font-mono text-white/45">
                     {compareResult.baseCommit.branch} vs {compareResult.headCommit.branch}
                   </span>
                 </div>
                 <button
                   onClick={() => setCompareResult(null)}
-                  className="text-[#8c9099] hover:text-[#5c4034] dark:hover:text-white font-bold"
+                  className="text-white/45 hover:text-[#f3ede3] font-bold"
                 >
                   Close
                 </button>
@@ -451,29 +451,29 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                 defaultMode="split"
               />
 
-              <div className="space-y-1.5 pt-2 border-t border-[#ece8e1] dark:border-[#3c2d25] font-mono text-[11px]">
-                <span className="font-bold uppercase text-[#5c4034] dark:text-[#f3e9dc] block">AUDIO STEMS DELTA</span>
+              <div className="space-y-1.5 pt-2 border-t border-white/10 font-mono text-[11px]">
+                <span className="font-bold uppercase text-[#f3ede3] block">AUDIO STEMS DELTA</span>
                 <div className="flex flex-wrap gap-2">
-                  <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
+                  <span className="px-2.5 py-1 rounded-xl bg-emerald-950/50 text-emerald-300">
                     +{compareResult.trackComparison?.addedTracks?.length || 0} Added
                   </span>
-                  <span className="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300">
+                  <span className="px-2.5 py-1 rounded-xl bg-blue-950/50 text-blue-300">
                     ~{compareResult.trackComparison?.modifiedTracks?.length || 0} Modified
                   </span>
-                  <span className="px-2.5 py-1 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300">
+                  <span className="px-2.5 py-1 rounded-xl bg-rose-950/50 text-rose-300">
                     -{compareResult.trackComparison?.removedTracks?.length || 0} Removed
                   </span>
                 </div>
               </div>
             </div>
           ) : selectedCommit ? (
-            <div className="bg-white dark:bg-[#1e1714] p-6 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-4 text-xs sticky top-20">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
+            <div className="bg-[#171310] p-6 rounded-3xl border border-white/10 shadow-soft space-y-4 text-xs sticky top-20">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                 <div>
-                  <span className="font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono block">
+                  <span className="font-bold uppercase tracking-wider text-white font-mono block">
                     COMMIT [{selectedCommit.commitHash}]
                   </span>
-                  <span className="text-[11px] text-[#8c9099] font-mono">
+                  <span className="text-[11px] text-white/45 font-mono">
                     {new Date(selectedCommit.createdAt).toLocaleString()}
                   </span>
                 </div>
@@ -483,7 +483,7 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                     <button
                       onClick={() => handleRevertCommit(selectedCommit.commitHash)}
                       disabled={actionLoading}
-                      className="px-3 py-1.5 rounded-full border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold inline-flex items-center space-x-1"
+                      className="px-3 py-1.5 rounded-full border border-rose-700/50 text-rose-300 hover:bg-rose-950/50 text-xs font-semibold inline-flex items-center space-x-1"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Revert</span>
@@ -499,18 +499,18 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
                 )}
               </div>
 
-              <div className="bg-[#f8f5ee] dark:bg-[#261d19] p-3.5 rounded-2xl border border-[#ece8e1] dark:border-[#3c2d25] space-y-1">
-                <span className="text-[10px] text-[#7a7e85] font-bold font-mono block">COMMIT MESSAGE</span>
-                <p className="font-bold text-sm text-[#1c1e21] dark:text-[#f3e9dc] whitespace-pre-wrap">
+              <div className="bg-[#120e0b] p-3.5 rounded-2xl border border-white/10 space-y-1">
+                <span className="text-[10px] text-white/50 font-bold font-mono block">COMMIT MESSAGE</span>
+                <p className="font-bold text-sm text-white whitespace-pre-wrap">
                   {selectedCommit.message}
                 </p>
-                <div className="text-[10px] text-[#7a7e85] font-mono pt-1">
+                <div className="text-[10px] text-white/50 font-mono pt-1">
                   AUTHOR: @{selectedCommit.author?.username} ({selectedCommit.author?.displayName}) • BRANCH: {selectedCommit.branch}
                 </div>
               </div>
 
               {inspecting ? (
-                <div className="h-32 rounded-2xl bg-[#f3e9dc]/50 dark:bg-[#261d19] animate-pulse" />
+                <div className="h-32 rounded-2xl bg-[#171310]/90 animate-pulse" />
               ) : (
                 <LyricsDiffView
                   diff={commitDetails?.lyricsDiff || []}
@@ -522,17 +522,17 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
 
               {selectedCommit.snapshot?.tracks?.length > 0 && (
                 <div className="space-y-2">
-                  <span className="font-bold text-[#1c1e21] dark:text-[#f3e9dc] uppercase text-[11px] font-mono block">
+                  <span className="font-bold text-white uppercase text-[11px] font-mono block">
                     AUDIO STEMS SNAPSHOT ({selectedCommit.snapshot.tracks.length})
                   </span>
                   <div className="space-y-1.5 max-h-40 overflow-y-auto">
                     {selectedCommit.snapshot.tracks.map((t, idx) => (
-                      <div key={idx} className="p-2.5 rounded-xl border border-[#e8e4dc] dark:border-[#3c2d25] bg-[#fbf7f2] dark:bg-[#241b17] flex items-center justify-between text-xs">
+                      <div key={idx} className="p-2.5 rounded-xl border border-white/10 bg-[#0e0c0a] flex items-center justify-between text-xs">
                         <div className="flex items-center space-x-2">
-                          <Music className="w-3.5 h-3.5 text-[#a84c26]" />
-                          <span className="font-bold text-[#1c1e21] dark:text-[#f3e9dc]">{t.trackName}</span>
+                          <Music className="w-3.5 h-3.5 text-[#e09132]" />
+                          <span className="font-bold text-white">{t.trackName}</span>
                         </div>
-                        <span className="bg-[#f0ede6] dark:bg-[#332721] text-[#4a4d54] dark:text-[#d8c7b8] px-2 py-0.5 rounded-full text-[10px] font-mono">
+                        <span className="bg-[#1a1511] text-white/75 px-2 py-0.5 rounded-full text-[10px] font-mono">
                           {t.label || `Take ${t.takeNumber}`}
                         </span>
                       </div>
@@ -542,22 +542,22 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
               )}
 
               {/* Commit Comments Discussion */}
-              <div className="pt-3 border-t border-[#ece8e1] dark:border-[#3c2d25] space-y-2.5">
-                <div className="flex items-center space-x-1.5 font-mono font-bold text-[11px] text-[#5c4034] dark:text-[#f3e9dc]">
-                  <MessageSquare className="w-3.5 h-3.5 text-[#a84c26]" />
+              <div className="pt-3 border-t border-white/10 space-y-2.5">
+                <div className="flex items-center space-x-1.5 font-mono font-bold text-[11px] text-[#f3ede3]">
+                  <MessageSquare className="w-3.5 h-3.5 text-[#e09132]" />
                   <span>COMMIT NOTES ({commitComments.length})</span>
                 </div>
                 <div className="space-y-1.5 max-h-36 overflow-y-auto">
                   {commitComments.length === 0 ? (
-                    <p className="text-[#8c9099] text-[11px]">No comments on this commit yet.</p>
+                    <p className="text-white/45 text-[11px]">No comments on this commit yet.</p>
                   ) : (
                     commitComments.map(c => (
-                      <div key={c._id} className="p-2.5 rounded-xl bg-[#fbf7f2] dark:bg-[#241b17] border border-[#e8e4dc] dark:border-[#3c2d25] text-[11px]">
-                        <div className="flex justify-between font-bold text-[#1c1e21] dark:text-[#f3e9dc]">
+                      <div key={c._id} className="p-2.5 rounded-xl bg-[#0e0c0a] border border-white/10 text-[11px]">
+                        <div className="flex justify-between font-bold text-white">
                           <span>@{c.author?.username}</span>
-                          <span className="font-mono text-[10px] text-[#8c9099]">{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span className="font-mono text-[10px] text-white/45">{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
-                        <p className="text-[#4b4f57] dark:text-[#c9b8aa] mt-0.5">{c.content}</p>
+                        <p className="text-white/75 mt-0.5">{c.content}</p>
                       </div>
                     ))
                   )}
@@ -577,9 +577,9 @@ export const CommitHistory = ({ repo, currentBranch, userRole }) => {
               </div>
             </div>
           ) : (
-            <div className="bg-white dark:bg-[#1e1714] p-12 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] text-center text-xs text-[#7a7e85] shadow-soft space-y-2">
+            <div className="bg-[#171310] p-12 rounded-3xl border border-white/10 text-center text-xs text-white/50 shadow-soft space-y-2">
               <GitCommit className="w-8 h-8 mx-auto opacity-40" />
-              <p className="font-bold text-[#5c4034] dark:text-[#f3e9dc]">Inspect any version or compare two commits</p>
+              <p className="font-bold text-[#f3ede3]">Inspect any version or compare two commits</p>
               <p>Click any node on the interactive branch graph to view its split lyrics diff, audio stem snapshot, or safely restore/revert.</p>
             </div>
           )}

@@ -14,11 +14,11 @@ import {
 } from 'lucide-react';
 
 const COLORS = [
-  'from-[#d97706] to-[#b45309]',
-  'from-[#7c3aed] to-[#5b21b6]',
-  'from-[#2563eb] to-[#1d4ed8]',
-  'from-[#059669] to-[#047857]',
-  'from-[#a84c26] to-[#6e2b13]'
+  'from-[#7d4018] to-[#e09132]',
+  'from-[#5c2e13] to-[#b86b28]',
+  'from-[#3b1f0e] to-[#a6632c]',
+  'from-[#6e3a16] to-[#d99b52]',
+  'from-[#4a2611] to-[#c47c35]'
 ];
 
 function getAvatarColor(username = '') {
@@ -157,20 +157,20 @@ export const StudioMessageBox = ({ isOpen, onOpen, onClose, activeCollaborator }
 
   if (!isOpen || minimized) {
     return (
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+      <div className="fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40">
         <button
           onClick={() => {
             if (!isOpen) onOpen();
             setMinimized(false);
           }}
-          className="bg-[#1c1e24] hover:bg-[#252830] text-white border border-[#363944] px-4 py-2.5 rounded-full shadow-2xl flex items-center space-x-2.5 transition-all hover:scale-105"
+          className="liquid-glass bg-[#16120f]/75 hover:bg-[#e09132] text-white hover:text-[#0e0c0a] hover:border-[#e09132] px-4 py-2.5 rounded-full flex items-center space-x-2.5 transition-all duration-200 hover:scale-105 cursor-pointer font-mono uppercase tracking-[0.14em] text-[11px] font-bold"
         >
           <div className="relative">
-            <MessageSquare className="w-4 h-4 text-[#20c9b0]" />
-            {totalUnread > 0 && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#a84c26]" />}
+            <MessageSquare className="w-4 h-4 text-[#e09132] group-hover:text-[#0e0c0a]" />
+            {totalUnread > 0 && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#e09132]" />}
           </div>
-          <span className="text-xs font-bold">
-            Messages {totalUnread > 0 && <span className="bg-[#a84c26] text-white text-[10px] px-1.5 py-0.5 rounded-full ml-1 font-mono">{totalUnread}</span>}
+          <span>
+            Messages {totalUnread > 0 && <span className="bg-[#e09132] text-[#0e0c0a] text-[10px] px-1.5 py-0.5 rounded-full ml-1">{totalUnread}</span>}
           </span>
         </button>
       </div>
@@ -178,60 +178,60 @@ export const StudioMessageBox = ({ isOpen, onOpen, onClose, activeCollaborator }
   }
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100%-2rem)] max-w-[390px] bg-[#14161b] text-white rounded-3xl shadow-2xl border border-[#2b2e38] overflow-hidden flex flex-col h-[500px] font-sans">
-      <div className="bg-[#1b1e25] border-b border-[#282b35] px-4 py-3 flex items-center justify-between">
+    <div className="fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-50 w-[calc(100%-2.5rem)] max-w-[390px] liquid-glass bg-[#110e0c]/85 text-[#f5f2ed] rounded-3xl overflow-hidden flex flex-col h-[520px] font-sans animate-editorial-reveal">
+      <div className="bg-white/[0.03] border-b border-white/[0.08] px-4 py-3.5 flex items-center justify-between">
         <div className="flex items-center space-x-2.5 min-w-0">
           {selectedPartner ? (
             <>
-              <button onClick={() => setSelectedPartner(null)} className="p-1 -ml-1 text-neutral-400 hover:text-white rounded-lg hover:bg-white/10">
+              <button onClick={() => setSelectedPartner(null)} className="p-1 -ml-1 text-white/50 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer">
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <div className={`w-8 h-8 rounded-full bg-gradient-to-tr ${getAvatarColor(selectedPartner)} flex items-center justify-center text-white text-xs font-bold`}>
+              <div className={`w-8 h-8 rounded-full bg-gradient-to-tr ${getAvatarColor(selectedPartner)} flex items-center justify-center text-white text-xs font-display`}>
                 {(currentChat?.user?.displayName || selectedPartner)[0]?.toUpperCase()}
               </div>
               <div className="min-w-0">
-                <div className="font-bold text-xs truncate">{currentChat?.user?.displayName || selectedPartner}</div>
-                <div className="text-[10px] text-neutral-400 truncate font-mono">{currentChat?.user?.primaryRole || 'Collaborator'}</div>
+                <div className="font-bold text-xs truncate text-white">{currentChat?.user?.displayName || selectedPartner}</div>
+                <div className="text-[10px] text-[#e09132] truncate font-mono">{currentChat?.user?.primaryRole || 'Collaborator'}</div>
               </div>
             </>
           ) : (
-            <div className="flex items-center space-x-2">
-              <div className="w-7 h-7 rounded-lg bg-[#a84c26] flex items-center justify-center">
+            <div className="flex items-center space-x-2.5">
+              <div className="w-7 h-7 rounded-full bg-[#e09132] text-[#0e0c0a] flex items-center justify-center">
                 <MessageSquare className="w-3.5 h-3.5" />
               </div>
               <div>
-                <span className="font-bold text-xs block leading-tight">Studio Messages</span>
-                <span className="text-[9px] font-mono text-[#20c9b0] uppercase block">Persisted • Real-Time</span>
+                <span className="font-display uppercase tracking-wide text-sm block leading-none text-white">Studio Messages</span>
+                <span className="text-[9px] font-mono text-[#e09132] uppercase tracking-[0.14em] block mt-0.5">Live · Persisted</span>
               </div>
             </div>
           )}
         </div>
 
         <div className="flex items-center space-x-1">
-          <button onClick={() => setMinimized(true)} className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/10"><Minus className="w-3.5 h-3.5" /></button>
-          <button onClick={onClose} className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/10"><X className="w-3.5 h-3.5" /></button>
+          <button onClick={() => setMinimized(true)} className="p-1.5 text-white/50 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"><Minus className="w-3.5 h-3.5" /></button>
+          <button onClick={onClose} className="p-1.5 text-white/50 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
         </div>
       </div>
 
       {!selectedPartner ? (
         <div className="flex-1 overflow-y-auto flex flex-col">
-          <div className="p-3 border-b border-[#232630]">
+          <div className="p-3 border-b border-white/10">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-white/35 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search collaborator..."
-                className="w-full pl-8 pr-3 py-1.5 bg-[#0f1114] border border-[#2b2e38] rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-[#20c9b0]"
+                className="w-full pl-8 pr-3 py-2 bg-[#0e0c0a] border border-white/10 rounded-xl text-xs text-white placeholder-white/35 outline-none focus:border-[#e09132]"
               />
             </div>
           </div>
-          <div className="divide-y divide-[#20222a] flex-1 overflow-y-auto">
+          <div className="divide-y divide-white/10 flex-1 overflow-y-auto">
             {loading ? (
-              <div className="p-6 text-center text-xs text-neutral-500 font-mono">Loading conversations...</div>
+              <div className="p-6 text-center text-xs text-white/40 font-mono">Loading conversations...</div>
             ) : filteredList.length === 0 ? (
-              <div className="p-6 text-center text-xs text-neutral-500">No collaborators found.</div>
+              <div className="p-6 text-center text-xs text-white/40 font-mono">No collaborators found.</div>
             ) : (
               filteredList.map(username => {
                 const item = conversations[username];
@@ -240,22 +240,22 @@ export const StudioMessageBox = ({ isOpen, onOpen, onClose, activeCollaborator }
                   <div
                     key={username}
                     onClick={() => { setSelectedPartner(username); markRead(username); }}
-                    className="p-3.5 hover:bg-[#1b1e25] cursor-pointer flex items-center space-x-3"
+                    className="p-3.5 hover:bg-white/5 cursor-pointer flex items-center space-x-3 transition-colors"
                   >
-                    <div className={`w-10 h-10 rounded-full bg-gradient-to-tr ${getAvatarColor(username)} flex items-center justify-center font-bold text-sm shrink-0`}>
+                    <div className={`w-10 h-10 rounded-full bg-gradient-to-tr ${getAvatarColor(username)} flex items-center justify-center font-display text-base text-white shrink-0`}>
                       {(item.user?.displayName || username)[0]?.toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="font-bold text-xs truncate">{item.user?.displayName || username}</span>
-                        <span className="text-[10px] font-mono text-neutral-500">{lastMsg ? formatTime(lastMsg.createdAt) : ''}</span>
+                        <span className="font-bold text-xs truncate text-white">{item.user?.displayName || username}</span>
+                        <span className="text-[10px] font-mono text-white/40">{lastMsg ? formatTime(lastMsg.createdAt) : ''}</span>
                       </div>
-                      <p className="text-[11px] text-neutral-400 truncate">
+                      <p className="text-[11px] text-white/50 truncate">
                         {lastMsg ? lastMsg.text : item.user?.primaryRole || `@${username}`}
                       </p>
                     </div>
                     {item.unread > 0 && (
-                      <span className="w-4 h-4 rounded-full bg-[#a84c26] text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                      <span className="w-4 h-4 rounded-full bg-[#e09132] text-[#0e0c0a] text-[9px] font-bold flex items-center justify-center shrink-0 font-mono">
                         {item.unread}
                       </span>
                     )}
@@ -266,11 +266,11 @@ export const StudioMessageBox = ({ isOpen, onOpen, onClose, activeCollaborator }
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto flex flex-col p-4 space-y-3 bg-[#0d0e12]">
+        <div className="flex-1 overflow-y-auto flex flex-col p-4 space-y-3 bg-black/25">
           <div className="space-y-3 flex-1 overflow-y-auto pr-1">
             {!currentChat?.messages?.length ? (
-              <div className="text-center py-8 text-xs text-neutral-500">
-                Start a conversation with @{selectedPartner}. Messages sync live and persist in MongoDB.
+              <div className="text-center py-8 text-xs text-white/40 font-mono">
+                Start a conversation with @{selectedPartner}.
               </div>
             ) : (
               currentChat.messages.map((m) => {
@@ -278,17 +278,17 @@ export const StudioMessageBox = ({ isOpen, onOpen, onClose, activeCollaborator }
                 return (
                   <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                     <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                      isMe ? 'bg-[#a84c26] text-white rounded-tr-none' : 'bg-[#1e2129] text-neutral-200 border border-[#2d303b] rounded-tl-none'
+                      isMe ? 'bg-[#e09132] text-[#0e0c0a] font-medium rounded-tr-none' : 'bg-[#171310] text-white/90 border border-white/10 rounded-tl-none'
                     }`}>
                       <p>{m.text}</p>
                       {m.stemRef && (
-                        <div className="mt-1.5 pt-1 border-t border-white/15 flex items-center space-x-1 text-[10px] font-mono text-[#f5be57]">
+                        <div className={`mt-1.5 pt-1 border-t flex items-center space-x-1 text-[10px] font-mono ${isMe ? 'border-black/20 text-black/80' : 'border-white/15 text-[#e09132]'}`}>
                           <Music className="w-3 h-3" />
                           <span className="truncate">{m.stemRef}</span>
                         </div>
                       )}
                     </div>
-                    <span className="text-[9px] font-mono text-neutral-500 mt-1 px-1">{formatTime(m.createdAt)}</span>
+                    <span className="text-[9px] font-mono text-white/35 mt-1 px-1">{formatTime(m.createdAt)}</span>
                   </div>
                 );
               })
@@ -296,18 +296,18 @@ export const StudioMessageBox = ({ isOpen, onOpen, onClose, activeCollaborator }
             <div ref={messagesEndRef} />
           </div>
 
-          <form onSubmit={handleSendMessage} className="pt-2 border-t border-[#232630] flex items-center space-x-2">
+          <form onSubmit={handleSendMessage} className="pt-2 border-t border-white/10 flex items-center space-x-2">
             <input
               type="text"
               value={inputText}
               onChange={e => setInputText(e.target.value)}
               placeholder={`Message @${selectedPartner}...`}
-              className="flex-1 px-3.5 py-2 bg-[#171920] border border-[#2d303b] focus:border-[#20c9b0] rounded-xl text-xs text-white placeholder-neutral-500 outline-none"
+              className="flex-1 px-3.5 py-2 bg-[#171310] border border-white/10 focus:border-[#e09132] rounded-full text-xs text-white placeholder-white/35 outline-none"
             />
             <button
               type="submit"
               disabled={!inputText.trim() || sending}
-              className="p-2.5 rounded-xl bg-[#20c9b0] text-[#0a1f1b] hover:bg-[#1bb59e] disabled:opacity-40"
+              className="p-2.5 rounded-full bg-[#e09132] text-[#0e0c0a] hover:bg-[#f0a648] disabled:opacity-40 cursor-pointer transition-colors"
             >
               <Send className="w-4 h-4" />
             </button>

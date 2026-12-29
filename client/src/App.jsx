@@ -41,6 +41,10 @@ const MainApp = () => {
   });
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeNav, selectedRepo?._id, viewingMusician]);
+
+  useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname || '/';
       setCurrentRoute(path);
@@ -148,6 +152,10 @@ const MainApp = () => {
   useEffect(() => {
     if (user) {
       loadRepositories();
+      if (currentRoute === '/login' || currentRoute === '/signup' || currentRoute === '/register') {
+        window.history.replaceState({}, '', '/');
+        setCurrentRoute('/');
+      }
     }
   }, [user]);
 
@@ -162,10 +170,10 @@ const MainApp = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0d0e11] flex items-center justify-center text-white font-mono">
+      <div className="min-h-screen bg-[#0e0c0a] flex items-center justify-center text-white font-mono">
         <div className="flex flex-col items-center space-y-3">
-          <Disc3 className="w-8 h-8 text-[#20c9b0] animate-spin" />
-          <span className="text-xs tracking-wider text-neutral-400">CONNECTING TO FRIENDJAM STUDIO...</span>
+          <Disc3 className="w-8 h-8 text-[#e09132] animate-spin" />
+          <span className="text-[11px] uppercase tracking-[0.24em] text-white/60">Connecting to FriendJam Studio...</span>
         </div>
       </div>
     );
@@ -212,13 +220,13 @@ const MainApp = () => {
   if (currentRoute === '/landing' || currentRoute === '/home') {
     return (
       <div className="relative">
-        <div className="bg-neutral-900 text-white text-xs py-2 px-6 flex items-center justify-between sticky top-0 z-50 border-b border-neutral-800">
-          <span className="font-mono text-neutral-300">Public Landing Page Preview (Logged in as @{user.username})</span>
+        <div className="bg-[#14110e] text-white text-xs py-2 px-6 flex items-center justify-between sticky top-0 z-50 border-b border-white/10">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/60">Public Landing Preview · <span className="text-[#e09132]">@{user.username}</span></span>
           <button 
             onClick={() => navigate('/')}
-            className="bg-[#20c9b0] hover:bg-[#1bb59e] text-black font-bold px-3 py-1 rounded-full text-xs transition-colors cursor-pointer"
+            className="bg-[#e09132] hover:bg-[#f0a648] text-[#0e0c0a] font-mono uppercase tracking-[0.1em] font-bold px-4 py-1 rounded-full text-[11px] transition-colors cursor-pointer"
           >
-            Back to Studio Workspace
+            Back to Studio
           </button>
         </div>
         <LandingPage onNavigate={navigate} />
@@ -258,25 +266,35 @@ const MainApp = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#fbf7f2] dark:bg-[#14100e] flex flex-col font-sans antialiased selection:bg-[#5c4034] selection:text-[#f3e9dc] text-[#5c4034] dark:text-[#f3e9dc] transition-colors">
+    <div className="min-h-screen w-full editorial-shell-bg flex flex-col font-sans antialiased selection:bg-[#e09132] selection:text-white text-[#f5f2ed] relative overflow-x-clip">
       
-      <div className="flex-1 flex min-w-0 w-full">
+      {/* Flowing Liquid Ambient Orbs behind frosted glass surfaces */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+        <div className="absolute -top-32 right-[4%] w-[520px] h-[520px] liquid-orb-a" />
+        <div className="absolute bottom-[-140px] left-[18%] w-[560px] h-[560px] liquid-orb-b" />
+        <div className="absolute top-[38%] left-[48%] w-[440px] h-[440px] liquid-orb-c" />
+        <div className="absolute inset-0 editorial-grain opacity-30" />
+      </div>
+      
+      <div className="relative z-10 flex-1 flex min-w-0 w-full">
         
-        {/* 1. Left Sidebar in Espresso Brown */}
+        {/* 1. Left Sidebar in Dark Editorial Obsidian */}
         <Sidebar 
           activeNav={activeNav}
           setActiveNav={(nav) => {
             setActiveNav(nav);
             setSelectedRepo(null);
+            setViewingMusician(null);
           }}
           onOpenRepo={(r) => setSelectedRepo(r)}
+          onOpenLanding={() => navigate('/landing')}
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           allRepos={allRepos}
         />
 
         {/* 2. Main Content Area */}
-        <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen bg-[#fbf7f2] dark:bg-[#14100e] transition-colors">
+        <div className="flex-1 lg:pl-64 flex flex-col min-w-0 min-h-screen">
           
           {/* Top Navbar flush at top */}
           <TopNavbar 
@@ -400,29 +418,32 @@ const MainApp = () => {
 
       {/* New Repository Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#fbf7f2] max-w-lg w-full p-6 sm:p-8 rounded-3xl shadow-2xl border border-[#dfd3c3] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#dfd3c3] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#5c4034] font-mono">
-                [STUDIO WORKBENCH] CREATE NEW SONG REPOSITORY
-              </span>
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-lg flex items-center justify-center p-4">
+          <div className="liquid-glass bg-[#130f0d]/88 max-w-lg w-full p-6 sm:p-8 rounded-3xl space-y-5 text-xs text-white animate-editorial-reveal">
+            <div className="flex items-start justify-between border-b border-white/10 pb-3">
+              <div>
+                <p className="editorial-eyebrow mb-1">Studio Workbench</p>
+                <h3 className="font-display uppercase text-3xl tracking-wide text-white leading-none">
+                  New Song Repository
+                </h3>
+              </div>
               <button 
                 onClick={() => setShowCreateModal(false)}
-                className="text-[#5c4034] hover:text-[#4a3329] font-bold p-1"
+                className="text-white/50 hover:text-white font-bold p-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {createError && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl font-medium">
+              <div className="p-3 bg-[#26160b] border border-[#e09132]/40 text-[#f6d29f] rounded-xl font-medium">
                 {createError}
               </div>
             )}
 
             <form onSubmit={handleCreateRepo} className="space-y-3.5">
               <div>
-                <label className="block font-bold text-xs text-[#5c4034] mb-1">SONG TITLE *</label>
+                <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Song Title *</label>
                 <input
                   type="text"
                   required
@@ -434,7 +455,7 @@ const MainApp = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-xs text-[#5c4034] mb-1">DESCRIPTION</label>
+                <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Description</label>
                 <textarea
                   rows={2}
                   value={newRepoData.description}
@@ -446,7 +467,7 @@ const MainApp = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-xs text-[#5c4034] mb-1">GENRE</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Genre</label>
                   <input
                     type="text"
                     value={newRepoData.genre}
@@ -455,7 +476,7 @@ const MainApp = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-xs text-[#5c4034] mb-1">KEY SIGNATURE</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Key Signature</label>
                   <input
                     type="text"
                     value={newRepoData.keySignature}
@@ -467,7 +488,7 @@ const MainApp = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-xs text-[#5c4034] mb-1">TEMPO (BPM)</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Tempo (BPM)</label>
                   <input
                     type="number"
                     min={40}
@@ -478,7 +499,7 @@ const MainApp = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-xs text-[#5c4034] mb-1">TIME SIGNATURE</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Time Signature</label>
                   <input
                     type="text"
                     value={newRepoData.timeSignature}
@@ -490,19 +511,19 @@ const MainApp = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-xs text-[#5c4034] mb-1">VISIBILITY</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Visibility</label>
                   <select
                     value={newRepoData.visibility}
                     onChange={e => setNewRepoData({ ...newRepoData, visibility: e.target.value })}
                     className="studio-input w-full text-xs"
                   >
-                    <option value="public">Public (Discoverable & in portfolio)</option>
-                    <option value="private">Private (Band & invite-only)</option>
+                    <option value="public">Public (Discoverable &amp; in portfolio)</option>
+                    <option value="private">Private (Band &amp; invite-only)</option>
                     <option value="unlisted">Unlisted (Link access only)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-xs text-[#5c4034] mb-1">LOOKING FOR (OPTIONAL)</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Looking For (Optional)</label>
                   <input
                     type="text"
                     value={newRepoData.lookingFor || ''}
@@ -517,7 +538,7 @@ const MainApp = () => {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="studio-btn-amber w-full py-3 font-bold text-sm shadow-md"
+                  className="studio-btn-amber w-full py-3 font-bold text-xs cursor-pointer"
                 >
                   {creating ? 'INITIALIZING MAIN BRANCH...' : 'INITIALIZE SONG REPOSITORY'}
                 </button>
@@ -529,18 +550,21 @@ const MainApp = () => {
 
       {/* Global Quick Invite Modal (REAL Backend API) */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-[#5c4034]/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#fbf7f2] dark:bg-[#1e1714] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-2xl border border-[#dfd3c3] dark:border-[#3c2d25] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#dfd3c3] dark:border-[#3c2d25] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#5c4034] dark:text-[#f3e9dc] font-mono">
-                [COLLABORATOR ACCESS] INVITE TO SONG
-              </span>
-              <button onClick={() => setShowInviteModal(false)} className="text-[#5c4034] dark:text-[#f3e9dc] font-bold p-1">✕</button>
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-lg flex items-center justify-center p-4">
+          <div className="liquid-glass bg-[#130f0d]/88 max-w-md w-full p-6 sm:p-8 rounded-3xl space-y-5 text-xs text-white animate-editorial-reveal">
+            <div className="flex items-start justify-between border-b border-white/10 pb-3">
+              <div>
+                <p className="editorial-eyebrow mb-1">Collaborator Access</p>
+                <h3 className="font-display uppercase text-3xl tracking-wide text-white leading-none">
+                  Invite to Song
+                </h3>
+              </div>
+              <button onClick={() => setShowInviteModal(false)} className="text-white/50 hover:text-white font-bold p-1 cursor-pointer">✕</button>
             </div>
 
-            <form onSubmit={handleGlobalInvite} className="space-y-3">
+            <form onSubmit={handleGlobalInvite} className="space-y-3.5">
               <div>
-                <label className="block font-bold mb-1">SELECT SONG REPOSITORY *</label>
+                <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Select Song Repository *</label>
                 <select
                   value={inviteTargetRepoId || allRepos[0]?._id || ''}
                   onChange={e => setInviteTargetRepoId(e.target.value)}
@@ -552,7 +576,7 @@ const MainApp = () => {
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-1">USERNAME OR EMAIL *</label>
+                <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Username or Email *</label>
                 <input
                   type="text"
                   required
@@ -562,9 +586,9 @@ const MainApp = () => {
                   className="studio-input w-full text-xs"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold mb-1">ROLE</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Role</label>
                   <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="studio-input w-full text-xs">
                     <option value="contributor">Contributor (Editor)</option>
                     <option value="maintainer">Maintainer</option>
@@ -573,11 +597,11 @@ const MainApp = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">INSTRUMENT</label>
+                  <label className="block font-mono uppercase tracking-[0.16em] text-[10px] text-white/60 mb-1.5">Instrument</label>
                   <input type="text" value={inviteInstrument} onChange={e => setInviteInstrument(e.target.value)} className="studio-input w-full text-xs" />
                 </div>
               </div>
-              <button type="submit" disabled={invitingGlobal || !allRepos.length} className="studio-btn-amber w-full py-3 font-bold text-sm shadow-md">
+              <button type="submit" disabled={invitingGlobal || !allRepos.length} className="studio-btn-amber w-full py-3 font-bold text-xs cursor-pointer">
                 {invitingGlobal ? 'INVITING...' : 'SEND COLLABORATION INVITE'}
               </button>
             </form>

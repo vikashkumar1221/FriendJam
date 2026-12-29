@@ -145,13 +145,13 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
     <div className="space-y-8 text-xs font-sans">
       
       {/* Collaborators & Access Control */}
-      <div className="bg-white p-6 sm:p-7 rounded-3xl border border-[#e8e4dc] shadow-soft space-y-4">
-        <div className="flex items-center justify-between border-b border-[#ece8e1] pb-3">
+      <div className="bg-[#171310] p-6 sm:p-7 rounded-3xl border border-white/10 shadow-soft space-y-4">
+        <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div>
-            <span className="font-bold uppercase tracking-wider text-[#1c1e21] block font-mono">
+            <span className="font-bold uppercase tracking-wider text-white block font-mono">
               COLLABORATOR ACCESS CONTROL
             </span>
-            <span className="text-[11px] text-[#7a7e85]">
+            <span className="text-[11px] text-white/50">
               Role hierarchy: Owner &rarr; Maintainer &rarr; Contributor &rarr; Reviewer &rarr; Viewer
             </span>
           </div>
@@ -170,38 +170,38 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
         {/* Member list */}
         <div className="space-y-2.5">
           {/* Owner Card */}
-          <div className="p-3.5 rounded-2xl bg-[#fff7ed] border border-[#fed7aa] flex items-center justify-between">
+          <div className="p-3.5 rounded-2xl bg-[#26160b] border border-[#e09132]/35 flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-full bg-[#a84c26] text-white font-bold flex items-center justify-center shadow-sm">
+              <div className="w-9 h-9 rounded-full bg-[#e09132] text-white font-bold flex items-center justify-center shadow-sm">
                 {repo.owner?.username?.[0]?.toUpperCase() || 'O'}
               </div>
               <div>
-                <div className="font-bold text-sm text-[#1c1e21]">
+                <div className="font-bold text-sm text-white">
                   @{repo.owner?.username || 'vikash'} ({repo.owner?.displayName || 'Owner'})
                 </div>
-                <div className="text-[11px] text-[#7a7e85]">
+                <div className="text-[11px] text-white/50">
                   {repo.owner?.primaryRole || 'Songwriter & Producer'}
                 </div>
               </div>
             </div>
 
-            <span className="bg-[#a84c26] text-white px-3 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase shadow-copper">
+            <span className="bg-[#e09132] text-white px-3 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase shadow-copper">
               OWNER (ROOT)
             </span>
           </div>
 
           {/* Invited Members */}
           {members.map(m => (
-            <div key={m._id} className="p-3.5 rounded-2xl border border-[#e8e4dc] bg-white flex items-center justify-between hover:bg-[#fbfaf8] transition-colors">
+            <div key={m._id} className="p-3.5 rounded-2xl border border-white/10 bg-[#171310] flex items-center justify-between hover:bg-[#0e0c0a] transition-colors">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-full bg-[#f3efe9] text-[#1c1e21] font-bold flex items-center justify-center border border-[#e2ded5]">
+                <div className="w-9 h-9 rounded-full bg-[#1f1814] text-white font-bold flex items-center justify-center border border-white/15">
                   {m.user?.username?.[0]?.toUpperCase() || 'M'}
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-[#1c1e21]">
+                  <div className="font-bold text-sm text-white">
                     @{m.user?.username} ({m.user?.displayName})
                   </div>
-                  <div className="text-[11px] text-[#7a7e85]">
+                  <div className="text-[11px] text-white/50">
                     Role in song: <strong>{m.instrumentRole}</strong>
                   </div>
                 </div>
@@ -221,10 +221,10 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                   </select>
                 ) : (
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
-                    m.role === 'maintainer' ? 'bg-[#ffedd5] text-[#9a3412]' :
-                    m.role === 'contributor' ? 'bg-[#eff6ff] text-[#2563eb]' :
-                    m.role === 'reviewer' ? 'bg-[#faf5ff] text-[#7c3aed]' : 'bg-[#f0ede6] text-[#555962]'
-                  }`}>
+ m.role === 'maintainer' ? 'bg-[#2e1b0e] text-[#e09132]' :
+ m.role === 'contributor' ? 'bg-[#eff6ff] text-[#2563eb]' :
+ m.role === 'reviewer' ? 'bg-purple-950/60 text-purple-300' : 'bg-[#1a1511] text-white/65'
+ }`}>
                     {m.role}
                   </span>
                 )}
@@ -232,7 +232,7 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                 {isOwnerOrMaintainer && (
                   <button
                     onClick={() => handleRemoveMember(m.user?._id)}
-                    className="hover:text-red-700 text-[#a0a4ad] p-1.5 transition-colors"
+                    className="hover:text-rose-300 text-white/55 p-1.5 transition-colors"
                     title="Remove access"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -245,9 +245,9 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
       </div>
 
       {/* Musical Properties & Settings Form */}
-      <div className="bg-white p-6 sm:p-7 rounded-3xl border border-[#e8e4dc] shadow-soft space-y-4">
-        <div className="border-b border-[#ece8e1] pb-3">
-          <span className="font-bold uppercase tracking-wider text-[#1c1e21] block font-mono">
+      <div className="bg-[#171310] p-6 sm:p-7 rounded-3xl border border-white/10 shadow-soft space-y-4">
+        <div className="border-b border-white/10 pb-3">
+          <span className="font-bold uppercase tracking-wider text-white block font-mono">
             SONG METADATA & PARAMETERS
           </span>
         </div>
@@ -328,7 +328,7 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                 disabled={!isOwnerOrMaintainer}
                 value={repoSettings.status}
                 onChange={e => setRepoSettings({ ...repoSettings, status: e.target.value })}
-                className="studio-input w-full bg-white font-mono text-xs"
+                className="studio-input w-full bg-[#171310] font-mono text-xs"
               >
                 <option value="Idea / Jam">Idea / Jam</option>
                 <option value="Tracking">Tracking</option>
@@ -347,7 +347,7 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                 disabled={!isOwner}
                 value={repoSettings.visibility}
                 onChange={e => setRepoSettings({ ...repoSettings, visibility: e.target.value })}
-                className="studio-input w-full bg-white font-mono text-xs"
+                className="studio-input w-full bg-[#171310] font-mono text-xs"
               >
                 <option value="public">Public (Visible in musician portfolios & discovery)</option>
                 <option value="private">Private (Band & invite-only — audio protected)</option>
@@ -360,7 +360,7 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                 disabled={!isOwnerOrMaintainer}
                 value={repoSettings.collaborationStatus}
                 onChange={e => setRepoSettings({ ...repoSettings, collaborationStatus: e.target.value })}
-                className="studio-input w-full bg-white font-mono text-xs"
+                className="studio-input w-full bg-[#171310] font-mono text-xs"
               >
                 <option value="open">Open to Collaborators (Accepting requests)</option>
                 <option value="closed">Closed (Invite-only right now)</option>
@@ -386,9 +386,9 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                   type="checkbox"
                   checked={repoSettings.isPinned}
                   onChange={e => setRepoSettings({ ...repoSettings, isPinned: e.target.checked })}
-                  className="w-4 h-4 accent-[#5c4034] rounded"
+                  className="w-4 h-4 accent-[#e09132] rounded"
                 />
-                <span className="font-bold text-xs text-[#5c4034]">Pin / Feature on my public musician portfolio</span>
+                <span className="font-bold text-xs text-[#f3ede3]">Pin / Feature on my public musician portfolio</span>
               </label>
             )}
           </div>
@@ -409,18 +409,18 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
 
       {/* Danger Zone (Owner Only) */}
       {isOwner && (
-        <div className="bg-red-50/70 p-6 rounded-3xl border border-red-200 space-y-4">
-          <div className="flex items-center space-x-2 text-red-900 font-bold font-mono uppercase">
+        <div className="bg-rose-950/35 p-6 rounded-3xl border border-rose-700/50 space-y-4">
+          <div className="flex items-center space-x-2 text-rose-200 font-bold font-mono uppercase">
             <AlertTriangle className="w-4 h-4 text-red-600" />
             <span>Danger Zone (Owner Only)</span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-bold text-red-950">Archive or Delete "{repo.name}"</p>
-              <p className="text-[11px] text-red-800">Archiving hides the repository safely. Permanent deletion removes all branches, commits, and comments.</p>
+              <p className="font-bold text-rose-200">Archive or Delete "{repo.name}"</p>
+              <p className="text-[11px] text-rose-300">Archiving hides the repository safely. Permanent deletion removes all branches, commits, and comments.</p>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={handleArchiveRepo} className="px-4 py-2 rounded-xl border border-red-300 bg-white text-red-800 font-bold hover:bg-red-100">
+              <button type="button" onClick={handleArchiveRepo} className="px-4 py-2 rounded-xl border border-rose-700/60 bg-[#171310] text-rose-300 font-bold hover:bg-rose-950/70">
                 Archive Repo
               </button>
               <button type="button" onClick={handlePermanentDelete} className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700">
@@ -434,9 +434,9 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
       {/* Invite Member Modal */}
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] space-y-4 text-xs font-sans">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] font-mono">
+          <div className="bg-[#171310] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs font-sans">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="font-bold uppercase tracking-wider text-white font-mono">
                 ADD BAND COLLABORATOR
               </span>
               <button 
@@ -465,7 +465,7 @@ export const CollaboratorSettings = ({ repo, onRepoUpdated, onRepoDeleted, userR
                 <select
                   value={inviteRole}
                   onChange={e => setInviteRole(e.target.value)}
-                  className="studio-input w-full bg-white"
+                  className="studio-input w-full bg-[#171310]"
                 >
                   <option value="maintainer">Maintainer (Can merge PRs & manage members)</option>
                   <option value="contributor">Contributor (Can branch, record takes, commit lyrics)</option>

@@ -366,27 +366,27 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <div className="bg-white dark:bg-[#1e1714] p-4 sm:p-5 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[#171310] p-4 sm:p-5 rounded-3xl border border-white/10 shadow-soft flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center space-x-2">
             <span className={`w-2.5 h-2.5 rounded-full ${
-              saveStatus === 'ALL SAVED' || saveStatus === 'SYNCED LIVE' ? 'bg-emerald-500' :
-              saveStatus === 'SAVING...' ? 'bg-[#e5a83b] animate-pulse' :
-              saveStatus === 'CONFLICT DETECTED' ? 'bg-red-500 animate-pulse' : 'bg-[#ea580c]'
-            }`} />
-            <span className="font-semibold text-[#1c1e21] dark:text-[#f3e9dc]">{saveStatus}</span>
+ saveStatus === 'ALL SAVED' || saveStatus === 'SYNCED LIVE' ? 'bg-emerald-500' :
+ saveStatus === 'SAVING...' ? 'bg-[#e09132] animate-pulse' :
+ saveStatus === 'CONFLICT DETECTED' ? 'bg-red-500 animate-pulse' : 'bg-[#ea580c]'
+ }`} />
+            <span className="font-semibold text-white">{saveStatus}</span>
           </div>
 
           {lastSavedTime && (
-            <span className="text-[#8c9099] text-[11px] font-mono hidden sm:inline">
+            <span className="text-white/45 text-[11px] font-mono hidden sm:inline">
               rev #{lyrics?.version || 1} • {new Date(lastSavedTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
 
           {/* Live Presence Badges */}
-          <div className="flex items-center space-x-1.5 bg-[#f5f2ec] dark:bg-[#2a201b] px-2.5 py-1 rounded-full border border-[#e2ded5] dark:border-[#3c2d25]">
+          <div className="flex items-center space-x-1.5 bg-[#1a1511] px-2.5 py-1 rounded-full border border-white/15">
             <Wifi className="w-3 h-3 text-emerald-500" />
-            <span className="text-[10px] font-mono text-[#5c4034] dark:text-[#d8c7b8]">
+            <span className="text-[10px] font-mono text-[#f3ede3]">
               {liveCollaborators.length || 1} live
             </span>
             {otherCollaborators.slice(0, 3).map(c => (
@@ -402,7 +402,7 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
           </div>
 
           {lastRemoteEditor && (
-            <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400">
+            <span className="text-[10px] font-mono text-emerald-300">
               Updated by {lastRemoteEditor}
             </span>
           )}
@@ -414,7 +414,7 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
             <button
               key={sec}
               onClick={() => insertSectionTag(sec)}
-              className="bg-[#f5f2ec] dark:bg-[#2a201b] hover:bg-[#ede8dc] dark:hover:bg-[#3a2c24] text-[#3a3d44] dark:text-[#e6d7c8] px-2.5 py-1 rounded-full font-medium text-[11px] transition-colors"
+              className="bg-[#1a1511] hover:bg-[#221b16] dark:hover:bg-[#3a2c24] text-white/85 px-2.5 py-1 rounded-full font-medium text-[11px] transition-colors"
             >
               +[{sec}]
             </button>
@@ -423,10 +423,10 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
           <button
             onClick={() => setShowAiPanel(v => !v)}
             className={`px-3 py-1.5 rounded-full font-bold flex items-center space-x-1.5 border transition-all ${
-              showAiPanel
-                ? 'bg-[#5c4034] text-[#f3e9dc] border-[#5c4034]'
-                : 'bg-[#fff7ed] dark:bg-[#2d211b] text-[#9a3412] dark:text-[#f5be57] border-[#fed7aa] dark:border-[#5c4034]'
-            }`}
+ showAiPanel
+ ? 'bg-[#e09132] text-[#0e0c0a] border-[#e09132]/50'
+ : 'bg-[#26160b]  text-[#e09132] border-[#e09132]/35 '
+ }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>AI Co-Writer</span>
@@ -449,13 +449,13 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
 
       {/* Optional AI Songwriting Assistant Drawer */}
       {showAiPanel && (
-        <div className="bg-white dark:bg-[#1e1714] p-5 rounded-3xl border border-[#fed7aa] dark:border-[#5c4034] shadow-soft space-y-4 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
+        <div className="bg-[#171310] p-5 rounded-3xl border border-[#e09132]/35 shadow-soft space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-[#a84c26]" />
-              <span className="font-bold font-mono uppercase text-[#1c1e21] dark:text-[#f3e9dc]">Songwriting Assistant</span>
+              <Sparkles className="w-4 h-4 text-[#e09132]" />
+              <span className="font-bold font-mono uppercase text-white">Songwriting Assistant</span>
               {aiProviderLabel && (
-                <span className="px-2 py-0.5 rounded-full bg-[#f3e9dc] dark:bg-[#2d211b] text-[#5c4034] dark:text-[#d8c7b8] text-[10px] font-mono">
+                <span className="px-2 py-0.5 rounded-full bg-[#1c1713]  text-[#f3ede3] text-[10px] font-mono">
                   {aiProviderLabel}
                 </span>
               )}
@@ -473,8 +473,8 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                     key={t.id}
                     onClick={() => setAiTab(t.id)}
                     className={`px-3 py-1 rounded-full font-bold inline-flex items-center space-x-1 transition-colors ${
-                      aiTab === t.id ? 'bg-[#5c4034] text-[#f3e9dc]' : 'bg-[#f5f2ec] dark:bg-[#2a201b] text-[#6e5a4a] dark:text-[#c9b8aa]'
-                    }`}
+ aiTab === t.id ? 'bg-[#e09132] text-[#0e0c0a]' : 'bg-[#1a1511] text-white/60 '
+ }`}
                   >
                     <Icon className="w-3 h-3" />
                     <span>{t.label}</span>
@@ -500,10 +500,10 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                     <button
                       key={i}
                       onClick={() => appendLineToEditor(line)}
-                      className="text-left p-3 rounded-xl bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25] hover:border-[#a84c26] transition-colors"
+                      className="text-left p-3 rounded-xl bg-[#0e0c0a] border border-white/15 hover:border-[#e09132]/60 transition-colors"
                     >
-                      <span className="font-mono text-[10px] text-[#a67c52] block mb-0.5">+ Click to insert</span>
-                      <span className="text-[#1c1e21] dark:text-[#f3e9dc]">{line}</span>
+                      <span className="font-mono text-[10px] text-[#e09132] block mb-0.5">+ Click to insert</span>
+                      <span className="text-white">{line}</span>
                     </button>
                   ))}
                 </div>
@@ -529,17 +529,17 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                 <div className="space-y-2">
                   <div className="flex flex-wrap gap-1.5">
                     {(rhymeResult.rhymes || []).map(w => (
-                      <button key={w} onClick={() => appendLineToEditor(w)} className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 font-mono text-[11px]">
+                      <button key={w} onClick={() => appendLineToEditor(w)} className="px-2.5 py-1 rounded-full bg-emerald-950/50 text-emerald-200 border border-emerald-700/50 font-mono text-[11px]">
                         {w}
                       </button>
                     ))}
                     {(rhymeResult.nearRhymes || []).map(w => (
-                      <button key={w} onClick={() => appendLineToEditor(w)} className="px-2.5 py-1 rounded-full bg-[#f5f2ec] dark:bg-[#2a201b] text-[#5c4034] dark:text-[#d8c7b8] border border-[#dfd3c3] dark:border-[#3c2d25] font-mono text-[11px]">
+                      <button key={w} onClick={() => appendLineToEditor(w)} className="px-2.5 py-1 rounded-full bg-[#1a1511] text-[#f3ede3] border border-white/15 font-mono text-[11px]">
                         ~{w}
                       </button>
                     ))}
                   </div>
-                  {rhymeResult.note && <p className="text-[10px] text-[#8c9099]">{rhymeResult.note}</p>}
+                  {rhymeResult.note && <p className="text-[10px] text-white/45">{rhymeResult.note}</p>}
                 </div>
               )}
             </div>
@@ -552,7 +552,7 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
               </button>
               <div className="flex flex-wrap gap-2">
                 {titleResults.map((t, i) => (
-                  <span key={i} className="px-3 py-1.5 rounded-xl bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25] font-bold text-[#5c4034] dark:text-[#f3e9dc]">
+                  <span key={i} className="px-3 py-1.5 rounded-xl bg-[#0e0c0a] border border-white/15 font-bold text-[#f3ede3]">
                     {t}
                   </span>
                 ))}
@@ -567,18 +567,18 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
               </button>
               {genreMoodResult && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3 rounded-xl bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25]">
-                    <span className="font-mono text-[10px] text-[#a67c52] block font-bold mb-1">SUGGESTED GENRES</span>
-                    {(genreMoodResult.genres || []).map((g, i) => <div key={i} className="font-bold text-[#1c1e21] dark:text-[#f3e9dc]">{g}</div>)}
+                  <div className="p-3 rounded-xl bg-[#0e0c0a] border border-white/15">
+                    <span className="font-mono text-[10px] text-[#e09132] block font-bold mb-1">SUGGESTED GENRES</span>
+                    {(genreMoodResult.genres || []).map((g, i) => <div key={i} className="font-bold text-white">{g}</div>)}
                   </div>
-                  <div className="p-3 rounded-xl bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25]">
-                    <span className="font-mono text-[10px] text-[#a67c52] block font-bold mb-1">MOOD PALETTE</span>
-                    {(genreMoodResult.moods || []).map((m, i) => <div key={i} className="font-bold text-[#1c1e21] dark:text-[#f3e9dc]">{m}</div>)}
+                  <div className="p-3 rounded-xl bg-[#0e0c0a] border border-white/15">
+                    <span className="font-mono text-[10px] text-[#e09132] block font-bold mb-1">MOOD PALETTE</span>
+                    {(genreMoodResult.moods || []).map((m, i) => <div key={i} className="font-bold text-white">{m}</div>)}
                   </div>
-                  <div className="p-3 rounded-xl bg-[#fbf7f2] dark:bg-[#261d19] border border-[#dfd3c3] dark:border-[#3c2d25]">
-                    <span className="font-mono text-[10px] text-[#a67c52] block font-bold mb-1">TEMPO & MIX TIP</span>
-                    <div className="font-mono font-bold text-[#1c1e21] dark:text-[#f3e9dc]">{genreMoodResult.suggestedBpmRange}</div>
-                    <p className="text-[11px] text-[#6e5a4a] dark:text-[#c9b8aa] mt-1">{genreMoodResult.productionTip}</p>
+                  <div className="p-3 rounded-xl bg-[#0e0c0a] border border-white/15">
+                    <span className="font-mono text-[10px] text-[#e09132] block font-bold mb-1">TEMPO & MIX TIP</span>
+                    <div className="font-mono font-bold text-white">{genreMoodResult.suggestedBpmRange}</div>
+                    <p className="text-[11px] text-white/60 mt-1">{genreMoodResult.productionTip}</p>
                   </div>
                 </div>
               )}
@@ -590,18 +590,18 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
       {/* Editor & Section Map Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-4">
-          <div className="bg-white dark:bg-[#1e1714] p-6 sm:p-7 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-3.5">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3 text-xs">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono">
+          <div className="bg-[#171310] p-6 sm:p-7 rounded-3xl border border-white/10 shadow-soft space-y-3.5">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs">
+              <span className="font-bold uppercase tracking-wider text-white font-mono">
                 LYRICS REVISION STACK — {currentBranch}
               </span>
-              <span className="text-[11px] text-[#8c9099]">
+              <span className="text-[11px] text-white/45">
                 {canEdit ? 'Real-time sync enabled' : 'Read-only viewer access'}
               </span>
             </div>
 
             {loading ? (
-              <div className="h-[420px] rounded-2xl bg-[#f3e9dc]/50 dark:bg-[#261d19] animate-pulse" />
+              <div className="h-[420px] rounded-2xl bg-[#171310]/90 animate-pulse" />
             ) : (
               <textarea
                 ref={textareaRef}
@@ -612,11 +612,11 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                 onClick={handleCursorMove}
                 onKeyUp={handleCursorMove}
                 placeholder="Write song lyrics here using [Intro], [Verse 1], [Chorus], [Bridge], [Outro]..."
-                className="w-full font-mono text-sm leading-relaxed border border-[#e4dfd6] dark:border-[#3c2d25] rounded-2xl p-4 bg-[#fbfaf8] dark:bg-[#16110f] focus:bg-white dark:focus:bg-[#120e0c] focus:outline-none focus:ring-2 focus:ring-[#a84c26]/25 resize-y min-h-[420px] text-[#1c1e21] dark:text-[#f3e9dc]"
+                className="w-full font-mono text-sm leading-relaxed border border-white/10 rounded-2xl p-4 bg-[#0e0c0a] focus:bg-[#171310] dark:focus:bg-[#120e0c] focus:outline-none focus:ring-2 focus:ring-[#a84c26]/25 resize-y min-h-[420px] text-white"
               />
             )}
 
-            <div className="flex flex-wrap justify-between items-center text-[10px] font-mono text-[#8c9099] pt-1 gap-2">
+            <div className="flex flex-wrap justify-between items-center text-[10px] font-mono text-white/45 pt-1 gap-2">
               <span>LINES: {rawText ? rawText.split('\n').length : 0}</span>
               <span>WORDS: {rawText.trim() ? rawText.trim().split(/\s+/).length : 0}</span>
               <span>CHARS: {rawText.length}</span>
@@ -628,8 +628,8 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
         {/* Right Sidebar: Collaborator Attribution & Line Comments */}
         <div className="lg:col-span-4 space-y-5">
           {otherCollaborators.length > 0 && (
-            <div className="bg-white dark:bg-[#1e1714] p-4 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-2 text-xs">
-              <div className="flex items-center space-x-2 font-mono font-bold text-[#1c1e21] dark:text-[#f3e9dc]">
+            <div className="bg-[#171310] p-4 rounded-3xl border border-white/10 shadow-soft space-y-2 text-xs">
+              <div className="flex items-center space-x-2 font-mono font-bold text-white">
                 <Users className="w-3.5 h-3.5 text-emerald-500" />
                 <span>ACTIVE COLLABORATORS</span>
               </div>
@@ -637,9 +637,9 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                 <div key={c.socketId} className="flex items-center justify-between text-[11px]">
                   <div className="flex items-center space-x-2">
                     <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c.color }} />
-                    <span className="font-bold text-[#1c1e21] dark:text-[#f3e9dc]">{c.displayName}</span>
+                    <span className="font-bold text-white">{c.displayName}</span>
                   </div>
-                  <span className="font-mono text-[#8c9099]">
+                  <span className="font-mono text-white/45">
                     {c.cursorLine ? `Line ${c.cursorLine}` : c.branch}
                   </span>
                 </div>
@@ -647,17 +647,17 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
             </div>
           )}
 
-          <div className="bg-white dark:bg-[#1e1714] p-5 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-3 text-xs">
-            <div className="border-b border-[#ece8e1] dark:border-[#3c2d25] pb-2 font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono">
+          <div className="bg-[#171310] p-5 rounded-3xl border border-white/10 shadow-soft space-y-3 text-xs">
+            <div className="border-b border-white/10 pb-2 font-bold uppercase tracking-wider text-white font-mono">
               SECTIONS & ATTRIBUTIONS
             </div>
             <div className="space-y-2.5 max-h-[320px] overflow-y-auto">
               {lyrics?.sections?.length > 0 ? (
                 lyrics.sections.map(sec => (
-                  <div key={sec.sectionId} className="border border-[#e8e4dc] dark:border-[#3c2d25] rounded-2xl p-3 bg-[#f8f6f2] dark:bg-[#241b17]">
-                    <div className="flex items-center justify-between font-bold text-[#1c1e21] dark:text-[#f3e9dc] border-b border-[#ece8e1] dark:border-[#3c2d25] pb-1.5 mb-1.5">
+                  <div key={sec.sectionId} className="border border-white/10 rounded-2xl p-3 bg-[#0e0c0a]">
+                    <div className="flex items-center justify-between font-bold text-white border-b border-white/10 pb-1.5 mb-1.5">
                       <span>[{sec.label}]</span>
-                      <span className="text-[10px] text-[#8c9099] font-mono">{sec.lines?.length || 0} lines</span>
+                      <span className="text-[10px] text-white/45 font-mono">{sec.lines?.length || 0} lines</span>
                     </div>
                     <div className="space-y-1">
                       {(sec.lines || []).map((l, lIdx) => (
@@ -665,12 +665,12 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                           key={l.lineId || lIdx}
                           onClick={() => setSelectedLineId(l.lineId)}
                           className={`p-1.5 rounded-lg text-[11px] truncate cursor-pointer transition-colors ${
-                            selectedLineId === l.lineId
-                              ? 'bg-[#fff7ed] dark:bg-[#3a281f] text-[#9a3412] dark:text-[#f5be57] font-semibold border border-[#fed7aa] dark:border-[#6e4a38]'
-                              : 'hover:bg-[#ede8dc] dark:hover:bg-[#30241e] text-[#4b4f57] dark:text-[#c9b8aa]'
-                          }`}
+ selectedLineId === l.lineId
+ ? 'bg-[#26160b]  text-[#e09132] font-semibold border border-[#e09132]/35 '
+ : 'hover:bg-[#221b16] dark:hover:bg-[#30241e] text-white/75 '
+ }`}
                         >
-                          <span className="text-[#a0a4ad] mr-1.5 font-mono">L{lIdx + 1}:</span>
+                          <span className="text-white/55 mr-1.5 font-mono">L{lIdx + 1}:</span>
                           <span>{l.text || '(empty line)'}</span>
                         </div>
                       ))}
@@ -678,7 +678,7 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                   </div>
                 ))
               ) : (
-                <div className="text-[#7a7e85] text-xs italic">
+                <div className="text-white/50 text-xs italic">
                   Commit your lyrics with [Section] tags to populate line-level attributions.
                 </div>
               )}
@@ -686,31 +686,31 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
           </div>
 
           {/* Line Comments Drawer */}
-          <div className="bg-white dark:bg-[#1e1714] p-5 rounded-3xl border border-[#e8e4dc] dark:border-[#3c2d25] shadow-soft space-y-3 text-xs">
-            <div className="border-b border-[#ece8e1] dark:border-[#3c2d25] pb-2 font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono flex items-center justify-between">
+          <div className="bg-[#171310] p-5 rounded-3xl border border-white/10 shadow-soft space-y-3 text-xs">
+            <div className="border-b border-white/10 pb-2 font-bold uppercase tracking-wider text-white font-mono flex items-center justify-between">
               <span>LINE CRITIQUE</span>
-              <MessageSquare className="w-4 h-4 text-[#a84c26]" />
+              <MessageSquare className="w-4 h-4 text-[#e09132]" />
             </div>
 
             {selectedLineId ? (
               <div className="space-y-3">
-                <div className="text-[11px] bg-[#f5f2ec] dark:bg-[#2a201b] p-2 rounded-xl text-[#4a4d54] dark:text-[#d8c7b8] font-mono">
+                <div className="text-[11px] bg-[#1a1511] p-2 rounded-xl text-white/75 font-mono">
                   ACTIVE LINE: <strong>{selectedLineId}</strong>
                 </div>
 
                 <div className="space-y-2 max-h-36 overflow-y-auto">
                   {comments.filter(c => c.lineId === selectedLineId).length === 0 ? (
-                    <p className="text-[#8c9099] text-[11px]">No comments on this line yet.</p>
+                    <p className="text-white/45 text-[11px]">No comments on this line yet.</p>
                   ) : (
                     comments.filter(c => c.lineId === selectedLineId).map(c => (
-                      <div key={c._id} className="p-2.5 rounded-xl border border-[#e8e4dc] dark:border-[#3c2d25] bg-[#fbfaf8] dark:bg-[#241b17] text-[11px]">
-                        <div className="font-bold text-[#1c1e21] dark:text-[#f3e9dc] flex justify-between">
+                      <div key={c._id} className="p-2.5 rounded-xl border border-white/10 bg-[#0e0c0a] text-[11px]">
+                        <div className="font-bold text-white flex justify-between">
                           <span>@{c.author?.username}</span>
-                          <span className="text-[#8c9099] font-mono text-[10px]">
+                          <span className="text-white/45 font-mono text-[10px]">
                             {new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                        <p className="text-[#4b4f57] dark:text-[#c9b8aa] mt-1">{c.content}</p>
+                        <p className="text-white/75 mt-1">{c.content}</p>
                       </div>
                     ))
                   )}
@@ -730,7 +730,7 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                 </form>
               </div>
             ) : (
-              <p className="text-[#7a7e85] text-xs">
+              <p className="text-white/50 text-xs">
                 Click any line above to review or leave line-level lyric feedback.
               </p>
             )}
@@ -741,17 +741,17 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
       {/* Commit Lyrics Modal */}
       {showCommitModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1e1714] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] dark:border-[#3c2d25] space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-[#ece8e1] dark:border-[#3c2d25] pb-3">
-              <span className="font-bold uppercase tracking-wider text-[#1c1e21] dark:text-[#f3e9dc] font-mono">
+          <div className="bg-[#171310] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <span className="font-bold uppercase tracking-wider text-white font-mono">
                 RECORD LYRICS VERSION
               </span>
-              <button onClick={() => setShowCommitModal(false)} className="text-neutral-500 hover:text-black dark:hover:text-white font-bold p-1">✕</button>
+              <button onClick={() => setShowCommitModal(false)} className="text-neutral-500 hover:text-black font-bold p-1">✕</button>
             </div>
 
             <form onSubmit={handleCommitLyrics} className="space-y-3.5">
               <div>
-                <label className="block font-bold mb-1 text-[#1c1e21] dark:text-[#f3e9dc]">COMMIT MESSAGE *</label>
+                <label className="block font-bold mb-1 text-white">COMMIT MESSAGE *</label>
                 <input
                   type="text"
                   required
@@ -762,10 +762,10 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                 />
               </div>
 
-              <div className="bg-[#f8f5ee] dark:bg-[#261d19] p-3 rounded-2xl border border-[#ece8e1] dark:border-[#3c2d25] text-[11px] space-y-1 font-mono text-[#5c4034] dark:text-[#d8c7b8]">
+              <div className="bg-[#120e0b] p-3 rounded-2xl border border-white/10 text-[11px] space-y-1 font-mono text-[#f3ede3]">
                 <div>BRANCH: <strong>{currentBranch}</strong></div>
                 <div>AUTHOR: <strong>@{user?.username}</strong></div>
-                <div className="text-[#8c9099]">Captures both lyrics AND active audio stem snapshot.</div>
+                <div className="text-white/45">Captures both lyrics AND active audio stem snapshot.</div>
               </div>
 
               <button type="submit" disabled={committing} className="studio-btn-amber w-full py-2.5 font-bold text-sm">
@@ -779,9 +779,9 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
       {/* Simultaneous Conflict Resolution Modal */}
       {showConflictModal && conflictData && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1e1714] max-w-2xl w-full p-6 sm:p-8 rounded-3xl shadow-player border border-[#e2ded5] dark:border-[#3c2d25] space-y-4 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 p-3 rounded-2xl">
-              <div className="flex items-center space-x-2 text-red-900 dark:text-red-200 font-bold">
+          <div className="bg-[#171310] max-w-2xl w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-rose-950/50 border border-rose-700/50 p-3 rounded-2xl">
+              <div className="flex items-center space-x-2 text-rose-200 font-bold">
                 <AlertTriangle className="w-5 h-5 text-red-600" />
                 <span>SIMULTANEOUS EDIT CONFLICT DETECTED</span>
               </div>
@@ -789,14 +789,14 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
                 type="button"
                 onClick={handleAiAssistConflict}
                 disabled={aiBlending}
-                className="px-3 py-1.5 rounded-full bg-[#5c4034] text-[#f3e9dc] font-bold text-[11px] inline-flex items-center space-x-1.5"
+                className="px-3 py-1.5 rounded-full bg-[#e09132] text-[#0e0c0a] font-bold text-[11px] inline-flex items-center space-x-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{aiBlending ? 'Blending...' : 'AI-Assisted Blend'}</span>
               </button>
             </div>
 
-            <p className="text-[#4b4f57] dark:text-[#c9b8aa] leading-relaxed">
+            <p className="text-white/75 leading-relaxed">
               Another collaborator updated this branch while you were editing. Review and edit the final merged text below — nothing is silently discarded.
             </p>
 
@@ -811,7 +811,7 @@ export const LyricsWorkspace = ({ repo, currentBranch, userRole }) => {
               <button
                 type="button"
                 onClick={() => setShowConflictModal(false)}
-                className="px-4 py-2 rounded-full border border-[#e2ded5] dark:border-[#3c2d25] text-[#555962] dark:text-[#c9b8aa]"
+                className="px-4 py-2 rounded-full border border-white/15 text-white/65"
               >
                 Cancel
               </button>
