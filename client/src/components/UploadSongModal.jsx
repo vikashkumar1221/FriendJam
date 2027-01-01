@@ -108,7 +108,7 @@ export const UploadSongModal = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#14110e] max-w-lg w-full p-6 sm:p-7 rounded-3xl shadow-2xl border border-white/15 space-y-5 text-xs text-white animate-editorial-reveal">
+      <div className="bg-[#0f1612]/70 backdrop-blur-xl max-w-lg w-full p-6 sm:p-7 rounded-3xl shadow-2xl border border-white/15 space-y-5 text-xs text-white animate-editorial-reveal">
         <div className="flex items-start justify-between border-b border-white/10 pb-3">
           <div>
             <p className="editorial-eyebrow mb-0.5">{repo.name} · {currentBranch}</p>
@@ -122,8 +122,8 @@ export const UploadSongModal = ({
         </div>
 
         {error && (
-          <div className="p-3 bg-[#26160b] border border-[#e09132]/40 text-[#f6d29f] rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#e09132]" />
+          <div className="p-3 bg-[#1a2820]/75 border border-[#e89a48]/40 text-[#f6d8ad] rounded-xl flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#e89a48]" />
             <span>{error}</span>
           </div>
         )}
@@ -136,8 +136,8 @@ export const UploadSongModal = ({
             onClick={() => !uploading && inputRef.current?.click()}
             className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
               dragging
-                ? 'border-[#e09132] bg-[#26160b]/60'
-                : 'border-white/15 bg-[#0e0c0a] hover:border-[#e09132]/60'
+                ? 'border-[#e89a48] bg-[#1a2820]/75/60'
+                : 'border-white/15 bg-[#0b0f0d] hover:border-[#e89a48]/60'
             }`}
           >
             <input
@@ -149,7 +149,7 @@ export const UploadSongModal = ({
             />
             {file ? (
               <div className="flex items-center justify-center gap-3 text-left">
-                <FileAudio className="w-7 h-7 text-[#e09132] shrink-0" />
+                <FileAudio className="w-7 h-7 text-[#e89a48] shrink-0" />
                 <div className="min-w-0">
                   <p className="font-bold text-xs text-white truncate">{file.name}</p>
                   <p className="text-[11px] font-mono text-white/50">{formatBytes(file.size)}</p>
@@ -157,7 +157,7 @@ export const UploadSongModal = ({
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Upload className="w-6 h-6 mx-auto text-[#e09132]" />
+                <Upload className="w-6 h-6 mx-auto text-[#e89a48]" />
                 <p className="font-bold text-white">
                   Drag &amp; drop audio file here, or click to browse
                 </p>
@@ -222,13 +222,13 @@ export const UploadSongModal = ({
 
           {uploading && (
             <div className="space-y-1.5">
-              <div className="flex justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#e09132]">
+              <div className="flex justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#e89a48]">
                 <span>{progress < 100 ? 'Uploading audio...' : 'Processing waveform...'}</span>
                 <span>{progress}%</span>
               </div>
               <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#e09132] transition-all duration-150"
+                  className="h-full bg-[#e89a48] transition-all duration-150"
                   style={{ width: `${progress}%` }}
                 />
               </div>

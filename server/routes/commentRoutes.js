@@ -38,7 +38,7 @@ router.get('/:repoId/comments', optionalAuth, requireRepoRole('viewer'), async (
 // Post a comment (requires auth; viewer role on public/member repo can comment)
 router.post('/:repoId/comments', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
   try {
-    const { resourceType, resourceId, trackId, timestampSeconds, lineId, content } = req.body;
+    const { resourceType, resourceId, trackId, timestampSeconds, lineId, content, parentId, versionRef } = req.body;
 
     if (!content || !content.trim()) {
       return res.status(400).json({ error: 'Comment content cannot be empty.' });
@@ -54,6 +54,8 @@ router.post('/:repoId/comments', authenticateToken, requireRepoRole('viewer'), a
       trackId: trackId && mongoose.Types.ObjectId.isValid(trackId) ? trackId : null,
       timestampSeconds: timestampSeconds !== undefined && timestampSeconds !== null ? Math.max(0, Number(timestampSeconds)) : null,
       lineId: lineId || null,
+      parentId: parentId && mongoose.Types.ObjectId.isValid(parentId) ? parentId : null,
+      versionRef: versionRef ? String(versionRef).slice(0, 60) : '',
       author: req.user._id,
       content: content.trim().slice(0, 1500)
     });
@@ -86,6 +88,31 @@ router.post('/:repoId/comments', authenticateToken, requireRepoRole('viewer'), a
   } catch (err) {
     console.error('Error posting comment:', err);
     res.status(500).json({ error: 'Failed to post comment.' });
+  }
+});
+
+// Edit own comment
+router.put('/:repoId/comments/:commentId', authenticateToken, requireRepoRole('viewer'), async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.commentId)) {
+      return res.status(400).json({ error: 'Invalid comment ID.' });
+    }
+    const { content } = req.body || {};
+    if (!content || !String(content).trim()) {
+      return res.status(400).json({ error: 'Comment content cannot be empty.' });
+    }
+    const comment = await Comment.findOne({ _id: req.params.commentId, repository: req.repository._id });
+    if (!comment) return res.status(404).json({ error: 'Comment not found.' });
+    if (comment.author.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: 'You can only edit your own comments.' });
+    }
+    comment.content = String(content).trim().slice(0, 1500);
+    comment.editedAt = new Date();
+    await comment.save();
+    await comment.populate('author', 'username displayName avatar primaryRole');
+    res.json({ comment });
+  } catch {
+    res.status(500).json({ error: 'Failed to edit comment.' });
   }
 });
 

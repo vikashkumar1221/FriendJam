@@ -35,14 +35,14 @@ const LOCAL_PORTRAITS = {
 };
 
 const PageHeader = ({ eyebrow, title, subtitle, right }) => (
-  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-white/[0.07] pb-8">
+  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-white/[0.1] pb-8">
     <div className="space-y-2">
       <p className="editorial-eyebrow">{eyebrow}</p>
-      <h1 className="font-display uppercase text-4xl sm:text-5xl lg:text-6xl leading-[0.9] text-white tracking-[-0.01em]">
+      <h1 className="elixara-headline text-4xl sm:text-5xl font-light leading-[1.05] text-white">
         {title}
       </h1>
       {subtitle && (
-        <p className="font-editorial italic text-lg text-white/55">
+        <p className="font-editorial italic text-lg text-[#b5beb9]">
           {subtitle}
         </p>
       )}
@@ -138,7 +138,7 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
               onClick={() => setFilterGenre(g)}
               className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] whitespace-nowrap transition-all cursor-pointer ${
                 filterGenre === g
-                  ? 'bg-[#e09132] text-[#0e0c0a] font-bold'
+                  ? 'bg-[#e89a48] text-[#0b0f0d] font-bold'
                   : 'bg-white/5 border border-white/10 text-white/60 hover:text-white'
               }`}
             >
@@ -161,16 +161,16 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
               key={repo._id}
               onClick={() => onOpenRepo(repo)}
               data-cursor="OPEN"
-              className="studio-card p-5 cursor-pointer hover:border-[#e09132]/55 hover:-translate-y-0.5 transition-all group flex flex-col justify-between"
+              className="studio-card p-5 cursor-pointer hover:border-[#e89a48]/55 hover:-translate-y-0.5 transition-all group flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7d4018] to-[#e09132] flex items-center justify-center text-white shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2e4a36] to-[#e89a48] flex items-center justify-center text-white shrink-0">
                     <Music className="w-4 h-4" />
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {repo.isPinned && (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#e09132] text-[#0e0c0a] inline-flex items-center space-x-0.5">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#e89a48] text-[#0b0f0d] inline-flex items-center space-x-0.5">
                         <Pin className="w-2.5 h-2.5" />
                         <span>Pinned</span>
                       </span>
@@ -186,11 +186,11 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-display uppercase text-2xl tracking-wide text-white group-hover:text-[#e09132] transition-colors leading-tight">
+                  <h3 className="font-display uppercase text-2xl tracking-wide text-white group-hover:text-[#e89a48] transition-colors leading-tight">
                     {repo.name}
                   </h3>
                   {repo.forkedFrom && (
-                    <div className="text-[10px] font-mono text-[#e09132]/85 inline-flex items-center space-x-1 mt-1">
+                    <div className="text-[10px] font-mono text-[#e89a48]/85 inline-flex items-center space-x-1 mt-1">
                       <GitFork className="w-2.5 h-2.5" />
                       <span>Forked from @{repo.forkedFrom.owner?.username}/{repo.forkedFrom.slug}</span>
                     </div>
@@ -200,7 +200,7 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-mono">
-                  <span className="px-2 py-0.5 rounded bg-[#f3ede3] text-[#0e0c0a] font-bold">{repo.genre || 'Indie'}</span>
+                  <span className="px-2 py-0.5 rounded bg-[#f4f6f5] text-[#0b0f0d] font-bold">{repo.genre || 'Indie'}</span>
                   <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/65">{repo.bpm || 120} BPM</span>
                   <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/65">{repo.keySignature || 'C Major'}</span>
                   <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/65">{repo.branchCount || 1} {(repo.branchCount || 1) === 1 ? 'branch' : 'branches'}</span>
@@ -209,7 +209,7 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
               <div className="pt-4 border-t border-white/10 mt-4 flex items-center justify-between gap-2">
                 <div className="flex items-center space-x-2 text-xs">
                   <span className="inline-flex items-center space-x-1 font-mono text-[11px] text-white/70">
-                    <GitBranch className="w-3.5 h-3.5 text-[#e09132]" />
+                    <GitBranch className="w-3.5 h-3.5 text-[#e89a48]" />
                     <span>{repo.defaultBranch || 'main'}</span>
                   </span>
                   {repo.myRole === 'owner' && (
@@ -217,13 +217,13 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
                       type="button"
                       disabled={togglingId === repo._id}
                       onClick={(e) => handleToggleVis(e, repo)}
-                      className="px-2.5 py-0.5 rounded-full border border-white/15 hover:border-[#e09132] hover:text-[#e09132] text-[9px] font-mono uppercase font-bold text-white/65 cursor-pointer"
+                      className="px-2.5 py-0.5 rounded-full border border-white/15 hover:border-[#e89a48] hover:text-[#e89a48] text-[9px] font-mono uppercase font-bold text-white/65 cursor-pointer"
                     >
                       {togglingId === repo._id ? '...' : (repo.visibility === 'private' ? 'Set Public' : 'Set Private')}
                     </button>
                   )}
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-[#e09132] flex items-center space-x-1">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-[#e89a48] flex items-center space-x-1">
                   <span>Open</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
@@ -273,10 +273,10 @@ export const CollaborationsView = ({ allRepos = [], onOpenRepo, onInviteModal, o
           {musicians.map(m => {
             const portrait = LOCAL_PORTRAITS[m.username];
             return (
-              <div key={m.username} className="studio-card p-5 space-y-4 hover:border-[#e09132]/50 group">
+              <div key={m.username} className="studio-card p-5 space-y-4 hover:border-[#e89a48]/50 group">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center space-x-3.5">
-                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-[radial-gradient(circle_at_45%_28%,#7d4018_0%,#26140b_65%,#0e0c0a_100%)] text-[#f3ede3] font-display text-2xl flex items-center justify-center shrink-0 border border-white/10">
+                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-[radial-gradient(circle_at_45%_28%,#2e4a36_0%,#26140b_65%,#0b0f0d_100%)] text-[#f4f6f5] font-display text-2xl flex items-center justify-center shrink-0 border border-white/10">
                       {portrait ? (
                         <img src={portrait} alt={m.displayName} className="w-full h-full object-cover object-top" />
                       ) : (
@@ -285,21 +285,21 @@ export const CollaborationsView = ({ allRepos = [], onOpenRepo, onInviteModal, o
                     </div>
                     <div>
                       <h3 className="font-display uppercase text-xl tracking-wide text-white leading-tight">{m.displayName}</h3>
-                      <p className="text-[11px] font-mono text-[#e09132] mt-0.5">{m.primaryRole}</p>
+                      <p className="text-[11px] font-mono text-[#e89a48] mt-0.5">{m.primaryRole}</p>
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-700/50 shrink-0">
                     Active
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-[#0e0c0a] border border-white/10 flex items-center justify-between gap-2 text-[11px] font-mono">
+                <div className="p-3 rounded-xl bg-[#0b0f0d] border border-white/10 flex items-center justify-between gap-2 text-[11px] font-mono">
                   <span className="text-white/50 truncate">@{m.username}</span>
-                  <span className="font-bold text-[#f3ede3] whitespace-nowrap">{m.publicReposCount} songs · {m.collaborationsCount} collabs</span>
+                  <span className="font-bold text-[#f4f6f5] whitespace-nowrap">{m.publicReposCount} songs · {m.collaborationsCount} collabs</span>
                 </div>
                 <div className="flex items-center justify-between pt-1">
                   <button
                     onClick={() => onViewProfile && onViewProfile(m.username)}
-                    className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-[#e09132] hover:underline cursor-pointer"
+                    className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-[#e89a48] hover:underline cursor-pointer"
                   >
                     View Portfolio →
                   </button>
@@ -444,16 +444,16 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
         title="Discover & Match"
         subtitle="Filter public song repositories and musicians by instrument, genre, key, BPM, and availability."
         right={
-          <div className="inline-flex bg-[#171310] p-1 rounded-full border border-white/15 font-mono text-[11px] uppercase tracking-[0.12em]">
+          <div className="inline-flex bg-[#121a15]/60 backdrop-blur-xl p-1 rounded-full border border-white/15 font-mono text-[11px] uppercase tracking-[0.12em]">
             <button
               onClick={() => setTab('repos')}
-              className={`px-4 py-1.5 rounded-full transition-colors cursor-pointer ${tab === 'repos' ? 'bg-[#e09132] text-[#0e0c0a] font-bold' : 'text-white/60 hover:text-white'}`}
+              className={`px-4 py-1.5 rounded-full transition-colors cursor-pointer ${tab === 'repos' ? 'bg-[#e89a48] text-[#0b0f0d] font-bold' : 'text-white/60 hover:text-white'}`}
             >
               Repos ({repos.length})
             </button>
             <button
               onClick={() => setTab('artists')}
-              className={`px-4 py-1.5 rounded-full transition-colors cursor-pointer ${tab === 'artists' ? 'bg-[#e09132] text-[#0e0c0a] font-bold' : 'text-white/60 hover:text-white'}`}
+              className={`px-4 py-1.5 rounded-full transition-colors cursor-pointer ${tab === 'artists' ? 'bg-[#e89a48] text-[#0b0f0d] font-bold' : 'text-white/60 hover:text-white'}`}
             >
               Artists ({artists.length})
             </button>
@@ -525,13 +525,13 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
                 type="checkbox"
                 checked={openOnly}
                 onChange={e => setOpenOnly(e.target.checked)}
-                className="w-3.5 h-3.5 accent-[#e09132] rounded [color-scheme:dark]"
+                className="w-3.5 h-3.5 accent-[#e89a48] rounded [color-scheme:dark]"
               />
               <span>Open to Collaborate</span>
             </label>
           </div>
 
-          <button onClick={resetFilters} className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#e09132] font-bold hover:underline cursor-pointer">
+          <button onClick={resetFilters} className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#e89a48] font-bold hover:underline cursor-pointer">
             Reset Filters
           </button>
         </div>
@@ -557,18 +557,18 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
                   key={repo._id}
                   onClick={() => onOpenRepo && onOpenRepo(repo)}
                   data-cursor="OPEN"
-                  className="studio-card p-6 flex flex-col justify-between space-y-4 cursor-pointer hover:border-[#e09132]/50 group"
+                  className="studio-card p-6 flex flex-col justify-between space-y-4 cursor-pointer hover:border-[#e89a48]/50 group"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="font-display uppercase text-2xl tracking-wide text-white group-hover:text-[#e09132] transition-colors leading-tight">
+                        <h3 className="font-display uppercase text-2xl tracking-wide text-white group-hover:text-[#e89a48] transition-colors leading-tight">
                           {repo.name}
                         </h3>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); onViewProfile && onViewProfile(repo.owner?.username); }}
-                          className="text-[11px] font-mono text-[#e09132] hover:underline cursor-pointer whitespace-nowrap"
+                          className="text-[11px] font-mono text-[#e89a48] hover:underline cursor-pointer whitespace-nowrap"
                         >
                           @{repo.owner?.username} · Portfolio
                         </button>
@@ -582,8 +582,8 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
                           !repo.previewAudioUrl
                             ? 'bg-white/5 text-white/20 cursor-not-allowed'
                             : isPlaying
-                              ? 'bg-[#e09132] text-[#0e0c0a] shadow-[0_0_24px_rgba(224,145,50,0.65)]'
-                              : 'bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132]'
+                              ? 'bg-[#e89a48] text-[#0b0f0d] shadow-[0_0_24px_rgba(224,145,50,0.65)]'
+                              : 'bg-[#f4f6f5] text-[#0b0f0d] hover:bg-[#e89a48]'
                         }`}
                         title={repo.previewAudioUrl ? `Play demo: ${repo.previewLabel}` : 'No demo uploaded'}
                       >
@@ -596,7 +596,7 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
                     )}
 
                     <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
-                      <span className="px-2 py-0.5 rounded bg-[#f3ede3] text-[#0e0c0a] font-bold">{repo.genre}</span>
+                      <span className="px-2 py-0.5 rounded bg-[#f4f6f5] text-[#0b0f0d] font-bold">{repo.genre}</span>
                       <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/70">{repo.bpm} BPM</span>
                       <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/70">{repo.keySignature}</span>
                       {repo.collaborationStatus !== 'closed' && (
@@ -608,7 +608,7 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
 
                     {repo.lookingFor?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 text-[10px] font-mono items-center">
-                        <span className="text-[#e09132] font-bold">Needs:</span>
+                        <span className="text-[#e89a48] font-bold">Needs:</span>
                         {repo.lookingFor.slice(0, 3).map(lf => (
                           <span key={lf} className="px-1.5 py-0.5 rounded bg-white/5 text-white/75">{lf}</span>
                         ))}
@@ -626,7 +626,7 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
                       type="button"
                       disabled={forkingId === repo._id}
                       onClick={(e) => handleFork(e, repo)}
-                      className="px-3 py-1 rounded-full border border-white/15 hover:border-[#e09132] hover:text-[#e09132] text-white/80 font-bold text-[10px] uppercase inline-flex items-center space-x-1 cursor-pointer"
+                      className="px-3 py-1 rounded-full border border-white/15 hover:border-[#e89a48] hover:text-[#e89a48] text-white/80 font-bold text-[10px] uppercase inline-flex items-center space-x-1 cursor-pointer"
                     >
                       <GitFork className="w-3 h-3" />
                       <span>{forkingId === repo._id ? '...' : 'Fork'}</span>
@@ -645,9 +645,9 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
             {artists.map(artist => {
               const portrait = LOCAL_PORTRAITS[artist.username];
               return (
-                <div key={artist.username} className="studio-card p-6 flex flex-col justify-between space-y-4 hover:border-[#e09132]/50">
+                <div key={artist.username} className="studio-card p-6 flex flex-col justify-between space-y-4 hover:border-[#e89a48]/50">
                   <div className="flex items-start gap-4">
-                    <div className="w-16 h-20 rounded-xl overflow-hidden bg-[radial-gradient(circle_at_45%_28%,#7d4018_0%,#26140b_65%,#0e0c0a_100%)] shrink-0 border border-white/10 flex items-center justify-center font-display text-3xl text-[#f3ede3]">
+                    <div className="w-16 h-20 rounded-xl overflow-hidden bg-[radial-gradient(circle_at_45%_28%,#2e4a36_0%,#26140b_65%,#0b0f0d_100%)] shrink-0 border border-white/10 flex items-center justify-center font-display text-3xl text-[#f4f6f5]">
                       {portrait ? (
                         <img src={portrait} alt={artist.displayName} className="w-full h-full object-cover object-top" />
                       ) : (
@@ -666,7 +666,7 @@ export const ArtistsDirectoryView = ({ onOpenRepo, onViewProfile, onRefreshRepos
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        <button onClick={() => onViewProfile && onViewProfile(artist.username)} className="font-mono font-bold text-[#e09132] hover:underline cursor-pointer">
+                        <button onClick={() => onViewProfile && onViewProfile(artist.username)} className="font-mono font-bold text-[#e89a48] hover:underline cursor-pointer">
                           @{artist.username}
                         </button>
                         <span className="text-white/30">·</span>
@@ -825,23 +825,23 @@ export const TemplatesView = ({ onOpenNewRepoModal }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {templates.map((tpl, idx) => (
-          <div key={idx} className="studio-card p-6 flex flex-col justify-between space-y-5 hover:border-[#e09132]/50">
+          <div key={idx} className="studio-card p-6 flex flex-col justify-between space-y-5 hover:border-[#e89a48]/50">
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#e09132]">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#e89a48]">
                     Template {String(idx + 1).padStart(2, '0')}
                   </span>
                   <h3 className="font-display uppercase text-2xl text-white mt-0.5 leading-tight">{tpl.title}</h3>
                 </div>
-                <span className="font-mono text-[10px] px-2.5 py-1 rounded-full bg-[#f3ede3] text-[#0e0c0a] font-bold shrink-0">
+                <span className="font-mono text-[10px] px-2.5 py-1 rounded-full bg-[#f4f6f5] text-[#0b0f0d] font-bold shrink-0">
                   {tpl.bpm} BPM
                 </span>
               </div>
               <p className="text-xs text-white/60 leading-relaxed">{tpl.desc}</p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {tpl.tracks.map((t, i) => (
-                  <span key={i} className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#0e0c0a] border border-white/10 text-white/75">
+                  <span key={i} className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#0b0f0d] border border-white/10 text-white/75">
                     {t.trackName}
                   </span>
                 ))}
@@ -881,11 +881,11 @@ export const SharedWithMeView = ({ allRepos = [], onOpenRepo }) => {
       ) : (
         <div className="space-y-3">
           {shared.map((repo) => (
-            <div key={repo._id} className="studio-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#e09132]/50">
+            <div key={repo._id} className="studio-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#e89a48]/50">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h3 className="font-display uppercase text-2xl text-white leading-none">{repo.name}</h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-[0.1em] bg-[#e09132]/20 text-[#e09132] border border-[#e09132]/35">
+                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-[0.1em] bg-[#e89a48]/20 text-[#e89a48] border border-[#e89a48]/35">
                     {repo.myRole}
                   </span>
                 </div>
@@ -941,24 +941,24 @@ export const StudioAnalyticsView = () => {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="studio-card p-5 space-y-1.5 hover:border-[#e09132]/40">
-              <span className="text-[10px] font-mono text-[#e09132] uppercase tracking-[0.2em]">Total Commits</span>
+            <div className="studio-card p-5 space-y-1.5 hover:border-[#e89a48]/40">
+              <span className="text-[10px] font-mono text-[#e89a48] uppercase tracking-[0.2em]">Total Commits</span>
               <p className="font-display text-5xl text-white leading-none">{data?.totalCommits ?? 0}</p>
               <p className="text-[11px] font-mono text-white/45">{data?.totalBranches ?? 0} active branches</p>
             </div>
-            <div className="studio-card p-5 space-y-1.5 hover:border-[#e09132]/40">
-              <span className="text-[10px] font-mono text-[#e09132] uppercase tracking-[0.2em]">Recorded Takes</span>
-              <p className="font-display text-5xl text-[#f3ede3] leading-none">{data?.totalTakes ?? 0}</p>
+            <div className="studio-card p-5 space-y-1.5 hover:border-[#e89a48]/40">
+              <span className="text-[10px] font-mono text-[#e89a48] uppercase tracking-[0.2em]">Recorded Takes</span>
+              <p className="font-display text-5xl text-[#f4f6f5] leading-none">{data?.totalTakes ?? 0}</p>
               <p className="text-[11px] font-mono text-white/45">Across {data?.totalTracks ?? 0} stems</p>
             </div>
-            <div className="studio-card p-5 space-y-1.5 hover:border-[#e09132]/40">
-              <span className="text-[10px] font-mono text-[#e09132] uppercase tracking-[0.2em]">Audio Storage</span>
+            <div className="studio-card p-5 space-y-1.5 hover:border-[#e89a48]/40">
+              <span className="text-[10px] font-mono text-[#e89a48] uppercase tracking-[0.2em]">Audio Storage</span>
               <p className="font-display text-4xl text-white leading-none pt-1">{formatBytes(data?.storageBytes)}</p>
               <p className="text-[11px] font-mono text-white/45">Preserved non-destructively</p>
             </div>
-            <div className="studio-card p-5 space-y-1.5 hover:border-[#e09132]/40">
-              <span className="text-[10px] font-mono text-[#e09132] uppercase tracking-[0.2em]">PR Merge Rate</span>
-              <p className="font-display text-5xl text-[#e09132] leading-none">{data?.mergeSuccessRate ?? 100}%</p>
+            <div className="studio-card p-5 space-y-1.5 hover:border-[#e89a48]/40">
+              <span className="text-[10px] font-mono text-[#e89a48] uppercase tracking-[0.2em]">PR Merge Rate</span>
+              <p className="font-display text-5xl text-[#e89a48] leading-none">{data?.mergeSuccessRate ?? 100}%</p>
               <p className="text-[11px] font-mono text-white/45">{data?.mergedPRs ?? 0} / {data?.totalPRs ?? 0} merged</p>
             </div>
           </div>
@@ -973,9 +973,9 @@ export const StudioAnalyticsView = () => {
                 const heightPct = bar.commits > 0 ? Math.max(12, Math.round((bar.commits / maxCommits) * 100)) : 4;
                 return (
                   <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                    <span className="text-[10px] font-mono font-bold text-[#e09132]">{bar.commits}</span>
+                    <span className="text-[10px] font-mono font-bold text-[#e89a48]">{bar.commits}</span>
                     <div
-                      className="w-full max-w-[52px] rounded-t-xl bg-gradient-to-t from-[#5c2e13] via-[#a6632c] to-[#e09132] transition-all"
+                      className="w-full max-w-[52px] rounded-t-xl bg-gradient-to-t from-[#263c2e] via-[#a6632c] to-[#e89a48] transition-all"
                       style={{ height: `${heightPct}%` }}
                     />
                     <span className="text-[11px] font-mono text-white/50">{bar.day}</span>
@@ -1077,7 +1077,7 @@ export const StudioSettingsView = () => {
             type="checkbox"
             checked={form.openToCollaborate}
             onChange={e => setForm({ ...form, openToCollaborate: e.target.checked })}
-            className="w-4 h-4 accent-[#e09132] rounded"
+            className="w-4 h-4 accent-[#e89a48] rounded"
           />
           <span className="text-xs font-bold text-white">
             Open to Collaborate{' '}
@@ -1092,20 +1092,20 @@ export const StudioSettingsView = () => {
       {/* Intelligent Features Status */}
       <div className="studio-card studio-card-highlight p-6 sm:p-8 space-y-2.5 text-xs">
         <div className="flex items-center space-x-2">
-          <Sparkles className="w-4 h-4 text-[#e09132]" />
+          <Sparkles className="w-4 h-4 text-[#e89a48]" />
           <h3 className="font-display uppercase text-2xl text-white">AI Songwriting &amp; DSP Engine</h3>
         </div>
         <p className="text-white/70">
           Active Provider:{' '}
-          <strong className="font-mono text-[#e09132]">{aiStatus?.provider || 'local'}</strong>{' '}
+          <strong className="font-mono text-[#e89a48]">{aiStatus?.provider || 'local'}</strong>{' '}
           <span className="font-mono text-white/45">({aiStatus?.model || 'built-in'})</span>.
         </p>
         {!aiStatus?.configured && (
           <p className="text-[11px] text-white/50 leading-relaxed">
             Built-in offline rhyme, lyrics, title, mood, conflict-blend, and WAV BPM/key DSP engines are active. To enable cloud LLM generation, set{' '}
-            <code className="bg-black/40 border border-white/10 text-[#f3ede3] px-1.5 py-0.5 rounded">GEMINI_API_KEY</code> or{' '}
-            <code className="bg-black/40 border border-white/10 text-[#f3ede3] px-1.5 py-0.5 rounded">OPENAI_API_KEY</code> in your server{' '}
-            <code className="bg-black/40 border border-white/10 text-[#f3ede3] px-1.5 py-0.5 rounded">.env</code> file.
+            <code className="bg-black/40 border border-white/10 text-[#f4f6f5] px-1.5 py-0.5 rounded">GEMINI_API_KEY</code> or{' '}
+            <code className="bg-black/40 border border-white/10 text-[#f4f6f5] px-1.5 py-0.5 rounded">OPENAI_API_KEY</code> in your server{' '}
+            <code className="bg-black/40 border border-white/10 text-[#f4f6f5] px-1.5 py-0.5 rounded">.env</code> file.
           </p>
         )}
       </div>
@@ -1124,44 +1124,44 @@ export const StudioHelpView = () => (
       subtitle="Learn how branching, commit graphs, multitrack mixdowns, and pull requests work in FriendJam."
     />
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs sm:text-sm leading-relaxed">
-      <div className="studio-card p-6 space-y-2 hover:border-[#e09132]/40">
+      <div className="studio-card p-6 space-y-2 hover:border-[#e89a48]/40">
         <span className="editorial-eyebrow">01 / Git Flow</span>
         <h3 className="font-display uppercase text-2xl text-white flex items-center space-x-2">
-          <GitBranch className="w-4 h-4 text-[#e09132]" />
+          <GitBranch className="w-4 h-4 text-[#e89a48]" />
           <span>Branching Songs</span>
         </h3>
         <p className="text-white/60">
-          The <code className="text-[#f3ede3] bg-black/40 px-1.5 py-0.5 rounded">main</code> branch holds your approved mix. Create a branch like <code className="text-[#f3ede3] bg-black/40 px-1.5 py-0.5 rounded">vocals/harmony-take</code> to experiment freely without altering <code className="text-[#f3ede3] bg-black/40 px-1.5 py-0.5 rounded">main</code>.
+          The <code className="text-[#f4f6f5] bg-black/40 px-1.5 py-0.5 rounded">main</code> branch holds your approved mix. Create a branch like <code className="text-[#f4f6f5] bg-black/40 px-1.5 py-0.5 rounded">vocals/harmony-take</code> to experiment freely without altering <code className="text-[#f4f6f5] bg-black/40 px-1.5 py-0.5 rounded">main</code>.
         </p>
       </div>
-      <div className="studio-card p-6 space-y-2 hover:border-[#e09132]/40">
+      <div className="studio-card p-6 space-y-2 hover:border-[#e89a48]/40">
         <span className="editorial-eyebrow">02 / Stems</span>
         <h3 className="font-display uppercase text-2xl text-white flex items-center space-x-2">
-          <Music className="w-4 h-4 text-[#e09132]" />
+          <Music className="w-4 h-4 text-[#e89a48]" />
           <span>Non-Destructive Takes</span>
         </h3>
         <p className="text-white/60">
           Every uploaded take is magic-byte verified and preserved immutably. Use A/B cycling to compare takes, pan in stereo via Web Audio API, and export a real stereo WAV mixdown.
         </p>
       </div>
-      <div className="studio-card p-6 space-y-2 hover:border-[#e09132]/40">
+      <div className="studio-card p-6 space-y-2 hover:border-[#e89a48]/40">
         <span className="editorial-eyebrow">03 / Lyrics</span>
         <h3 className="font-display uppercase text-2xl text-white flex items-center space-x-2">
-          <Sliders className="w-4 h-4 text-[#e09132]" />
+          <Sliders className="w-4 h-4 text-[#e89a48]" />
           <span>Real-Time Co-Writing</span>
         </h3>
         <p className="text-white/60">
           Multiple writers see each other live with cursor line badges. Divergent edits trigger 3-way conflict detection with optional AI-assisted blending so zero words are ever lost.
         </p>
       </div>
-      <div className="studio-card p-6 space-y-2 hover:border-[#e09132]/40">
+      <div className="studio-card p-6 space-y-2 hover:border-[#e89a48]/40">
         <span className="editorial-eyebrow">04 / Review</span>
         <h3 className="font-display uppercase text-2xl text-white flex items-center space-x-2">
-          <CheckCircle className="w-4 h-4 text-[#e09132]" />
+          <CheckCircle className="w-4 h-4 text-[#e89a48]" />
           <span>Protected Pull Requests</span>
         </h3>
         <p className="text-white/60">
-          Open a PR to merge a branch into <code className="text-[#f3ede3] bg-black/40 px-1.5 py-0.5 rounded">main</code>. Reviewers inspect split lyrics diffs and audio stem deltas before owners/maintainers merge safely.
+          Open a PR to merge a branch into <code className="text-[#f4f6f5] bg-black/40 px-1.5 py-0.5 rounded">main</code>. Reviewers inspect split lyrics diffs and audio stem deltas before owners/maintainers merge safely.
         </p>
       </div>
     </div>

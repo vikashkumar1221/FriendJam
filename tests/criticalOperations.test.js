@@ -354,3 +354,272 @@ test('Scenario 9: End-to-end API integration (auth, private repo protection, bra
     await disconnectDB();
   }
 });
+
+test('Scenario 10: Full artist collaboration lifecycle (onboarding, follow, invite, tasks, credits, agreements, chat, signed URLs, password reset)', async () => {
+  const { connectDB, disconnectDB } = require('../server/config/db');
+  const { seedInitialData } = require('../server/seeds/seedData');
+  const { server } = require('../server/index');
+
+  await connectDB();
+  await seedInitialData();
+
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Register two brand-new test artists (Vikash2 & Maya2)
+    const regA = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'test_producer_e2e',
+        email: 'producer_e2e@friendjam.test',
+        password: 'Password123!',
+        displayName: 'E2E Producer',
+        primaryRole: 'Music Producer'
+      })
+    });
+    assert.equal(regA.status, 201);
+    const { token: prodToken, verificationToken } = await regA.json();
+    assert.ok(verificationToken);
+
+    // Verify email
+    const verRes = await fetch(`${baseUrl}/api/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: verificationToken })
+    });
+    assert.equal(verRes.status, 200);
+    assert.equal((await verRes.json()).user.emailVerified, true);
+
+    // Complete multi-role onboarding
+    const onboardRes = await fetch(`${baseUrl}/api/auth/onboarding`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({
+        roles: ['Music Producer', 'Composer', 'Mixing Engineer'],
+        genres: ['Indie', 'Ambient'],
+        languages: ['Hindi', 'English'],
+        software: ['Ableton Live'],
+        yearsExperience: 4,
+        collaborationType: 'revenue_share'
+      })
+    });
+    assert.equal(onboardRes.status, 200);
+    const onboarded = (await onboardRes.json()).user;
+    assert.equal(onboarded.onboardingCompleted, true);
+    assert.equal(onboarded.roles.length, 3);
+
+    const regB = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'test_vocalist_e2e',
+        email: 'vocalist_e2e@friendjam.test',
+        password: 'Password123!',
+        displayName: 'E2E Vocalist',
+        primaryRole: 'Singer'
+      })
+    });
+    assert.equal(regB.status, 201);
+    const { token: vocToken } = await regB.json();
+
+    // 2. Producer creates a private project open for vocalist
+    const createRes = await fetch(`${baseUrl}/api/repos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({
+        name: 'Monsoon Echoes E2E',
+        description: 'Atmospheric nocturnal track',
+        genre: 'Ambient',
+        language: 'Hindi',
+        visibility: 'private',
+        collaborationStatus: 'open',
+        collaborationType: 'revenue_share',
+        downloadPermission: 'members',
+        remixPermission: 'members',
+        lookingFor: 'Singer, Lyricist'
+      })
+    });
+    assert.equal(createRes.status, 201);
+    const { repository: project } = await createRes.json();
+    assert.equal(project.language, 'Hindi');
+    assert.equal(project.credits.length, 1);
+
+    // 3. Unauthorized vocalist cannot read project chat or private repo
+    const denyChat = await fetch(`${baseUrl}/api/collab/repos/${project._id}/chat`, {
+      headers: { Authorization: `Bearer ${vocToken}` }
+    });
+    assert.equal(denyChat.status, 403);
+
+    // 4. Vocalist follows & saves producer
+    const followRes = await fetch(`${baseUrl}/api/auth/users/test_producer_e2e/follow`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${vocToken}` }
+    });
+    assert.equal(followRes.status, 200);
+    assert.equal((await followRes.json()).isFollowing, true);
+
+    const saveArtRes = await fetch(`${baseUrl}/api/auth/users/test_producer_e2e/save`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${vocToken}` }
+    });
+    assert.equal(saveArtRes.status, 200);
+    assert.equal((await saveArtRes.json()).isSaved, true);
+
+    // 5. Producer invites vocalist to project -> vocalist accepts
+    const invRes = await fetch(`${baseUrl}/api/collab/invitations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({
+        repositoryId: project._id,
+        inviteeUsername: 'test_vocalist_e2e',
+        role: 'Lead Vocalist',
+        memberRole: 'contributor',
+        message: 'Would love your vocals on the chorus!',
+        collaborationType: 'revenue_share'
+      })
+    });
+    assert.equal(invRes.status, 201);
+    const { invitation } = await invRes.json();
+
+    const accRes = await fetch(`${baseUrl}/api/collab/invitations/${invitation._id}/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vocToken}` },
+      body: JSON.stringify({ action: 'accept' })
+    });
+    assert.equal(accRes.status, 200);
+
+    // 6. Now vocalist can access project chat & post a message
+    const chatPost = await fetch(`${baseUrl}/api/collab/repos/${project._id}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vocToken}` },
+      body: JSON.stringify({ content: 'Excited to record the chorus!' })
+    });
+    assert.equal(chatPost.status, 201);
+
+    // 7. Create a task assigned to vocalist & transition status
+    const taskRes = await fetch(`${baseUrl}/api/collab/repos/${project._id}/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({
+        title: 'Record chorus vocals',
+        assignedUsername: 'test_vocalist_e2e',
+        priority: 'high',
+        timestampSeconds: 42
+      })
+    });
+    assert.equal(taskRes.status, 201);
+    const { task } = await taskRes.json();
+
+    const taskUpd = await fetch(`${baseUrl}/api/collab/repos/${project._id}/tasks/${task._id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vocToken}` },
+      body: JSON.stringify({ status: 'in_progress' })
+    });
+    assert.equal(taskUpd.status, 200);
+    assert.equal((await taskUpd.json()).task.status, 'in_progress');
+
+    // 8. Add credit for vocalist & vocalist confirms it
+    const credRes = await fetch(`${baseUrl}/api/collab/repos/${project._id}/credits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({ username: 'test_vocalist_e2e', role: 'Lead Vocalist', contribution: 'Chorus & harmonies' })
+    });
+    assert.equal(credRes.status, 201);
+    const credits = (await credRes.json()).credits;
+    const vocCredit = credits.find(c => c.role === 'Lead Vocalist');
+    assert.ok(vocCredit);
+
+    const confRes = await fetch(`${baseUrl}/api/collab/repos/${project._id}/credits/${vocCredit._id}/confirm`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${vocToken}` }
+    });
+    assert.equal(confRes.status, 200);
+    assert.equal((await confRes.json()).credit.confirmed, true);
+
+    // 9. Propose split agreement & vocalist accepts
+    const agRes = await fetch(`${baseUrl}/api/collab/repos/${project._id}/agreements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({
+        title: 'Monsoon Split v1',
+        splits: [
+          { username: 'test_producer_e2e', percentage: 50, role: 'Producer' },
+          { username: 'test_vocalist_e2e', percentage: 50, role: 'Vocalist' }
+        ]
+      })
+    });
+    assert.equal(agRes.status, 201);
+    const agreement = (await agRes.json()).agreements[0];
+
+    const agAcc = await fetch(`${baseUrl}/api/collab/repos/${project._id}/agreements/${agreement._id}/accept`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${vocToken}` }
+    });
+    assert.equal(agAcc.status, 200);
+
+    // 10. Timestamp comment post -> edit -> reply
+    const cmtRes = await fetch(`${baseUrl}/api/repos/${project._id}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({ resourceType: 'audio_timestamp', timestampSeconds: 24, content: 'Lower guitar slightly' })
+    });
+    assert.equal(cmtRes.status, 201);
+    const { comment } = await cmtRes.json();
+
+    const cmtEdit = await fetch(`${baseUrl}/api/repos/${project._id}/comments/${comment._id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({ content: 'Lower acoustic guitar by 2dB' })
+    });
+    assert.equal(cmtEdit.status, 200);
+    assert.ok((await cmtEdit.json()).comment.editedAt);
+
+    // 11. Signed expiring audio URL generation
+    const signRes = await fetch(`${baseUrl}/api/collab/signed-audio`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${prodToken}` },
+      body: JSON.stringify({ audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav' })
+    });
+    assert.equal(signRes.status, 200);
+    assert.ok((await signRes.json()).signedUrl.includes('sig='));
+
+    // 12. Forgot password & reset password flow
+    const fpRes = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'vocalist_e2e@friendjam.test' })
+    });
+    assert.equal(fpRes.status, 200);
+    const { resetToken } = await fpRes.json();
+    assert.ok(resetToken);
+
+    const rpRes = await fetch(`${baseUrl}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: resetToken, newPassword: 'NewPassword456!' })
+    });
+    assert.equal(rpRes.status, 200);
+
+    const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login: 'test_vocalist_e2e', password: 'NewPassword456!' })
+    });
+    assert.equal(newLogin.status, 200);
+
+    // 13. Safety report submission
+    const repRes = await fetch(`${baseUrl}/api/collab/reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vocToken}` },
+      body: JSON.stringify({ targetType: 'project', targetRepoId: project._id, reason: 'Test report' })
+    });
+    assert.equal(repRes.status, 201);
+  } finally {
+    if (server.closeAllConnections) server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    await disconnectDB();
+  }
+});

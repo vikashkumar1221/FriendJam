@@ -32,8 +32,8 @@ export const SongWaveform = ({
         url: getAudioStreamUrl(audioUrl),
         height,
         waveColor: 'rgba(255, 255, 255, 0.22)',
-        progressColor: '#e09132',
-        cursorColor: '#f3ede3',
+        progressColor: '#e89a48',
+        cursorColor: '#f4f6f5',
         cursorWidth: 2,
         barWidth: 2,
         barGap: 2,
@@ -95,7 +95,7 @@ export const SongWaveform = ({
           return (
             <span
               key={idx}
-              className={`flex-1 rounded-full transition-colors ${played ? 'bg-[#e09132]' : 'bg-white/20'}`}
+              className={`flex-1 rounded-full transition-colors ${played ? 'bg-[#e89a48]' : 'bg-white/20'}`}
               style={{ height: `${Math.max(12, Math.min(100, Math.round(val * 95)))}%` }}
             />
           );

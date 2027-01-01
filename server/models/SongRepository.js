@@ -25,13 +25,13 @@ const songRepositorySchema = new mongoose.Schema({
   },
   bpm: {
     type: Number,
-    default: 120,
+    default: null,
     min: 20,
     max: 300
   },
   keySignature: {
     type: String,
-    default: 'C Major',
+    default: '',
     trim: true
   },
   timeSignature: {
@@ -55,13 +55,71 @@ const songRepositorySchema = new mongoose.Schema({
   },
   collaborationStatus: {
     type: String,
-    enum: ['open', 'closed'],
+    enum: ['open', 'invite_only', 'closed', 'completed'],
     default: 'open'
+  },
+  collaborationType: {
+    type: String,
+    enum: ['free', 'paid', 'revenue_share', 'negotiable'],
+    default: 'free'
+  },
+  collaborationDescription: {
+    type: String,
+    default: '',
+    maxlength: 1000
+  },
+  collaborationDeadline: {
+    type: Date,
+    default: null
+  },
+  language: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 40
+  },
+  downloadPermission: {
+    type: String,
+    enum: ['public', 'members', 'none'],
+    default: 'members'
+  },
+  remixPermission: {
+    type: String,
+    enum: ['public', 'members', 'none'],
+    default: 'public'
+  },
+  isDraft: {
+    type: Boolean,
+    default: false
   },
   lookingFor: [{
     type: String,
     trim: true,
     maxlength: 40
+  }],
+  credits: [{
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    role: { type: String, required: true, trim: true, maxlength: 60 },
+    contribution: { type: String, default: '', trim: true, maxlength: 200 },
+    confirmed: { type: Boolean, default: false },
+    confirmedAt: { type: Date, default: null },
+    addedAt: { type: Date, default: Date.now }
+  }],
+  agreements: [{
+    version: { type: Number, default: 1 },
+    title: { type: String, default: 'Collaboration Split Proposal', trim: true, maxlength: 120 },
+    notes: { type: String, default: '', maxlength: 1500 },
+    splits: [{
+      user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      name: { type: String, required: true, trim: true, maxlength: 80 },
+      role: { type: String, default: '', trim: true, maxlength: 60 },
+      percentage: { type: Number, required: true, min: 0, max: 100 },
+      accepted: { type: Boolean, default: false },
+      acceptedAt: { type: Date, default: null }
+    }],
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    createdAt: { type: Date, default: Date.now }
   }],
   forkedFrom: {
     type: mongoose.Schema.Types.ObjectId,

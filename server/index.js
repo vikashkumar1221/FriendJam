@@ -32,7 +32,9 @@ const pullRequestRoutes = require('./routes/pullRequestRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const messageRoutes = require('./routes/messageRoutes');
+const collabRoutes = require('./routes/collabRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
@@ -107,6 +109,17 @@ app.get('/uploads/audio/:filename', optionalAuth, async (req, res) => {
         }
       }
       if (!allowed) {
+        // Allow short-lived HMAC-signed URLs issued by /api/collab/signed-audio
+        const exp = Number(req.query.exp);
+        const sig = String(req.query.sig || '');
+        if (exp && sig && exp > Math.floor(Date.now() / 1000)) {
+          const expected = crypto.createHmac('sha256', JWT_SECRET).update(`${safeFilename}:${exp}`).digest('hex');
+          if (sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+            allowed = true;
+          }
+        }
+      }
+      if (!allowed) {
         return res.status(403).json({ error: 'Access denied: This audio belongs to a private repository.' });
       }
     }
@@ -172,6 +185,7 @@ app.use('/api/repos', pullRequestRoutes);
 app.use('/api/repos', commentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/messages', messageRoutes);
+app.use('/api/collab', collabRoutes);
 app.use('/api/ai', aiRoutes);
 
 // Health check endpoint

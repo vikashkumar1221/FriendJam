@@ -98,9 +98,9 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
     <div className="space-y-6">
       
       {/* Top Bar */}
-      <div className="bg-[#171310] p-4 sm:p-5 rounded-3xl border border-white/10 shadow-soft flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+      <div className="bg-[#121a15]/60 backdrop-blur-xl p-4 sm:p-5 rounded-3xl border border-white/10 shadow-soft flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
         <div className="flex items-center space-x-2">
-          <GitBranch className="w-4 h-4 text-[#e09132]" />
+          <GitBranch className="w-4 h-4 text-[#e89a48]" />
           <span className="font-bold uppercase text-white">
             BRANCH REGISTRY ({branches.length} BRANCHES)
           </span>
@@ -112,7 +112,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
               setShowCompareModal(true);
               if (compareBase && compareHead) handleRunCompare();
             }}
-            className="px-3.5 py-1.5 rounded-full border border-white/15 bg-[#171310] hover:bg-[#221b16] text-white/85 font-medium flex items-center space-x-1.5 transition-colors shadow-sm"
+            className="px-3.5 py-1.5 rounded-full border border-white/15 bg-[#121a15]/60 backdrop-blur-xl hover:bg-[#221b16] text-white/85 font-medium flex items-center space-x-1.5 transition-colors shadow-sm"
           >
             <GitCompare className="w-3.5 h-3.5" />
             <span>Compare Branches</span>
@@ -129,8 +129,8 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
       </div>
 
       {/* Branches Table */}
-      <div className="bg-[#171310] rounded-3xl border border-white/10 shadow-soft overflow-hidden text-xs">
-        <div className="p-4 bg-[#0e0c0a] border-b border-white/10 flex items-center justify-between font-bold uppercase text-[11px] text-white/50 font-mono">
+      <div className="bg-[#121a15]/60 backdrop-blur-xl rounded-3xl border border-white/10 shadow-soft overflow-hidden text-xs">
+        <div className="p-4 bg-[#0b0f0d] border-b border-white/10 flex items-center justify-between font-bold uppercase text-[11px] text-white/50 font-mono">
           <span>BRANCH IDENTIFIER</span>
           <div className="flex space-x-12 pr-6">
             <span>PROTECTION</span>
@@ -147,19 +147,19 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
             return (
               <div 
                 key={branch._id || branch.name}
-                className={`p-4 flex items-center justify-between hover:bg-[#0e0c0a] transition-colors ${
- isCurrent ? 'bg-[#26160b]' : 'bg-[#171310]'
+                className={`p-4 flex items-center justify-between hover:bg-[#0b0f0d] transition-colors ${
+ isCurrent ? 'bg-[#1a2820]/75' : 'bg-[#121a15]/60 backdrop-blur-xl'
  }`}
               >
                 <div className="flex items-center space-x-3.5">
-                  <div className="w-8 h-8 rounded-full bg-[#1f1814] flex items-center justify-center text-[#e09132]">
+                  <div className="w-8 h-8 rounded-full bg-[#1f1814] flex items-center justify-center text-[#e89a48]">
                     <GitBranch className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-sm text-white font-mono">{branch.name}</span>
                       {isCurrent && (
-                        <span className="bg-[#e09132] text-[#0e0c0a] px-2 py-0.5 rounded-full text-[10px] font-bold font-mono">
+                        <span className="bg-[#e89a48] text-[#0b0f0d] px-2 py-0.5 rounded-full text-[10px] font-bold font-mono">
                           CURRENT
                         </span>
                       )}
@@ -195,7 +195,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
                     {!isCurrent && (
                       <button
                         onClick={() => onSwitchBranch && onSwitchBranch(branch.name)}
-                        className="px-3 py-1 rounded-full border border-white/15 bg-[#171310] hover:bg-[#221b16] text-[11px] font-bold text-white transition-colors"
+                        className="px-3 py-1 rounded-full border border-white/15 bg-[#121a15]/60 backdrop-blur-xl hover:bg-[#221b16] text-[11px] font-bold text-white transition-colors"
                       >
                         Switch
                       </button>
@@ -222,7 +222,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
       {/* Create Branch Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#171310] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs font-sans">
+          <div className="bg-[#121a15]/60 backdrop-blur-xl max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs font-sans">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <span className="font-bold uppercase tracking-wider text-white font-mono">
                 CREATE NEW BRANCH
@@ -253,7 +253,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
                 <select
                   value={fromBranch}
                   onChange={e => setFromBranch(e.target.value)}
-                  className="studio-input w-full bg-[#171310] font-mono text-xs"
+                  className="studio-input w-full bg-[#121a15]/60 backdrop-blur-xl font-mono text-xs"
                 >
                   {branches.map(b => (
                     <option key={b.name} value={b.name}>{b.name}</option>
@@ -282,7 +282,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
       {/* Compare Branches Modal */}
       {showCompareModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#171310] max-w-2xl w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs font-sans max-h-[85vh] overflow-y-auto">
+          <div className="bg-[#121a15]/60 backdrop-blur-xl max-w-2xl w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs font-sans max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <span className="font-bold uppercase tracking-wider text-white font-mono">
                 BRANCH COMPARISON TOOL
@@ -301,7 +301,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
                 <select
                   value={compareBase}
                   onChange={e => setCompareBase(e.target.value)}
-                  className="studio-input w-full bg-[#171310] text-xs font-mono"
+                  className="studio-input w-full bg-[#121a15]/60 backdrop-blur-xl text-xs font-mono"
                 >
                   {branches.map(b => (
                     <option key={b.name} value={b.name}>{b.name}</option>
@@ -314,7 +314,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
                 <select
                   value={compareHead}
                   onChange={e => setCompareHead(e.target.value)}
-                  className="studio-input w-full bg-[#171310] text-xs font-mono"
+                  className="studio-input w-full bg-[#121a15]/60 backdrop-blur-xl text-xs font-mono"
                 >
                   {branches.map(b => (
                     <option key={b.name} value={b.name}>{b.name}</option>
@@ -343,7 +343,7 @@ export const BranchManager = ({ repo, currentBranch, onSwitchBranch, userRole })
 
                 <div className="space-y-1">
                   <span className="font-bold text-white uppercase block text-[11px]">AUDIO STEMS DELTA:</span>
-                  <div className="border border-white/10 rounded-2xl p-3 bg-[#171310] space-y-1 text-xs">
+                  <div className="border border-white/10 rounded-2xl p-3 bg-[#121a15]/60 backdrop-blur-xl space-y-1 text-xs">
                     <div>New Stems Added: {compareResult.trackComparison?.addedTracks?.length || 0}</div>
                     <div>Stems Modified / Takes Added: {compareResult.trackComparison?.modifiedTracks?.length || 0}</div>
                   </div>

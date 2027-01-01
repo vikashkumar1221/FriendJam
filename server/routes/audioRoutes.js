@@ -119,9 +119,11 @@ globalSongsRouter.get('/playable', optionalAuth, async (req, res) => {
       myIds.forEach(id => allowedIds.add(id));
     }
 
+    const includeStems = req.query.includeStems === 'true';
     const filter = {
       repository: { $in: Array.from(allowedIds).map(id => new mongoose.Types.ObjectId(id)) },
       isDeleted: false,
+      ...(includeStems ? {} : { recordType: 'song' }),
       'takes.0': { $exists: true }
     };
 
@@ -130,12 +132,12 @@ globalSongsRouter.get('/playable', optionalAuth, async (req, res) => {
       if (allowedIds.has(rid)) filter.repository = new mongoose.Types.ObjectId(rid);
     }
 
-    // Prefer uploaded full songs first, followed by active stem recordings so the player always has real audio
+    // Return genuine uploaded songs only by default (never disguise dummy/scratch stems as songs!)
     const assets = await Asset.find(filter)
       .populate({ path: 'repository', select: 'name slug genre visibility owner', populate: { path: 'owner', select: 'username displayName' } })
       .populate('takes.uploadedBy', 'username displayName avatar')
       .populate('uploadedBy', 'username displayName avatar')
-      .sort({ recordType: -1, updatedAt: -1 })
+      .sort({ updatedAt: -1 })
       .limit(80);
 
     const songs = assets

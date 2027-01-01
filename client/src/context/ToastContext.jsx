@@ -32,11 +32,11 @@ export const ToastProvider = ({ children }) => {
       <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-2 sm:px-0">
         {toasts.map(t => {
           const styles = {
-            success: 'bg-emerald-950/95 border-emerald-700 text-emerald-50',
-            error: 'bg-red-950/95 border-red-700 text-red-50',
-            warning: 'bg-amber-950/95 border-amber-700 text-amber-50',
-            info: 'bg-[#2a1f1a]/95 border-[#6e5243] text-[#f3e9dc]'
-          }[t.type] || 'bg-[#2a1f1a]/95 border-[#6e5243] text-[#f3e9dc]';
+            success: 'bg-[#101c15]/92 border-emerald-400/35 text-emerald-50',
+            error: 'bg-[#211214]/92 border-rose-400/35 text-rose-50',
+            warning: 'bg-[#1f1a10]/92 border-[#e89a48]/40 text-amber-50',
+            info: 'bg-[#111914]/92 border-white/15 text-[#f4f6f5]'
+          }[t.type] || 'bg-[#111914]/92 border-white/15 text-[#f4f6f5]';
 
           const Icon = {
             success: CheckCircle2,

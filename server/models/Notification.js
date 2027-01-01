@@ -32,9 +32,17 @@ const notificationSchema = new mongoose.Schema({
       'collab_request',
       'collab_accepted',
       'collab_declined',
+      'project_invitation',
+      'invitation_accepted',
+      'invitation_declined',
       'repo_forked',
       'comment_added',
-      'mention'
+      'comment_reply',
+      'mention',
+      'new_follower',
+      'task_assigned',
+      'credit_updated',
+      'message_received'
     ],
     required: true
   },

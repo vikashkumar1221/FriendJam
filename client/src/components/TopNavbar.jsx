@@ -115,36 +115,36 @@ export const TopNavbar = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[#0b0907]/55 backdrop-blur-2xl border-b border-white/[0.06] px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
+    <header className="sticky top-0 z-30 bg-[#090e0b]/45 backdrop-blur-2xl border-b border-white/[0.08] px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
       
       {/* Left: Mobile menu + clean breadcrumb + spacious liquid search */}
       <div className="flex items-center gap-4 flex-1 min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="lg:hidden p-2 rounded-full liquid-pill text-white/80 hover:text-white flex-shrink-0 cursor-pointer"
+          className="lg:hidden p-2 rounded-full elixara-pill text-white/80 hover:text-white flex-shrink-0 cursor-pointer"
           title="Toggle Navigation Menu"
         >
           <Menu className="w-4 h-4" />
         </button>
 
         {/* Subtle current-section pill instead of duplicate nav links */}
-        <span className="hidden md:inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/45 whitespace-nowrap flex-shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#e09132]" />
-          <span className="text-white/80">{navLabels[activeNav] || 'Studio'}</span>
+        <span className="hidden md:inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/50 whitespace-nowrap flex-shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#e89a48]" />
+          <span className="text-white/85">{navLabels[activeNav] || 'Studio'}</span>
         </span>
 
         {/* Spacious Liquid-Glass Global Search Bar */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-3.5 h-3.5 text-white/40 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-white/45 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             id="studio-search-input"
             type="text"
             value={searchQuery}
             onChange={e => onSearch && onSearch(e.target.value)}
             placeholder="Search songs, genres, artists..."
-            className="w-full pl-10 pr-14 py-2 liquid-pill rounded-full text-xs text-white placeholder-white/35 focus:outline-none focus:border-[#e09132]/60 focus:bg-white/[0.07] transition-all"
+            className="w-full pl-10 pr-14 py-2 elixara-pill rounded-full text-xs text-white placeholder-white/40 focus:outline-none focus:border-white/35 transition-all"
           />
-          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[9px] font-mono text-white/40 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.08] border border-white/15 text-[9px] font-mono text-white/45 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
             ⌘K
           </kbd>
         </div>
@@ -156,7 +156,7 @@ export const TopNavbar = ({
         {/* Messages Button */}
         <button
           onClick={onToggleMessages}
-          className="w-9 h-9 rounded-full liquid-pill flex items-center justify-center hover:border-[#e09132]/60 hover:text-[#e09132] text-white/75 transition-all cursor-pointer"
+          className="w-9 h-9 rounded-full elixara-pill flex items-center justify-center hover:border-white/35 hover:text-white text-white/75 transition-all cursor-pointer"
           title="Messages"
         >
           <MessageSquare className="w-4 h-4" />
@@ -166,19 +166,19 @@ export const TopNavbar = ({
         <div className="relative">
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className="w-9 h-9 rounded-full liquid-pill flex items-center justify-center hover:border-[#e09132]/60 hover:text-[#e09132] text-white/75 transition-all relative cursor-pointer"
+            className="w-9 h-9 rounded-full elixara-pill flex items-center justify-center hover:border-white/35 hover:text-white text-white/75 transition-all relative cursor-pointer"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#e09132] border-2 border-[#0e0c0a]" />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#e89a48] border-2 border-[#0b0f0d]" />
             )}
           </button>
 
           {showNotifs && (
-            <div className="absolute right-0 mt-3 w-80 liquid-glass bg-[#130f0d]/85 rounded-3xl z-50 p-4 text-xs text-white">
+            <div className="absolute right-0 mt-3 w-80 elixara-glass-active rounded-3xl z-50 p-4 text-xs text-white">
               <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2 px-1">
-                <span className="font-bold font-mono uppercase tracking-[0.16em] text-[10px] text-[#e09132]">
+                <span className="font-bold font-mono uppercase tracking-[0.16em] text-[10px] text-[#e89a48]">
                   Activity [{unreadCount} unread]
                 </span>
                 {unreadCount > 0 && (
@@ -191,20 +191,20 @@ export const TopNavbar = ({
                 )}
               </div>
 
-              <div className="max-h-64 overflow-y-auto space-y-1.5">
+              <div className="max-h-64 overflow-y-auto space-y-1.5 no-scrollbar">
                 {notifications.length === 0 ? (
-                  <div className="p-4 text-center text-white/40 text-xs font-mono">
+                  <div className="p-4 text-center text-white/45 text-xs font-mono">
                     No new notifications.
                   </div>
                 ) : (
                   notifications.map(n => (
                     <div 
                       key={n._id}
-                      className={`p-2.5 rounded-xl border text-[11px] ${
-                        n.isRead ? 'bg-[#0e0c0a]/60 border-white/10' : 'bg-[#26160b] border-[#e09132]/35'
+                      className={`p-2.5 rounded-2xl border text-[11px] ${
+                        n.isRead ? 'bg-black/20 border-white/10' : 'bg-white/10 border-[#e89a48]/40'
                       }`}
                     >
-                      <div className="font-bold flex items-center justify-between text-white">
+                      <div className="font-semibold flex items-center justify-between text-white">
                         <span>{n.title}</span>
                         <span className="text-[9px] font-mono text-white/45">
                           {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -223,14 +223,14 @@ export const TopNavbar = ({
         <div className="relative">
           <button
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center space-x-2.5 p-1 pl-1.5 pr-3.5 rounded-full liquid-pill hover:border-[#e09132]/50 transition-all cursor-pointer"
+            className="flex items-center space-x-2.5 p-1 pl-1.5 pr-3.5 rounded-full elixara-pill hover:border-white/35 transition-all cursor-pointer"
           >
-            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#7d4018] to-[#e09132] text-white font-display text-sm flex items-center justify-center">
+            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#2e4428] to-[#567a48] text-white font-semibold text-xs flex items-center justify-center border border-white/20">
               {user?.username?.[0]?.toUpperCase() || 'V'}
             </div>
 
             <div className="text-left hidden md:block">
-              <div className="font-bold text-xs leading-none text-white">
+              <div className="font-medium text-xs leading-none text-white">
                 {user?.displayName || 'Vikash'}
               </div>
             </div>
@@ -240,16 +240,16 @@ export const TopNavbar = ({
 
           {/* User Persona Switcher & Logout Dropdown */}
           {showUserMenu && (
-            <div className="absolute right-0 mt-3 w-80 liquid-glass bg-[#130f0d]/90 rounded-3xl z-50 p-3.5 text-xs space-y-2.5 text-white">
+            <div className="absolute right-0 mt-3 w-80 elixara-glass-active rounded-3xl z-50 p-3.5 text-xs space-y-2.5 text-white">
               
               {/* Public Portfolio Header Action */}
-              <div className="p-3 bg-gradient-to-br from-[#26160b] to-[#14110e] rounded-xl border border-[#e09132]/30 space-y-2">
+              <div className="p-3 bg-white/[0.06] rounded-2xl border border-white/15 space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-bold text-white text-xs leading-none">
+                    <p className="font-semibold text-white text-xs leading-none">
                       {user?.displayName || 'Vikash'}
                     </p>
-                    <p className="text-[10px] font-mono text-[#e09132] mt-1">
+                    <p className="text-[10px] font-mono text-[#e89a48] mt-1">
                       @{user?.username} · {user?.primaryRole || 'Musician'}
                     </p>
                   </div>
@@ -261,7 +261,7 @@ export const TopNavbar = ({
                       setShowUserMenu(false);
                       if (onViewProfile) onViewProfile(user?.username);
                     }}
-                    className="flex-1 bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132] hover:text-white py-1.5 px-3 rounded-full font-bold text-[10px] font-mono uppercase tracking-[0.1em] text-center transition-colors cursor-pointer"
+                    className="flex-1 bg-white text-[#111613] hover:bg-white/90 py-1.5 px-3 rounded-full font-semibold text-[11px] text-center transition-colors cursor-pointer"
                   >
                     View Portfolio
                   </button>
@@ -271,7 +271,7 @@ export const TopNavbar = ({
                       navigator.clipboard.writeText(url);
                       toast.success('Public portfolio link copied!');
                     }}
-                    className="p-1.5 rounded-full bg-white/10 border border-white/15 text-white hover:border-[#e09132] transition-colors cursor-pointer"
+                    className="p-1.5 rounded-full elixara-pill text-white hover:border-white/35 transition-colors cursor-pointer"
                     title="Copy Shareable Link"
                   >
                     <Share2 className="w-3.5 h-3.5" />
@@ -280,7 +280,7 @@ export const TopNavbar = ({
               </div>
 
               <div className="px-3 py-1.5 border-b border-white/10">
-                <p className="font-bold font-mono uppercase tracking-[0.18em] text-[10px] text-[#e09132]">
+                <p className="font-bold font-mono uppercase tracking-[0.18em] text-[10px] text-[#e89a48]">
                   Switch Persona
                 </p>
                 <p className="text-white/45 text-[10px] mt-0.5">
@@ -288,23 +288,23 @@ export const TopNavbar = ({
                 </p>
               </div>
 
-              <div className="space-y-1 max-h-56 overflow-y-auto">
+              <div className="space-y-1 max-h-56 overflow-y-auto no-scrollbar">
                 {personas.map(p => (
                   <button
                     key={p.u}
                     onClick={() => handleSwitchAccount(p.u)}
                     disabled={switching}
-                    className={`w-full text-left px-3 py-2 rounded-xl border flex items-center justify-between transition-colors cursor-pointer ${
+                    className={`w-full text-left px-3 py-2 rounded-2xl border flex items-center justify-between transition-colors cursor-pointer ${
                       user?.username === p.u 
-                        ? 'bg-[#e09132]/15 border-[#e09132]/50 text-white font-bold' 
-                        : 'bg-transparent border-transparent hover:bg-white/5 text-white/80'
+                        ? 'bg-white/15 border-white/30 text-white font-semibold' 
+                        : 'bg-transparent border-transparent hover:bg-white/10 text-white/80'
                     }`}
                   >
                     <div>
                       <div className="font-bold font-mono text-[11px]">@{p.u}</div>
                       <div className="text-[10px] text-white/45">{p.role}</div>
                     </div>
-                    {user?.username === p.u && <CheckCircle2 className="w-4 h-4 text-[#e09132]" />}
+                    {user?.username === p.u && <CheckCircle2 className="w-4 h-4 text-[#e89a48]" />}
                   </button>
                 ))}
               </div>
@@ -315,13 +315,13 @@ export const TopNavbar = ({
                     setShowUserMenu(false);
                     if (onViewProfile) onViewProfile(user?.username);
                   }}
-                  className="text-[10px] font-mono text-[#e09132] hover:underline cursor-pointer"
+                  className="text-[10px] font-mono text-[#e89a48] hover:underline cursor-pointer"
                 >
                   My Portfolio →
                 </button>
                 <button
                   onClick={logout}
-                  className="text-rose-400 hover:text-rose-300 font-bold flex items-center space-x-1 cursor-pointer"
+                  className="text-rose-300 hover:text-rose-200 font-semibold flex items-center space-x-1 cursor-pointer"
                 >
                   <LogOut className="w-3 h-3" />
                   <span>Log Out</span>

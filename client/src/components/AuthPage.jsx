@@ -21,6 +21,8 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState('');
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [resetToken, setResetToken] = useState('');
 
   useEffect(() => {
     setAuthMode(initialMode);
@@ -38,14 +40,41 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
   const toggleAuthMode = (mode) => {
     setAuthMode(mode);
     setError('');
-    if (onNavigate) onNavigate(mode === 'register' ? '/signup' : '/login');
+    setInfoMsg('');
+    if (onNavigate && (mode === 'register' || mode === 'login')) {
+      onNavigate(mode === 'register' ? '/signup' : '/login');
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfoMsg('');
     setLoading(true);
     try {
+      if (authMode === 'forgot') {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: formData.email })
+        }).then(r => r.json());
+        if (res.error) throw new Error(res.error);
+        setInfoMsg(res.message + (res.resetToken ? ` (Dev reset token: ${res.resetToken})` : ''));
+        if (res.resetToken) setResetToken(res.resetToken);
+        setAuthMode('reset');
+        return;
+      }
+      if (authMode === 'reset') {
+        const res = await fetch('/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: resetToken, newPassword: formData.password })
+        }).then(r => r.json());
+        if (res.error) throw new Error(res.error);
+        setInfoMsg(res.message || 'Password reset! Please log in.');
+        setAuthMode('login');
+        return;
+      }
       if (authMode === 'login') {
         if (!formData.login || !formData.password) {
           throw new Error('Please enter both username/email and password.');
@@ -85,26 +114,28 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
   const demoMusicians = ['vikash', 'neha', 'maya-vocals', 'sid-guitar', 'arjun-drums'];
 
   return (
-    <div className="min-h-screen w-full bg-[#0e0c0a] text-[#f5f2ed] flex flex-col lg:flex-row font-sans selection:bg-[#e09132] selection:text-white">
+    <div className="min-h-screen w-full bg-[#0b0f0d] text-[#f4f6f5] flex flex-col lg:flex-row font-sans selection:bg-[#e89a48] selection:text-[#0b0f0d] relative overflow-hidden">
 
-      {/* Left Cinematic Crimson Brand Panel */}
-      <div className="relative w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-14 lg:p-20 overflow-hidden bg-[#120905]">
-        <img
-          src="/images/hero_studio.jpg"
-          alt="FriendJam Studio"
-          className="absolute inset-0 w-full h-full object-cover opacity-35 animate-ken-burns"
+      {/* Shared full-bleed nocturnal campsite background behind both panels */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.01]"
+          style={{
+            backgroundImage: `url('/images/elixara-bg.jpg'), radial-gradient(circle at 52% 78%, rgba(232, 154, 72, 0.24) 0%, rgba(46, 68, 40, 0.42) 36%, rgba(11, 15, 13, 1) 76%)`
+          }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#3b1f0e]/65 to-[#0e0c0a]/85" />
-        <div className="absolute -right-24 bottom-12 w-80 h-80 crimson-liquid-blob opacity-55 animate-float-slow pointer-events-none" />
-        <div className="absolute inset-0 editorial-grain opacity-50 pointer-events-none" />
+        <div className="absolute inset-0 elixara-vignette" />
+      </div>
 
+      {/* Left Serene Atmospheric Brand Panel */}
+      <div className="relative z-10 w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-14 lg:p-20">
         <div className="relative z-10 flex items-center justify-between">
           {onBackToHome && (
             <button
               onClick={onBackToHome}
-              className="inline-flex items-center space-x-2 text-xs font-mono uppercase tracking-[0.2em] text-white/75 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center space-x-2 px-4 py-2 rounded-full elixara-pill text-xs font-medium text-white/80 hover:text-white transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 text-[#e09132]" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
           )}
@@ -112,18 +143,16 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
 
         <div className="relative z-10 my-12 lg:my-auto max-w-md space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 text-white">
-              <span className="font-display text-5xl sm:text-6xl tracking-[0.06em] uppercase leading-none">FRIEND</span>
-              <FriendJamEmblem className="w-9 h-6 text-[#e09132]" />
-              <span className="font-display text-5xl sm:text-6xl tracking-[0.06em] uppercase leading-none">JAM</span>
+            <div className="font-editorial text-6xl sm:text-7xl tracking-tight text-white leading-none">
+              friend<span className="italic text-white/80">jam</span>
             </div>
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-white/70">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-white/65">
               Version control for songs, stems &amp; lyrics
             </p>
           </div>
 
-          <blockquote className="pt-5 border-t border-white/20 font-editorial italic text-2xl sm:text-3xl leading-snug text-[#f3ede3]">
-            &ldquo;Music has a way of finding you, even in the darkest of places.&rdquo;
+          <blockquote className="pt-5 border-t border-white/15 font-editorial italic text-2xl sm:text-3xl leading-snug text-[#f4f6f5]/90">
+            &ldquo;Music has a way of finding you, even in the quietest of nights.&rdquo;
           </blockquote>
         </div>
 
@@ -132,26 +161,36 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
         </div>
       </div>
 
-      {/* Right Dark Auth Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-20 bg-[#0e0c0a] relative">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(224, 145, 50,0.1),transparent_45%)] pointer-events-none" />
-
-        <div className="relative z-10 w-full max-w-sm space-y-6">
+      {/* Right Frosted Forest-Glass Auth Form */}
+      <div className="relative z-10 w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-20">
+        <div className="elixara-glass-active rounded-[32px] p-7 sm:p-10 w-full max-w-md space-y-6">
           <div className="space-y-1">
-            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#e09132]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#e89a48]">
               {authMode === 'register' ? 'Join The Collective' : 'Welcome Back'}
             </p>
-            <h2 className="font-display uppercase text-4xl sm:text-5xl tracking-wide text-white leading-none">
-              {authMode === 'register' ? 'Create Account' : 'Log In'}
+            <h2 className="elixara-headline text-3xl sm:text-4xl font-light text-white leading-tight">
+              {authMode === 'register' ? 'Create Account' : authMode === 'forgot' ? 'Reset Password' : authMode === 'reset' ? 'New Password' : 'Log In'}
             </h2>
-            <p className="text-xs text-white/60 pt-1">
-              {authMode === 'register' ? 'Start collaborating on songs and stems.' : 'Enter your darkroom studio workspace.'}
+            <p className="text-xs text-[#b5beb9] pt-1">
+              {authMode === 'register'
+                ? 'Start collaborating on songs and stems.'
+                : authMode === 'forgot'
+                  ? 'Enter your email to receive a reset token.'
+                  : authMode === 'reset'
+                    ? 'Enter your reset token and choose a new password.'
+                    : 'Enter your serene studio workspace.'}
             </p>
           </div>
 
+          {infoMsg && (
+            <div className="p-3 bg-[#101c15]/85 border border-emerald-400/35 rounded-2xl text-emerald-100 text-xs leading-relaxed break-all">
+              {infoMsg}
+            </div>
+          )}
+
           {error && (
-            <div className="p-3 bg-[#26160b] border border-[#e09132]/40 rounded-xl text-[#f6d29f] text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#e09132]" />
+            <div className="p-3 bg-[#1f1810]/80 border border-[#e89a48]/40 rounded-2xl text-amber-100 text-xs flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#e89a48]" />
               <span>{error}</span>
             </div>
           )}
@@ -165,7 +204,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.email}
                   onChange={e => setFormData({ ...formData, email: e.target.value })}
                   placeholder="Email"
-                  className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
+                  className="studio-input w-full px-4 py-3 text-sm rounded-full"
                 />
                 <input
                   type="text"
@@ -180,7 +219,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                     }));
                   }}
                   placeholder="Full name"
-                  className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
+                  className="studio-input w-full px-4 py-3 text-sm rounded-full"
                 />
                 <input
                   type="text"
@@ -188,7 +227,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   value={formData.username}
                   onChange={e => setFormData({ ...formData, username: e.target.value })}
                   placeholder="Username"
-                  className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
+                  className="studio-input w-full px-4 py-3 text-sm rounded-full"
                 />
               </>
             )}
@@ -200,45 +239,81 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                 value={formData.login}
                 onChange={e => setFormData({ ...formData, login: e.target.value })}
                 placeholder="Email or username"
-                className="w-full px-4 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
+                className="studio-input w-full px-4 py-3 text-sm rounded-full"
               />
             )}
 
+            {authMode === 'forgot' && (
+              <input
+                type="email"
+                required
+                value={formData.email}
+                onChange={e => setFormData({ ...formData, email: e.target.value })}
+                placeholder="Registered email"
+                className="studio-input w-full px-4 py-3 text-sm rounded-full"
+              />
+            )}
+
+            {authMode === 'reset' && (
+              <input
+                type="text"
+                required
+                value={resetToken}
+                onChange={e => setResetToken(e.target.value)}
+                placeholder="Reset token"
+                className="studio-input w-full px-4 py-3 text-sm rounded-full font-mono"
+              />
+            )}
+
+            {authMode !== 'forgot' && (
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
-                placeholder="Password"
-                className="w-full pl-4 pr-11 py-3 bg-[#181411] border border-white/15 focus:border-[#e09132] rounded-xl text-white placeholder-white/40 outline-none transition-colors"
+                placeholder={authMode === 'reset' ? 'New password (min 6 chars)' : 'Password'}
+                className="studio-input w-full pl-4 pr-11 py-3 text-sm rounded-full"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-white/45 hover:text-white cursor-pointer"
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-white/45 hover:text-white cursor-pointer"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            )}
+
+            {authMode === 'login' && (
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => toggleAuthMode('forgot')}
+                  className="text-[11px] text-white/55 hover:text-[#e89a48] cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={loading}
               data-cursor="ENTER"
-              className="w-full py-3 rounded-xl bg-[#f3ede3] hover:bg-[#e09132] text-[#0f0c0a] hover:text-white font-mono uppercase tracking-[0.18em] font-bold text-xs transition-colors cursor-pointer"
+              className="studio-btn-primary w-full py-3 text-xs cursor-pointer"
             >
-              {loading ? 'Please wait...' : authMode === 'register' ? 'Sign Up' : 'Log In'}
+              {loading ? 'Please wait...' : authMode === 'register' ? 'Sign Up' : authMode === 'forgot' ? 'Send Reset Token' : authMode === 'reset' ? 'Update Password' : 'Log In'}
             </button>
           </form>
 
-          <p className="text-center text-xs text-white/55">
+          <p className="text-center text-xs text-white/60">
             {authMode === 'register' ? 'Already have an account? ' : "Don't have an account? "}
             <button
               type="button"
               onClick={() => toggleAuthMode(authMode === 'register' ? 'login' : 'register')}
-              className="text-white hover:text-[#e09132] underline font-bold cursor-pointer"
+              className="text-white hover:text-[#e89a48] underline font-medium cursor-pointer"
             >
               {authMode === 'register' ? 'Log in' : 'Sign up'}
             </button>
@@ -256,7 +331,7 @@ export const AuthPage = ({ initialMode = 'register', onBackToHome, onNavigate })
                   type="button"
                   onClick={() => handleDemoLogin(u)}
                   disabled={demoLoading === u}
-                  className="px-2.5 py-1 rounded-lg bg-[#1c1713] hover:bg-[#e09132] hover:border-[#e09132] border border-white/15 text-[11px] font-mono text-white/80 hover:text-white transition-colors cursor-pointer"
+                  className="px-3 py-1 rounded-full elixara-pill hover:bg-white hover:text-[#111613] text-[11px] font-mono text-white/80 transition-all cursor-pointer"
                 >
                   @{u}
                 </button>

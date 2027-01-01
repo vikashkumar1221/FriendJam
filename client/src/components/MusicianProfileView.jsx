@@ -66,6 +66,10 @@ export const MusicianProfileView = ({
   const [selectedKey, setSelectedKey] = useState('all');
   const [selectedVisibility, setSelectedVisibility] = useState('all');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [isSavedArtist, setIsSavedArtist] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
 
   const [playingTrackId, setPlayingTrackId] = useState(null);
   const audioRef = useRef(null);
@@ -90,10 +94,68 @@ export const MusicianProfileView = ({
     try {
       const data = await api.getPublicProfile(username);
       setProfileData(data);
+      setIsFollowing(Boolean(data.user?.isFollowing));
+      setFollowersCount(Number(data.user?.followersCount || 0));
+      setIsSavedArtist(Boolean(data.user?.isSaved));
     } catch (err) {
       setError(err.message || 'Could not load musician portfolio.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleFollow = async () => {
+    if (!currentUser) {
+      toast.info('Please log in to follow artists.');
+      return;
+    }
+    try {
+      const res = await api.toggleFollow(targetUsername);
+      setIsFollowing(res.isFollowing);
+      setFollowersCount(res.followersCount);
+      toast.success(res.isFollowing ? `Following @${targetUsername}` : `Unfollowed @${targetUsername}`);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleToggleSaveArtist = async () => {
+    if (!currentUser) {
+      toast.info('Please log in to save artists.');
+      return;
+    }
+    try {
+      const res = await api.toggleSaveArtist(targetUsername);
+      setIsSavedArtist(res.isSaved);
+      toast.success(res.isSaved ? `Saved @${targetUsername}` : `Removed @${targetUsername} from saved`);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleBlockUser = async () => {
+    if (!currentUser) return;
+    try {
+      const res = await api.toggleBlockUser(targetUsername);
+      setIsBlocked(res.isBlocked);
+      toast.success(res.isBlocked ? `Blocked @${targetUsername}` : `Unblocked @${targetUsername}`);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleReportUser = async () => {
+    if (!currentUser) {
+      toast.info('Please log in to report a profile.');
+      return;
+    }
+    const reason = window.prompt(`Why are you reporting @${targetUsername}?`);
+    if (!reason || !reason.trim()) return;
+    try {
+      await api.submitReport({ targetType: 'user', targetUsername, reason: reason.trim() });
+      toast.success('Report submitted for review.');
+    } catch (err) {
+      toast.error(err.message);
     }
   };
 
@@ -200,8 +262,8 @@ export const MusicianProfileView = ({
 
   if (loading) {
     return (
-      <div className="min-h-[75vh] bg-[#0e0c0a] flex flex-col items-center justify-center space-y-3 font-mono text-white">
-        <Disc3 className="w-8 h-8 animate-spin text-[#e09132]" />
+      <div className="min-h-[75vh] bg-transparent flex flex-col items-center justify-center space-y-3 font-mono text-white">
+        <Disc3 className="w-8 h-8 animate-spin text-[#e89a48]" />
         <span className="text-xs uppercase tracking-[0.22em] text-white/70">
           Loading @{targetUsername}...
         </span>
@@ -211,8 +273,14 @@ export const MusicianProfileView = ({
 
   if (error || !profileData) {
     return (
-      <div className="min-h-screen bg-[#0e0c0a] text-white p-8 flex flex-col items-center justify-center text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-[#26160b] border border-[#e09132]/40 text-[#e09132] flex items-center justify-center font-display text-2xl">
+      <div className="relative min-h-screen bg-[#0b0f0d] text-white p-8 flex flex-col items-center justify-center text-center space-y-4">
+        <div
+          className="fixed inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+          style={{ backgroundImage: `url('/images/elixara-bg.jpg')` }}
+        />
+        <div className="fixed inset-0 elixara-vignette pointer-events-none" />
+        <div className="relative z-10 flex flex-col items-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-[#1a2820]/75 border border-[#e89a48]/40 text-[#e89a48] flex items-center justify-center font-display text-2xl">
           ?
         </div>
         <h2 className="font-display uppercase text-3xl tracking-wide">Musician Not Found</h2>
@@ -221,11 +289,12 @@ export const MusicianProfileView = ({
         </p>
         <button
           onClick={onBack || (() => onNavigate && onNavigate('/'))}
-          className="bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132] hover:text-white px-5 py-2.5 rounded-full font-mono uppercase text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+          className="bg-[#f4f6f5] text-[#0b0f0d] hover:bg-[#e89a48] hover:text-white px-5 py-2.5 rounded-full font-mono uppercase text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Return</span>
         </button>
+        </div>
       </div>
     );
   }
@@ -271,21 +340,21 @@ export const MusicianProfileView = ({
         key={`${isPinnedSection ? 'pin-' : ''}${repo._id}`}
         className={`rounded-2xl p-4 sm:p-5 border transition-all flex flex-col h-full ${
           isPinnedSection
-            ? 'bg-gradient-to-br from-[#22140b] via-[#171310] to-[#14110e] border-[#e09132]/45 shadow-[0_14px_40px_-18px_rgba(224, 145, 50,0.45)]'
-            : 'bg-[#171310] border-white/10 hover:border-[#e09132]/50'
+            ? 'bg-gradient-to-br from-[#16221b] via-[#121a15] to-[#0f1612] border-[#e89a48]/45 shadow-[0_14px_40px_-18px_rgba(232, 154, 72,0.45)]'
+            : 'bg-[#121a15]/60 backdrop-blur-xl border-white/10 hover:border-[#e89a48]/50'
         }`}
       >
         {/* Title + Visibility */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
             {repo.isPinned ? (
-              <Pin className="w-3.5 h-3.5 text-[#e09132] shrink-0" />
+              <Pin className="w-3.5 h-3.5 text-[#e89a48] shrink-0" />
             ) : (
               <Disc3 className="w-3.5 h-3.5 text-white/45 shrink-0" />
             )}
             <h3
               onClick={() => onOpenRepo && onOpenRepo(repo)}
-              className="font-display uppercase text-xl tracking-wide text-white truncate hover:text-[#e09132] transition-colors cursor-pointer"
+              className="font-display uppercase text-xl tracking-wide text-white truncate hover:text-[#e89a48] transition-colors cursor-pointer"
             >
               {repo.name}
             </h3>
@@ -304,7 +373,7 @@ export const MusicianProfileView = ({
         </div>
 
         {repo.forkedFrom && (
-          <div className="text-[10px] font-mono text-[#e09132]/90 flex items-center gap-1 mt-1 truncate">
+          <div className="text-[10px] font-mono text-[#e89a48]/90 flex items-center gap-1 mt-1 truncate">
             <GitFork className="w-3 h-3 shrink-0" />
             <span className="truncate">
               Forked from @{repo.forkedFrom.owner?.username || 'artist'}/{repo.forkedFrom.slug || repo.forkedFrom.name}
@@ -319,7 +388,7 @@ export const MusicianProfileView = ({
 
         {/* Compact Specs */}
         <div className="flex flex-wrap items-center gap-1.5 mt-3 text-[10px] font-mono">
-          <span className="px-2 py-0.5 rounded-md font-bold bg-[#f3ede3] text-[#0e0c0a]">
+          <span className="px-2 py-0.5 rounded-md font-bold bg-[#f4f6f5] text-[#0b0f0d]">
             {repo.genre || 'Indie'}
           </span>
           <span className="px-1.5 py-0.5 rounded-md text-white/70 bg-white/5 border border-white/10">
@@ -335,7 +404,7 @@ export const MusicianProfileView = ({
 
         {repo.lookingFor?.length > 0 && repo.collaborationStatus !== 'closed' && (
           <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] font-mono">
-            <span className="text-[#e09132] font-bold">Needs:</span>
+            <span className="text-[#e89a48] font-bold">Needs:</span>
             {repo.lookingFor.slice(0, 3).map((lf, idx) => (
               <span key={lf} className="text-white/70">
                 {idx > 0 && <span className="text-white/30 mr-1.5">·</span>}
@@ -355,8 +424,8 @@ export const MusicianProfileView = ({
                 data-cursor={isThisPlaying ? 'PAUSE' : 'PLAY'}
                 className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                   isThisPlaying
-                    ? 'bg-[#e09132] text-white shadow-[0_0_20px_rgba(224, 145, 50,0.65)]'
-                    : 'bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132] hover:text-white'
+                    ? 'bg-[#e89a48] text-white shadow-[0_0_20px_rgba(232, 154, 72,0.65)]'
+                    : 'bg-[#f4f6f5] text-[#0b0f0d] hover:bg-[#e89a48] hover:text-white'
                 }`}
                 title={repo.previewLabel || 'Play demo preview'}
               >
@@ -367,7 +436,7 @@ export const MusicianProfileView = ({
                   <span
                     key={idx}
                     className={`flex-1 rounded-full transition-colors ${
-                      isThisPlaying ? 'bg-[#e09132]' : 'bg-white/25'
+                      isThisPlaying ? 'bg-[#e89a48]' : 'bg-white/25'
                     }`}
                     style={{ height: `${h}%` }}
                   />
@@ -404,7 +473,7 @@ export const MusicianProfileView = ({
                   onClick={() => handleTogglePin(repo)}
                   className={`px-2 py-1 rounded-lg border text-[10px] font-bold transition-colors cursor-pointer ${
                     repo.isPinned
-                      ? 'bg-[#e09132] border-[#e09132] text-white'
+                      ? 'bg-[#e89a48] border-[#e89a48] text-white'
                       : 'border-white/15 text-white/70 hover:border-white/40 hover:text-white'
                   }`}
                 >
@@ -426,7 +495,7 @@ export const MusicianProfileView = ({
                     type="button"
                     disabled={forkingId === repo._id}
                     onClick={() => handleFork(repo)}
-                    className="px-2 py-1 rounded-lg border border-white/15 text-white/80 hover:border-[#e09132] hover:text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 rounded-lg border border-white/15 text-white/80 hover:border-[#e89a48] hover:text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <GitFork className="w-3 h-3" />
                     <span>{forkingId === repo._id ? '...' : 'Fork'}</span>
@@ -435,7 +504,7 @@ export const MusicianProfileView = ({
                     <button
                       type="button"
                       onClick={() => handleOpenCollabModal(repo)}
-                      className="px-2 py-1 rounded-lg bg-[#e09132] hover:bg-[#f0a648] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2 py-1 rounded-lg bg-[#e89a48] hover:bg-[#f2b36a] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <UserPlus className="w-3 h-3" />
                       <span>Collab</span>
@@ -447,7 +516,7 @@ export const MusicianProfileView = ({
             <button
               type="button"
               onClick={() => onOpenRepo && onOpenRepo(repo)}
-              className="pl-1 text-[11px] font-bold text-[#f3ede3] hover:text-[#e09132] inline-flex items-center gap-0.5 cursor-pointer"
+              className="pl-1 text-[11px] font-bold text-[#f4f6f5] hover:text-[#e89a48] inline-flex items-center gap-0.5 cursor-pointer"
             >
               <span>Open</span>
               <ArrowRight className="w-3 h-3" />
@@ -459,10 +528,20 @@ export const MusicianProfileView = ({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#0e0c0a] text-[#f5f2ed] px-4 sm:px-6 lg:px-8 pt-4 pb-24 font-sans selection:bg-[#e09132] selection:text-white overflow-hidden">
+    <div className={`relative min-h-screen ${isPublicGuest ? 'bg-[#0b0f0d]' : 'bg-transparent'} text-[#f4f6f5] px-4 sm:px-6 lg:px-8 pt-4 pb-24 font-sans selection:bg-[#e89a48] selection:text-[#0b0f0d] overflow-hidden`}>
 
-      {/* Ambient Crimson Glow */}
-      <div className="pointer-events-none fixed -top-40 right-0 w-[460px] h-[460px] rounded-full bg-[#753914]/20 blur-[120px]" />
+      {isPublicGuest && (
+        <div className="fixed inset-0 pointer-events-none z-0">
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.01]"
+            style={{ backgroundImage: `url('/images/elixara-bg.jpg')` }}
+          />
+          <div className="absolute inset-0 elixara-vignette" />
+        </div>
+      )}
+
+      {/* Subtle Ambient Forest Glow */}
+      <div className="pointer-events-none fixed -top-40 right-0 w-[460px] h-[460px] rounded-full bg-[#2e4a36]/25 blur-[120px]" />
 
       <div className="relative z-10 max-w-[1260px] mx-auto">
         {/* Slim Breadcrumb */}
@@ -470,7 +549,7 @@ export const MusicianProfileView = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={onBack || (() => onNavigate && onNavigate('/'))}
-              className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-white/80 hover:border-[#e09132] hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-white/80 hover:border-[#e89a48] hover:text-white transition-colors cursor-pointer"
               title="Back"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -485,7 +564,7 @@ export const MusicianProfileView = ({
           {isPublicGuest && (
             <button
               onClick={() => onNavigate && onNavigate('/signup')}
-              className="bg-[#f3ede3] hover:bg-[#e09132] text-[#0e0c0a] hover:text-white px-4 py-1.5 rounded-full font-mono uppercase tracking-[0.14em] text-[11px] font-bold transition-colors cursor-pointer"
+              className="bg-[#f4f6f5] hover:bg-[#e89a48] text-[#0b0f0d] hover:text-white px-4 py-1.5 rounded-full font-mono uppercase tracking-[0.14em] text-[11px] font-bold transition-colors cursor-pointer"
             >
               Sign Up to Jam
             </button>
@@ -496,7 +575,7 @@ export const MusicianProfileView = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* LEFT COLUMN: Sticky Polaroid-Style Profile Sidebar */}
           <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-4">
-            <div className="rounded-2xl bg-[#171310] border border-white/10 p-5 space-y-5">
+            <div className="rounded-2xl bg-[#121a15]/60 backdrop-blur-xl border border-white/10 p-5 space-y-5">
               {/* Mini Cream Polaroid Avatar */}
               <div className="flex lg:flex-col items-center lg:items-start gap-4">
                 <div className="polaroid-card p-1.5 pb-3 rounded-[2px] w-24 lg:w-full shrink-0 [transform:rotate(-1.2deg)]">
@@ -520,9 +599,9 @@ export const MusicianProfileView = ({
                     <h1 className="font-display uppercase text-2xl sm:text-3xl tracking-wide text-white leading-none truncate">
                       {profileUser.displayName}
                     </h1>
-                    <ShieldCheck className="w-4 h-4 text-[#e09132] shrink-0" />
+                    <ShieldCheck className="w-4 h-4 text-[#e89a48] shrink-0" />
                   </div>
-                  <p className="text-xs font-mono text-[#e09132] font-bold">@{profileUser.username}</p>
+                  <p className="text-xs font-mono text-[#e89a48] font-bold">@{profileUser.username}</p>
                   <p className="text-xs text-white/65">{profileUser.primaryRole || 'Songwriter & Producer'}</p>
                 </div>
               </div>
@@ -539,7 +618,7 @@ export const MusicianProfileView = ({
                 </span>
                 {profileUser.location && (
                   <span className="text-[11px] font-mono text-white/55 inline-flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-[#e09132]" />
+                    <MapPin className="w-3 h-3 text-[#e89a48]" />
                     <span>{profileUser.location}</span>
                   </span>
                 )}
@@ -552,10 +631,39 @@ export const MusicianProfileView = ({
 
               {/* Actions */}
               <div className="flex flex-col gap-2">
+                {!isSelf && currentUser && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleToggleFollow}
+                      className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                        isFollowing
+                          ? 'bg-white/10 text-white border border-white/25 hover:bg-white/15'
+                          : 'bg-white text-[#111613] hover:bg-white/90'
+                      }`}
+                    >
+                      {isFollowing ? 'Following' : 'Follow'} · {followersCount}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleSaveArtist}
+                      className={`py-2 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        isSavedArtist
+                          ? 'bg-[#e89a48]/20 border-[#e89a48]/50 text-[#f6d8ad]'
+                          : 'border-white/15 bg-white/5 text-white/80 hover:border-white/35'
+                      }`}
+                      title="Save Artist"
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${isSavedArtist ? 'fill-[#e89a48] text-[#e89a48]' : ''}`} />
+                      <span>{isSavedArtist ? 'Saved' : 'Save'}</span>
+                    </button>
+                  </div>
+                )}
+
                 {!isSelf && firstOpenPublicRepo && (
                   <button
                     onClick={() => handleOpenCollabModal(firstOpenPublicRepo)}
-                    className="w-full py-2.5 px-3 rounded-xl bg-[#e09132] hover:bg-[#f0a648] text-white text-xs font-mono uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#e89a48] hover:bg-[#f2b36a] text-white text-xs font-mono uppercase tracking-wider font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Request Collab</span>
@@ -566,7 +674,7 @@ export const MusicianProfileView = ({
                   {isSelf && onEditProfile ? (
                     <button
                       onClick={onEditProfile}
-                      className="flex-1 py-2 px-3 rounded-xl bg-[#f3ede3] hover:bg-[#e09132] text-[#0e0c0a] hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="flex-1 py-2 px-3 rounded-xl bg-[#f4f6f5] hover:bg-[#e89a48] text-[#0b0f0d] hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Settings className="w-3.5 h-3.5" />
                       <span>Edit Profile</span>
@@ -599,11 +707,22 @@ export const MusicianProfileView = ({
                 {!isSelf && onInviteModal && (
                   <button
                     onClick={onInviteModal}
-                    className="w-full py-2 px-3 rounded-xl border border-white/15 text-white/80 hover:border-[#e09132] hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full py-2 px-3 rounded-xl border border-white/15 text-white/80 hover:border-[#e89a48] hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Users className="w-3.5 h-3.5" />
-                    <span>Invite to Band</span>
+                    <span>Invite to Project</span>
                   </button>
+                )}
+
+                {!isSelf && currentUser && (
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[10px] font-mono text-white/45">
+                    <button type="button" onClick={handleBlockUser} className="hover:text-white cursor-pointer">
+                      {isBlocked ? 'Unblock User' : 'Block User'}
+                    </button>
+                    <button type="button" onClick={handleReportUser} className="hover:text-rose-300 cursor-pointer">
+                      Report User
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -643,7 +762,7 @@ export const MusicianProfileView = ({
                 </div>
                 <div className="p-2.5 rounded-xl bg-black/40 border border-white/5 min-w-0">
                   <span className="text-[10px] font-mono text-white/45 uppercase block">Sound</span>
-                  <span className="text-xs font-bold text-[#e09132] truncate block mt-1.5" title={stats.genres?.[0] || 'Indie'}>
+                  <span className="text-xs font-bold text-[#e89a48] truncate block mt-1.5" title={stats.genres?.[0] || 'Indie'}>
                     {stats.genres?.[0]?.split('/')[0]?.trim() || 'Indie'}
                   </span>
                 </div>
@@ -668,14 +787,14 @@ export const MusicianProfileView = ({
                     onClick={() => setActiveTab(tab.id)}
                     className={`pb-3 px-1 font-mono uppercase tracking-[0.14em] text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-2 border-b-2 transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#e09132] text-white'
+                        ? 'border-[#e89a48] text-white'
                         : 'border-transparent text-white/45 hover:text-white/85'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span>{tab.label}</span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                      active ? 'bg-[#e09132] text-white' : 'bg-white/10 text-white/60'
+                      active ? 'bg-[#e89a48] text-white' : 'bg-white/10 text-white/60'
                     }`}>
                       {tab.count}
                     </span>
@@ -695,7 +814,7 @@ export const MusicianProfileView = ({
                       placeholder="Find a song repository..."
                       value={searchQuery}
                       onChange={e => setSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 bg-[#171310] border border-white/10 focus:border-[#e09132] rounded-xl text-xs text-white placeholder-white/40 outline-none"
+                      className="w-full pl-9 pr-3 py-2 bg-[#121a15]/60 backdrop-blur-xl border border-white/10 focus:border-[#e89a48] rounded-xl text-xs text-white placeholder-white/40 outline-none"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -708,7 +827,7 @@ export const MusicianProfileView = ({
                         <select
                           value={sel.value}
                           onChange={e => sel.setter(e.target.value)}
-                          className="appearance-none pl-3 pr-7 py-2 bg-[#171310] border border-white/10 rounded-xl text-xs font-mono text-white/85 outline-none focus:border-[#e09132] cursor-pointer capitalize"
+                          className="appearance-none pl-3 pr-7 py-2 bg-[#121a15]/60 backdrop-blur-xl border border-white/10 rounded-xl text-xs font-mono text-white/85 outline-none focus:border-[#e89a48] cursor-pointer capitalize"
                         >
                           {sel.options.map(opt => (
                             <option key={opt} value={opt}>{opt === 'all' ? sel.allLabel : opt}</option>
@@ -725,7 +844,7 @@ export const MusicianProfileView = ({
                           setSelectedKey('all');
                           setSelectedVisibility('all');
                         }}
-                        className="text-xs font-mono text-[#e09132] hover:underline px-1 cursor-pointer"
+                        className="text-xs font-mono text-[#e89a48] hover:underline px-1 cursor-pointer"
                       >
                         Clear
                       </button>
@@ -736,7 +855,7 @@ export const MusicianProfileView = ({
                 {/* Pinned */}
                 {!hasActiveFilter && pinnedRepos.length > 0 && (
                   <div className="space-y-3">
-                    <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[#e09132] flex items-center gap-1.5">
+                    <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[#e89a48] flex items-center gap-1.5">
                       <Pin className="w-3.5 h-3.5" />
                       <span>Pinned Repositories</span>
                     </h2>
@@ -754,7 +873,7 @@ export const MusicianProfileView = ({
                     </h2>
                   )}
                   {filteredRepos.length === 0 ? (
-                    <div className="p-12 text-center bg-[#171310] rounded-2xl border border-white/10 space-y-2">
+                    <div className="p-12 text-center bg-[#121a15]/60 backdrop-blur-xl rounded-2xl border border-white/10 space-y-2">
                       <FolderKanban className="w-7 h-7 mx-auto text-white/30" />
                       <p className="text-sm font-bold text-white">No matching song repositories</p>
                       <p className="text-xs text-white/50">Try adjusting your search or filter selections.</p>
@@ -769,7 +888,7 @@ export const MusicianProfileView = ({
             )}
 
             {activeTab === 'takes' && (
-              <div className="bg-[#171310] rounded-2xl p-5 border border-white/10 space-y-4">
+              <div className="bg-[#121a15]/60 backdrop-blur-xl rounded-2xl p-5 border border-white/10 space-y-4">
                 <div>
                   <h2 className="font-display uppercase text-2xl tracking-wide text-white">Recorded Takes &amp; Stems</h2>
                   <p className="text-xs text-white/55 mt-0.5">
@@ -790,8 +909,8 @@ export const MusicianProfileView = ({
                             onClick={() => toggleTrackAudio(t.takeId, t.audioUrl)}
                             className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                               playingTrackId === t.takeId
-                                ? 'bg-[#e09132] text-white shadow-[0_0_20px_rgba(224, 145, 50,0.55)]'
-                                : 'bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132] hover:text-white'
+                                ? 'bg-[#e89a48] text-white shadow-[0_0_20px_rgba(232, 154, 72,0.55)]'
+                                : 'bg-[#f4f6f5] text-[#0b0f0d] hover:bg-[#e89a48] hover:text-white'
                             }`}
                           >
                             {playingTrackId === t.takeId ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
@@ -805,7 +924,7 @@ export const MusicianProfileView = ({
                         </div>
                         <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto text-[11px] font-mono">
                           <span className="text-white/55">{t.duration ? `${t.duration}s` : '—'}</span>
-                          <span className="px-2 py-0.5 rounded-md bg-[#e09132]/20 border border-[#e09132]/40 text-[#f6d29f] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-[#e89a48]/20 border border-[#e89a48]/40 text-[#f6d8ad] font-bold">
                             {Math.round((t.sampleRate || 44100) / 100) / 10}kHz WAV
                           </span>
                         </div>
@@ -817,7 +936,7 @@ export const MusicianProfileView = ({
             )}
 
             {activeTab === 'collaborations' && (
-              <div className="bg-[#171310] rounded-2xl p-5 border border-white/10 space-y-4">
+              <div className="bg-[#121a15]/60 backdrop-blur-xl rounded-2xl p-5 border border-white/10 space-y-4">
                 <div>
                   <h2 className="font-display uppercase text-2xl tracking-wide text-white">Band Contributions</h2>
                   <p className="text-xs text-white/55 mt-0.5">
@@ -835,11 +954,11 @@ export const MusicianProfileView = ({
                       <div key={c._id || i} className="p-4 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <h4 className="font-display uppercase text-lg text-white truncate">{c.name}</h4>
-                          <p className="text-[11px] text-[#e09132] font-mono">@{c.owner?.username || 'artist'}</p>
+                          <p className="text-[11px] text-[#e89a48] font-mono">@{c.owner?.username || 'artist'}</p>
                         </div>
                         <button
                           onClick={() => onOpenRepo && onOpenRepo(c)}
-                          className="text-xs font-mono font-bold text-[#f3ede3] hover:text-[#e09132] shrink-0 cursor-pointer"
+                          className="text-xs font-mono font-bold text-[#f4f6f5] hover:text-[#e89a48] shrink-0 cursor-pointer"
                         >
                           Open →
                         </button>
@@ -856,7 +975,7 @@ export const MusicianProfileView = ({
       {/* Request Collab Modal */}
       {collabTargetRepo && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#171310] max-w-md w-full p-6 rounded-2xl shadow-2xl border border-[#e09132]/35 space-y-4 text-xs text-white">
+          <div className="bg-[#121a15]/60 backdrop-blur-xl max-w-md w-full p-6 rounded-2xl shadow-2xl border border-[#e89a48]/35 space-y-4 text-xs text-white">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <span className="font-display uppercase text-2xl tracking-wide">Request Collaboration</span>
               <button onClick={() => setCollabTargetRepo(null)} className="p-1 text-white/60 hover:text-white"><X className="w-4 h-4" /></button>
@@ -873,7 +992,7 @@ export const MusicianProfileView = ({
                     const match = repositories.find(r => r._id === e.target.value);
                     if (match) setCollabTargetRepo(match);
                   }}
-                  className="w-full px-3 py-2 bg-[#0e0c0a] border border-white/15 rounded-xl text-white text-xs outline-none focus:border-[#e09132]"
+                  className="w-full px-3 py-2 bg-[#0b0f0d] border border-white/15 rounded-xl text-white text-xs outline-none focus:border-[#e89a48]"
                 >
                   {repositories.filter(r => r.visibility === 'public' && r.collaborationStatus !== 'closed').map(r => (
                     <option key={r._id} value={r._id}>{r.name} ({r.bpm} BPM · {r.keySignature})</option>
@@ -888,7 +1007,7 @@ export const MusicianProfileView = ({
                   value={collabRole}
                   onChange={e => setCollabRole(e.target.value)}
                   placeholder="e.g. Vocals, Lead Guitar, Drums, Mixing"
-                  className="w-full px-3 py-2 bg-[#0e0c0a] border border-white/15 rounded-xl text-white text-xs outline-none focus:border-[#e09132]"
+                  className="w-full px-3 py-2 bg-[#0b0f0d] border border-white/15 rounded-xl text-white text-xs outline-none focus:border-[#e89a48]"
                 />
               </div>
               <div>
@@ -898,13 +1017,13 @@ export const MusicianProfileView = ({
                   value={collabMsg}
                   onChange={e => setCollabMsg(e.target.value)}
                   placeholder="Hey! I'd love to add harmonies / stems to this track..."
-                  className="w-full px-3 py-2 bg-[#0e0c0a] border border-white/15 rounded-xl text-white text-xs outline-none focus:border-[#e09132]"
+                  className="w-full px-3 py-2 bg-[#0b0f0d] border border-white/15 rounded-xl text-white text-xs outline-none focus:border-[#e89a48]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={sendingCollab}
-                className="w-full py-2.5 rounded-xl bg-[#e09132] hover:bg-[#f0a648] text-white font-mono uppercase tracking-[0.16em] font-bold text-xs cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[#e89a48] hover:bg-[#f2b36a] text-white font-mono uppercase tracking-[0.16em] font-bold text-xs cursor-pointer"
               >
                 {sendingCollab ? 'Sending...' : 'Send Collaboration Request'}
               </button>

@@ -64,7 +64,7 @@ export const TrashAuditWorkspace = ({ repo, userRole }) => {
             onClick={() => setActiveTab('trash')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 ${
  activeTab === 'trash'
- ? 'bg-[#171310] text-white shadow-sm'
+ ? 'bg-[#121a15]/60 backdrop-blur-xl text-white shadow-sm'
  : 'bg-[#120e0b] text-white/75 hover:bg-[#221b16]'
  }`}
           >
@@ -76,7 +76,7 @@ export const TrashAuditWorkspace = ({ repo, userRole }) => {
             onClick={() => setActiveTab('audit')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 ${
  activeTab === 'audit'
- ? 'bg-[#171310] text-white shadow-sm'
+ ? 'bg-[#121a15]/60 backdrop-blur-xl text-white shadow-sm'
  : 'bg-[#120e0b] text-white/75 hover:bg-[#221b16]'
  }`}
           >
@@ -103,7 +103,7 @@ export const TrashAuditWorkspace = ({ repo, userRole }) => {
 
       {loading ? (
         <div className="studio-card p-16 text-center text-white/50 space-y-3">
-          <RefreshCw className="w-8 h-8 mx-auto animate-spin text-[#e09132]" />
+          <RefreshCw className="w-8 h-8 mx-auto animate-spin text-[#e89a48]" />
           <p className="font-mono text-xs uppercase tracking-wider">Querying immutable audit log and recovery registry...</p>
         </div>
       ) : activeTab === 'trash' ? (
@@ -133,11 +133,11 @@ export const TrashAuditWorkspace = ({ repo, userRole }) => {
               trashItems.map(item => (
                 <div 
                   key={item._id} 
-                  className="p-4 rounded-2xl bg-[#0e0c0a] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#ded8cc] transition-all"
+                  className="p-4 rounded-2xl bg-[#0b0f0d] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#ded8cc] transition-all"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-[#e09132]/15 text-[#e09132] flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-lg bg-[#e89a48]/15 text-[#e89a48] flex items-center justify-center">
                         <Music className="w-3.5 h-3.5" />
                       </div>
                       <span className="font-bold text-sm text-white">{item.trackName}</span>
@@ -192,10 +192,10 @@ export const TrashAuditWorkspace = ({ repo, userRole }) => {
               </div>
             ) : (
               auditLogs.map((log, idx) => (
-                <div key={log._id || idx} className="p-4 sm:p-5 flex items-start justify-between gap-4 hover:bg-[#0e0c0a] transition-colors">
+                <div key={log._id || idx} className="p-4 sm:p-5 flex items-start justify-between gap-4 hover:bg-[#0b0f0d] transition-colors">
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#171310] text-[#e5a83b] uppercase">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#121a15]/60 backdrop-blur-xl text-[#e5a83b] uppercase">
                         {log.action}
                       </span>
                       <span className="font-bold text-xs text-white">

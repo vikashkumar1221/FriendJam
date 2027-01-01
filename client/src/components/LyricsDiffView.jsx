@@ -10,7 +10,7 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
 
   if (!diff || diff.length === 0) {
     return (
-      <div className="p-4 border border-white/10 rounded-2xl bg-[#0e0c0a] text-white/45 text-xs font-mono">
+      <div className="p-4 border border-white/10 rounded-2xl bg-[#0b0f0d] text-white/45 text-xs font-mono">
         No lyrics differences detected.
       </div>
     );
@@ -38,11 +38,11 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
           </span>
         </div>
 
-        <div className="inline-flex rounded-full border border-white/15 overflow-hidden bg-[#171310] p-0.5">
+        <div className="inline-flex rounded-full border border-white/15 overflow-hidden bg-[#121a15]/60 backdrop-blur-xl p-0.5">
           <button
             type="button"
             onClick={() => setMode('split')}
-            className={`px-3 py-1 rounded-full flex items-center space-x-1 transition-colors cursor-pointer ${mode === 'split' ? 'bg-[#e09132] text-[#0e0c0a] font-bold' : 'text-white/60 hover:text-white'}`}
+            className={`px-3 py-1 rounded-full flex items-center space-x-1 transition-colors cursor-pointer ${mode === 'split' ? 'bg-[#e89a48] text-[#0b0f0d] font-bold' : 'text-white/60 hover:text-white'}`}
           >
             <Columns className="w-3 h-3" />
             <span>Split</span>
@@ -50,7 +50,7 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
           <button
             type="button"
             onClick={() => setMode('unified')}
-            className={`px-3 py-1 rounded-full flex items-center space-x-1 transition-colors cursor-pointer ${mode === 'unified' ? 'bg-[#e09132] text-[#0e0c0a] font-bold' : 'text-white/60 hover:text-white'}`}
+            className={`px-3 py-1 rounded-full flex items-center space-x-1 transition-colors cursor-pointer ${mode === 'unified' ? 'bg-[#e89a48] text-[#0b0f0d] font-bold' : 'text-white/60 hover:text-white'}`}
           >
             <AlignLeft className="w-3 h-3" />
             <span>Unified</span>
@@ -58,10 +58,10 @@ export const LyricsDiffView = ({ diff = [], baseLabel = 'Base', headLabel = 'Hea
         </div>
       </div>
 
-      <div className={`${maxHeight} overflow-y-auto border border-white/10 rounded-2xl font-mono text-[11px] bg-[#0e0c0a]`}>
+      <div className={`${maxHeight} overflow-y-auto border border-white/10 rounded-2xl font-mono text-[11px] bg-[#0b0f0d]`}>
         {mode === 'split' ? (
           <div className="min-w-[520px]">
-            <div className="grid grid-cols-2 border-b border-white/10 bg-[#171310] text-[10px] font-bold uppercase tracking-[0.14em] text-[#e09132] sticky top-0 z-10">
+            <div className="grid grid-cols-2 border-b border-white/10 bg-[#121a15]/60 backdrop-blur-xl text-[10px] font-bold uppercase tracking-[0.14em] text-[#e89a48] sticky top-0 z-10">
               <div className="px-3 py-2 border-r border-white/10 truncate">{baseLabel}</div>
               <div className="px-3 py-2 truncate">{headLabel}</div>
             </div>

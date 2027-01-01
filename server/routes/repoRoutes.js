@@ -452,10 +452,15 @@ router.get('/global/activities', optionalAuth, async (req, res) => {
   }
 });
 
-// Create a new song repository (supports optional starter template tracks!)
+// Create a new song repository (supports optional starter template tracks & full project metadata!)
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { name, description, genre, bpm, keySignature, timeSignature, visibility, mood, templateTracks, collaborationStatus, lookingFor } = req.body;
+    const {
+      name, description, genre, bpm, keySignature, timeSignature, visibility, mood,
+      templateTracks, collaborationStatus, collaborationType, collaborationDescription,
+      collaborationDeadline, language, downloadPermission, remixPermission, isDraft,
+      tags, lookingFor
+    } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({ error: 'Song name is required.' });
@@ -472,25 +477,51 @@ router.post('/', authenticateToken, async (req, res) => {
       counter++;
     }
 
-    const cleanBpm = Math.max(20, Math.min(300, Number(bpm) || 120));
+    const cleanBpm = bpm !== undefined && bpm !== '' && bpm !== null
+      ? Math.max(20, Math.min(300, Number(bpm) || 120))
+      : null;
     const cleanVisibility = ['public', 'private', 'unlisted'].includes(visibility) ? visibility : 'public';
+    const cleanCollabStatus = ['open', 'invite_only', 'closed', 'completed'].includes(collaborationStatus) ? collaborationStatus : 'open';
+    const cleanCollabType = ['free', 'paid', 'revenue_share', 'negotiable'].includes(collaborationType) ? collaborationType : 'free';
+    const cleanDownload = ['public', 'members', 'none'].includes(downloadPermission) ? downloadPermission : 'members';
+    const cleanRemix = ['public', 'members', 'none'].includes(remixPermission) ? remixPermission : 'public';
 
     const cleanLookingFor = Array.isArray(lookingFor)
       ? lookingFor.map(s => String(s).trim().slice(0, 40)).filter(Boolean).slice(0, 10)
       : (typeof lookingFor === 'string' ? lookingFor.split(',').map(s => s.trim()).filter(Boolean).slice(0, 10) : []);
+
+    const cleanTags = Array.isArray(tags)
+      ? tags.map(s => String(s).trim().slice(0, 30)).filter(Boolean).slice(0, 12)
+      : (typeof tags === 'string' ? tags.split(',').map(s => s.trim()).filter(Boolean).slice(0, 12) : []);
 
     const repo = new SongRepository({
       name: name.trim().slice(0, 100),
       slug,
       description: (description || '').trim().slice(0, 1000),
       genre: (genre || 'Alternative Rock').trim().slice(0, 60),
+      language: (language || '').trim().slice(0, 40),
       bpm: cleanBpm,
-      keySignature: (keySignature || 'C Major').trim().slice(0, 30),
+      keySignature: (keySignature || '').trim().slice(0, 30),
       timeSignature: (timeSignature || '4/4').trim().slice(0, 10),
       mood: (mood || '').trim().slice(0, 60),
+      tags: cleanTags,
       visibility: cleanVisibility,
-      collaborationStatus: collaborationStatus === 'closed' ? 'closed' : 'open',
+      isDraft: Boolean(isDraft),
+      collaborationStatus: cleanCollabStatus,
+      collaborationType: cleanCollabType,
+      collaborationDescription: (collaborationDescription || '').trim().slice(0, 1000),
+      collaborationDeadline: collaborationDeadline ? new Date(collaborationDeadline) : null,
+      downloadPermission: cleanDownload,
+      remixPermission: cleanRemix,
       lookingFor: cleanLookingFor,
+      credits: [{
+        user: req.user._id,
+        name: req.user.displayName || req.user.username,
+        role: 'Original Creator',
+        contribution: 'Project initialized',
+        confirmed: true,
+        confirmedAt: new Date()
+      }],
       owner: req.user._id,
       defaultBranch: 'main',
       protectedBranches: ['main']
@@ -594,9 +625,19 @@ router.post('/', authenticateToken, async (req, res) => {
 router.get('/user/:username/public', optionalAuth, async (req, res) => {
   try {
     const username = req.params.username.toLowerCase();
-    const targetUser = await User.findOne({ username }).select('username displayName primaryRole instruments bio openToCollaborate location avatar createdAt');
+    const targetUser = await User.findOne({ username }).select(
+      'username displayName primaryRole roles skills instruments genres languages software yearsExperience collaborationType bio openToCollaborate location avatar coverImage socialLinks followers following createdAt'
+    );
     if (!targetUser) {
       return res.status(404).json({ error: `Musician @${username} not found.` });
+    }
+
+    let isFollowing = false;
+    let isSaved = false;
+    if (req.user) {
+      const me = await User.findById(req.user._id).select('following savedArtists');
+      isFollowing = (me?.following || []).some(id => id.toString() === targetUser._id.toString());
+      isSaved = (me?.savedArtists || []).some(id => id.toString() === targetUser._id.toString());
     }
 
     const isSelf = req.user && req.user._id.toString() === targetUser._id.toString();
@@ -671,7 +712,11 @@ router.get('/user/:username/public', optionalAuth, async (req, res) => {
     res.json({
       user: {
         ...targetUser.toObject(),
-        openToCollaborate: targetUser.openToCollaborate !== false
+        openToCollaborate: targetUser.openToCollaborate !== false,
+        followersCount: (targetUser.followers || []).length,
+        followingCount: (targetUser.following || []).length,
+        isFollowing,
+        isSaved
       },
       repositories: reposWithStats,
       contributions: contributedRepos,
@@ -786,8 +831,23 @@ router.put('/:id', authenticateToken, requireRepoRole('maintainer'), async (req,
     if (timeSignature && timeSignature.trim()) repo.timeSignature = timeSignature.trim().slice(0, 10);
     if (status && allowedStatuses.includes(status)) repo.status = status;
 
-    if (collaborationStatus && ['open', 'closed'].includes(collaborationStatus)) {
+    if (collaborationStatus && ['open', 'invite_only', 'closed', 'completed'].includes(collaborationStatus)) {
       repo.collaborationStatus = collaborationStatus;
+    }
+    if (req.body.collaborationType && ['free', 'paid', 'revenue_share', 'negotiable'].includes(req.body.collaborationType)) {
+      repo.collaborationType = req.body.collaborationType;
+    }
+    if (req.body.downloadPermission && ['public', 'members', 'none'].includes(req.body.downloadPermission)) {
+      repo.downloadPermission = req.body.downloadPermission;
+    }
+    if (req.body.remixPermission && ['public', 'members', 'none'].includes(req.body.remixPermission)) {
+      repo.remixPermission = req.body.remixPermission;
+    }
+    if (req.body.language !== undefined) {
+      repo.language = String(req.body.language).trim().slice(0, 40);
+    }
+    if (req.body.isDraft !== undefined) {
+      repo.isDraft = Boolean(req.body.isDraft);
     }
     if (Array.isArray(lookingFor)) {
       repo.lookingFor = lookingFor.map(s => String(s).trim().slice(0, 40)).filter(Boolean).slice(0, 10);

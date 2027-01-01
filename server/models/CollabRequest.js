@@ -31,9 +31,21 @@ const collabRequestSchema = new mongoose.Schema({
     default: '',
     maxlength: 500
   },
+  portfolioUrl: {
+    type: String,
+    trim: true,
+    default: '',
+    maxlength: 300
+  },
+  sampleAudioUrl: {
+    type: String,
+    trim: true,
+    default: '',
+    maxlength: 300
+  },
   status: {
     type: String,
-    enum: ['pending', 'accepted', 'declined'],
+    enum: ['pending', 'accepted', 'declined', 'changes_requested', 'withdrawn'],
     default: 'pending',
     index: true
   },

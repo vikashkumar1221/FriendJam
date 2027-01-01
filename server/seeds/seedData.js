@@ -920,30 +920,7 @@ Adhoori kahani...`,
       draft: { rawText: item.lyrics, lastEditedBy: item.owner._id, lastSavedAt: new Date() },
       publishedCommitId: c._id
     }).save();
-
-    await new Asset({
-      repository: item.doc._id,
-      branch: 'main',
-      trackName: 'Guide Guitar / Keys',
-      category: item.doc.slug === 'raat-ke-safar' ? 'keys' : 'guitar',
-      activeTakeId: `take-${item.doc.slug}-01`,
-      volume: 80,
-      pan: 0,
-      takes: [{
-        takeId: `take-${item.doc.slug}-01`,
-        takeNumber: 1,
-        label: 'Take 01 (Arrangement Scratch)',
-        audioUrl: '/uploads/audio/adhoori-guitar-take-01.wav',
-        originalFileName: `${item.doc.slug}-guide-01.wav`,
-        duration: 16,
-        sampleRate: 44100,
-        fileSize: fs.existsSync(guitarPath) ? fs.statSync(guitarPath).size : 1411244,
-        waveformData: extractWaveformPeaks(guitarPath, 100),
-        uploadedBy: item.owner._id,
-        notes: 'Initial guide stem for tempo & key reference.',
-        createdAt: new Date(Date.now() - 3600000 * 24)
-      }]
-    }).save();
+    // Do NOT attach fake reused dummy audio files here — users upload the real song audio themselves.
   }
 
   // Create Song 6: Private demo repo to verify private access controls

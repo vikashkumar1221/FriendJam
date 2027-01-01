@@ -220,7 +220,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <div className="bg-[#171310] p-4 sm:p-5 rounded-3xl border border-white/10 shadow-soft flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#121a15]/60 backdrop-blur-xl p-4 sm:p-5 rounded-3xl border border-white/10 shadow-soft flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-1.5 text-xs">
           {['open', 'merged', 'closed', 'all'].map(st => (
             <button
@@ -228,7 +228,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
               onClick={() => { setFilterStatus(st); setActivePR(null); setPrDetails(null); }}
               className={`px-3.5 py-1.5 rounded-full uppercase font-medium transition-all ${
  filterStatus === st
- ? 'bg-[#e09132]  text-white  shadow-sm font-bold'
+ ? 'bg-[#e89a48]  text-white  shadow-sm font-bold'
  : 'bg-[#1a1511] text-white/65 hover:bg-[#221b16]'
  }`}
             >
@@ -253,11 +253,11 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
         <div className="lg:col-span-5 space-y-3 text-xs">
           {loading ? (
             <div className="space-y-3">
-              {[1, 2].map(i => <div key={i} className="h-28 rounded-2xl bg-[#171310]/90 animate-pulse" />)}
+              {[1, 2].map(i => <div key={i} className="h-28 rounded-2xl bg-[#121a15]/90 animate-pulse" />)}
             </div>
           ) : prs.length === 0 ? (
-            <div className="bg-[#171310] p-8 rounded-3xl border border-white/10 text-center space-y-2 shadow-soft">
-              <GitPullRequest className="w-6 h-6 mx-auto text-[#e09132]" />
+            <div className="bg-[#121a15]/60 backdrop-blur-xl p-8 rounded-3xl border border-white/10 text-center space-y-2 shadow-soft">
+              <GitPullRequest className="w-6 h-6 mx-auto text-[#e89a48]" />
               <p className="font-bold text-sm text-white">No {filterStatus} pull requests found.</p>
               <p className="text-white/50 text-xs">Open a PR to propose merging lyrics or audio takes into main.</p>
             </div>
@@ -270,8 +270,8 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
                   onClick={() => openPRDetails(pr)}
                   className={`p-4 rounded-2xl cursor-pointer transition-all border space-y-2 shadow-sm ${
  isSelected
- ? 'bg-[#26160b]  border-[#e09132]/35  shadow-md'
- : 'bg-[#171310] border-white/10 hover:border-[#e09132]/60'
+ ? 'bg-[#1a2820]/75  border-[#e89a48]/35  shadow-md'
+ : 'bg-[#121a15]/60 backdrop-blur-xl border-white/10 hover:border-[#e89a48]/60'
  }`}
                 >
                   <div className="flex items-center justify-between">
@@ -312,11 +312,11 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
 
         <div className="lg:col-span-7">
           {activePR ? (
-            <div className="bg-[#171310] p-6 rounded-3xl border border-white/10 shadow-soft space-y-5 text-xs">
+            <div className="bg-[#121a15]/60 backdrop-blur-xl p-6 rounded-3xl border border-white/10 shadow-soft space-y-5 text-xs">
               <div className="border-b border-white/10 pb-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 font-mono">
-                    <span className="bg-[#e09132] text-[#0e0c0a] font-bold px-2.5 py-0.5 rounded-md">PR #{activePR.prNumber}</span>
+                    <span className="bg-[#e89a48] text-[#0b0f0d] font-bold px-2.5 py-0.5 rounded-md">PR #{activePR.prNumber}</span>
                     <span className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full ${
  activePR.status === 'open' ? 'bg-emerald-950/50 text-emerald-300 ' :
  activePR.status === 'merged' ? 'bg-purple-950/50 text-purple-300 ' :
@@ -360,7 +360,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
                         {activePR.status === 'open' && canCreate && (
                           <button
                             onClick={handleOpenConflictResolver}
-                            className="px-2.5 py-0.5 rounded-full bg-[#e09132] text-[#0e0c0a] font-bold hover:opacity-90"
+                            className="px-2.5 py-0.5 rounded-full bg-[#e89a48] text-[#0b0f0d] font-bold hover:opacity-90"
                           >
                             Resolve Conflicts
                           </button>
@@ -376,7 +376,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
                 </div>
 
                 {detailsLoading ? (
-                  <div className="h-32 rounded-2xl bg-[#171310]/90 animate-pulse" />
+                  <div className="h-32 rounded-2xl bg-[#121a15]/90 animate-pulse" />
                 ) : (
                   <LyricsDiffView
                     diff={prDetails?.lyricsDiff || []}
@@ -388,7 +388,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
                 )}
 
                 {prDetails?.trackComparison && (
-                  <div className="border border-white/10 rounded-2xl p-3 bg-[#0e0c0a] space-y-1 text-xs font-mono">
+                  <div className="border border-white/10 rounded-2xl p-3 bg-[#0b0f0d] space-y-1 text-xs font-mono">
                     <span className="text-[10px] font-bold text-white/50 block">AUDIO STEMS DELTA:</span>
                     {prDetails.trackComparison.addedTracks?.length > 0 && (
                       <div className="text-emerald-300 font-bold">
@@ -417,7 +417,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
                     <p className="text-white/50">No reviews submitted yet.</p>
                   ) : (
                     activePR.reviewers.map((r, idx) => (
-                      <div key={idx} className="p-3 rounded-2xl border border-white/10 bg-[#0e0c0a] flex flex-wrap items-center justify-between gap-2">
+                      <div key={idx} className="p-3 rounded-2xl border border-white/10 bg-[#0b0f0d] flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center space-x-2">
                           {r.status === 'approved' ? <CheckCircle className="w-4 h-4 text-emerald-600" /> : <XCircle className="w-4 h-4 text-red-600" />}
                           <span className="font-bold text-white">@{r.user?.username}</span>
@@ -490,7 +490,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
                 </span>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {prComments.map(c => (
-                    <div key={c._id} className="p-2.5 rounded-2xl border border-white/10 bg-[#0e0c0a]">
+                    <div key={c._id} className="p-2.5 rounded-2xl border border-white/10 bg-[#0b0f0d]">
                       <div className="font-bold text-white flex justify-between">
                         <span>@{c.author?.username}</span>
                         <span className="text-[10px] text-white/45 font-mono">{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -512,7 +512,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
               </div>
             </div>
           ) : (
-            <div className="bg-[#171310] p-12 rounded-3xl border border-white/10 text-center text-xs text-white/50 shadow-soft">
+            <div className="bg-[#121a15]/60 backdrop-blur-xl p-12 rounded-3xl border border-white/10 text-center text-xs text-white/50 shadow-soft">
               Select a pull request on the left to review its split lyrics diff, stems delta, conflicts, and merge status.
             </div>
           )}
@@ -522,7 +522,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
       {/* New PR Modal */}
       {showNewPRModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#171310] max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
+          <div className="bg-[#121a15]/60 backdrop-blur-xl max-w-md w-full p-6 sm:p-8 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <span className="font-bold uppercase tracking-wider text-white font-mono">CREATE PULL REQUEST</span>
               <button onClick={() => setShowNewPRModal(false)} className="text-neutral-500 font-bold p-1">✕</button>
@@ -561,7 +561,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
       {/* PR Conflict Resolver Modal */}
       {showConflictModal && activePR && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#171310] max-w-2xl w-full p-6 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
+          <div className="bg-[#121a15]/60 backdrop-blur-xl max-w-2xl w-full p-6 rounded-3xl shadow-player border border-white/15 space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-rose-950/50 border border-rose-700/50 p-3 rounded-2xl">
               <div className="flex items-center space-x-2 text-rose-200 font-bold">
                 <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -570,7 +570,7 @@ export const PullRequestWorkspace = ({ repo, userRole }) => {
               <button
                 onClick={handleAiResolve}
                 disabled={aiAssisting}
-                className="px-3 py-1.5 rounded-full bg-[#e09132] text-[#0e0c0a] font-bold text-[11px] inline-flex items-center space-x-1"
+                className="px-3 py-1.5 rounded-full bg-[#e89a48] text-[#0b0f0d] font-bold text-[11px] inline-flex items-center space-x-1"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{aiAssisting ? 'Blending...' : 'AI-Assisted Merge'}</span>

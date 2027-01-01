@@ -110,7 +110,7 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
             Uploaded Songs ({songs.length})
           </h3>
           <p className="text-[11px] font-mono text-white/45">
-            branch: <span className="text-[#e09132]">{currentBranch}</span> · MP3, WAV, M4A, OGG
+            branch: <span className="text-[#e89a48]">{currentBranch}</span> · MP3, WAV, M4A, OGG
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
               <div
                 key={song._id}
                 className={`studio-card p-5 transition-all space-y-3.5 ${
-                  isCurrent ? 'border-[#e09132]/70 studio-card-highlight' : ''
+                  isCurrent ? 'border-[#e89a48]/70 studio-card-highlight' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -165,8 +165,8 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
                       data-cursor={songPlaying ? 'PAUSE' : 'PLAY'}
                       className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                         songPlaying
-                          ? 'bg-[#e09132] text-[#0e0c0a] shadow-[0_0_24px_rgba(224,145,50,0.65)]'
-                          : 'bg-[#f3ede3] text-[#0e0c0a] hover:bg-[#e09132]'
+                          ? 'bg-[#e89a48] text-[#0b0f0d] shadow-[0_0_24px_rgba(224,145,50,0.65)]'
+                          : 'bg-[#f4f6f5] text-[#0b0f0d] hover:bg-[#e89a48]'
                       }`}
                       aria-label={songPlaying ? 'Pause' : 'Play'}
                     >
@@ -177,7 +177,7 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
                         {song.title}
                       </h4>
                       <div className="text-[11px] font-mono text-white/50 flex flex-wrap items-center gap-x-2">
-                        <span className="text-[#e09132]">{song.artistName}</span>
+                        <span className="text-[#e89a48]">{song.artistName}</span>
                         {song.genre && <><span>·</span><span>{song.genre}</span></>}
                         <span>·</span>
                         <span>{formatDuration(isCurrent && duration ? duration : song.duration)}</span>
@@ -192,14 +192,14 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <button
                       onClick={() => { addToQueue(song); toast.success(`Added "${song.title}" to queue.`); }}
-                      className="p-2 rounded-full border border-white/15 hover:border-[#e09132] text-white/75 hover:text-[#e09132] cursor-pointer"
+                      className="p-2 rounded-full border border-white/15 hover:border-[#e89a48] text-white/75 hover:text-[#e89a48] cursor-pointer"
                       title="Add to queue"
                     >
                       <ListPlus className="w-3.5 h-3.5" />
                     </button>
                     <a
                       href={api.getSongDownloadUrl(repo._id, song._id)}
-                      className="p-2 rounded-full border border-white/15 hover:border-[#e09132] text-white/75 hover:text-[#e09132]"
+                      className="p-2 rounded-full border border-white/15 hover:border-[#e89a48] text-white/75 hover:text-[#e89a48]"
                       title="Download audio"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -208,14 +208,14 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
                       <>
                         <button
                           onClick={() => handleOpenEdit(song)}
-                          className="p-2 rounded-full border border-white/15 hover:border-[#e09132] text-white/75 hover:text-[#e09132] cursor-pointer"
+                          className="p-2 rounded-full border border-white/15 hover:border-[#e89a48] text-white/75 hover:text-[#e89a48] cursor-pointer"
                           title="Rename / edit details"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setReplaceTarget(song)}
-                          className="p-2 rounded-full border border-white/15 hover:border-[#e09132] text-white/75 hover:text-[#e09132] cursor-pointer"
+                          className="p-2 rounded-full border border-white/15 hover:border-[#e89a48] text-white/75 hover:text-[#e89a48] cursor-pointer"
                           title="Replace audio file"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
@@ -239,7 +239,7 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
                 )}
 
                 {/* Interactive WaveSurfer.js Waveform */}
-                <div className="bg-[#0e0c0a] border border-white/10 rounded-2xl p-3">
+                <div className="bg-[#0b0f0d] border border-white/10 rounded-2xl p-3">
                   <SongWaveform
                     audioUrl={song.audioUrl}
                     peaks={song.waveformData}
@@ -262,7 +262,7 @@ export const RepoSongsPanel = ({ repo, currentBranch, userRole, refreshKey = 0, 
       {/* Rename / Edit Song Modal */}
       {editingSong && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#14110e] max-w-md w-full p-6 rounded-3xl shadow-2xl border border-white/15 space-y-4 text-xs text-white animate-editorial-reveal">
+          <div className="bg-[#0f1612]/70 backdrop-blur-xl max-w-md w-full p-6 rounded-3xl shadow-2xl border border-white/15 space-y-4 text-xs text-white animate-editorial-reveal">
             <div className="flex items-start justify-between border-b border-white/10 pb-2.5">
               <div>
                 <p className="editorial-eyebrow mb-0.5">Metadata</p>

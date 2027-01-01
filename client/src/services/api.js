@@ -53,6 +53,251 @@ export const api = {
     return handleResponse(res, 'Failed to load musician directory');
   },
 
+  async googleAuth(idToken) {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    });
+    return handleResponse(res, 'Google sign-in unavailable');
+  },
+
+  async forgotPassword(email) {
+    const res = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    return handleResponse(res, 'Failed to request password reset');
+  },
+
+  async resetPassword(token, newPassword) {
+    const res = await fetch('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, newPassword })
+    });
+    return handleResponse(res, 'Failed to reset password');
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    return handleResponse(res, 'Failed to update password');
+  },
+
+  async verifyEmail(token) {
+    const res = await fetch('/api/auth/verify-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    return handleResponse(res, 'Failed to verify email');
+  },
+
+  async resendVerification() {
+    const res = await fetch('/api/auth/resend-verification', {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to resend verification');
+  },
+
+  async completeOnboarding(data) {
+    const res = await fetch('/api/auth/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data)
+    });
+    return handleResponse(res, 'Failed to save onboarding profile');
+  },
+
+  async deleteAccount(password) {
+    const res = await fetch('/api/auth/me', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ password })
+    });
+    return handleResponse(res, 'Failed to delete account');
+  },
+
+  async toggleFollow(username) {
+    const res = await fetch(`/api/auth/users/${encodeURIComponent(username)}/follow`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to update follow status');
+  },
+
+  async toggleSaveArtist(username) {
+    const res = await fetch(`/api/auth/users/${encodeURIComponent(username)}/save`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to save artist');
+  },
+
+  async toggleBlockUser(username) {
+    const res = await fetch(`/api/auth/users/${encodeURIComponent(username)}/block`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to block user');
+  },
+
+  async getSavedArtists() {
+    const res = await fetch('/api/auth/saved-artists', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load saved artists');
+  },
+
+  async getBlockedUsers() {
+    const res = await fetch('/api/auth/blocked-users', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load blocked users');
+  },
+
+  async recordListeningHistory(payload) {
+    const res = await fetch('/api/auth/listening-history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to record listening history');
+  },
+
+  async getListeningHistory() {
+    const res = await fetch('/api/auth/listening-history', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load listening history');
+  },
+
+  // Direct Project Invitations, Reports, Tasks, Credits, Agreements & Project Chat
+  async getMyInvitations() {
+    const res = await fetch('/api/collab/invitations/mine', { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load invitations');
+  },
+
+  async sendProjectInvitation(payload) {
+    const res = await fetch('/api/collab/invitations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to send invitation');
+  },
+
+  async respondInvitation(invitationId, action) {
+    const res = await fetch(`/api/collab/invitations/${invitationId}/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ action })
+    });
+    return handleResponse(res, 'Failed to respond to invitation');
+  },
+
+  async submitReport(payload) {
+    const res = await fetch('/api/collab/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to submit report');
+  },
+
+  async getProjectTasks(repoId) {
+    const res = await fetch(`/api/collab/repos/${repoId}/tasks`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load tasks');
+  },
+
+  async createProjectTask(repoId, payload) {
+    const res = await fetch(`/api/collab/repos/${repoId}/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to create task');
+  },
+
+  async updateProjectTask(repoId, taskId, payload) {
+    const res = await fetch(`/api/collab/repos/${repoId}/tasks/${taskId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to update task');
+  },
+
+  async deleteProjectTask(repoId, taskId) {
+    const res = await fetch(`/api/collab/repos/${repoId}/tasks/${taskId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to delete task');
+  },
+
+  async getProjectCredits(repoId) {
+    const res = await fetch(`/api/collab/repos/${repoId}/credits`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load credits');
+  },
+
+  async addProjectCredit(repoId, payload) {
+    const res = await fetch(`/api/collab/repos/${repoId}/credits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to add credit');
+  },
+
+  async confirmProjectCredit(repoId, creditId) {
+    const res = await fetch(`/api/collab/repos/${repoId}/credits/${creditId}/confirm`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to confirm credit');
+  },
+
+  async createAgreement(repoId, payload) {
+    const res = await fetch(`/api/collab/repos/${repoId}/agreements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res, 'Failed to create agreement proposal');
+  },
+
+  async acceptAgreement(repoId, agreementId) {
+    const res = await fetch(`/api/collab/repos/${repoId}/agreements/${agreementId}/accept`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse(res, 'Failed to accept agreement split');
+  },
+
+  async getProjectChat(repoId) {
+    const res = await fetch(`/api/collab/repos/${repoId}/chat`, { headers: getAuthHeaders() });
+    return handleResponse(res, 'Failed to load project chat');
+  },
+
+  async sendProjectChatMessage(repoId, content, stemRef = '') {
+    const res = await fetch(`/api/collab/repos/${repoId}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ content, stemRef })
+    });
+    return handleResponse(res, 'Failed to send project chat message');
+  },
+
+  async editComment(repoId, commentId, content) {
+    const res = await fetch(`/api/repos/${repoId}/comments/${commentId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ content })
+    });
+    return handleResponse(res, 'Failed to edit comment');
+  },
+
   // Repositories
   async getRepos(params = {}) {
     const query = new URLSearchParams(params).toString();

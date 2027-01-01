@@ -40,6 +40,19 @@ const commentSchema = new mongoose.Schema({
     trim: true,
     maxlength: 1500
   },
+  parentId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Comment',
+    default: null
+  },
+  versionRef: {
+    type: String,
+    default: ''
+  },
+  editedAt: {
+    type: Date,
+    default: null
+  },
   resolved: {
     type: Boolean,
     default: false

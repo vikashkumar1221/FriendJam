@@ -114,24 +114,22 @@ export const Sidebar = ({
       )}
 
       <aside className={`
-        fixed top-0 bottom-0 left-0 w-64 bg-[#0d0a08]/65 backdrop-blur-2xl text-[#f5f2ed] z-50 flex flex-col justify-between
-        transition-transform duration-200 ease-in-out border-r border-white/[0.07]
-        shadow-[inset_-1px_0_0_rgba(255,255,255,0.03)]
+        fixed top-0 bottom-0 left-0 w-64 bg-[#0a100c]/55 backdrop-blur-2xl text-[#f4f6f5] z-50 flex flex-col justify-between
+        transition-transform duration-200 ease-in-out border-r border-white/[0.1]
+        shadow-[inset_-1px_0_0_rgba(255,255,255,0.04)]
         ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
-        {/* Soft flowing top amber sheen */}
-        <div className="pointer-events-none absolute top-0 left-0 right-0 h-40 bg-[radial-gradient(circle_at_35%_0%,rgba(224,145,50,0.18),transparent_72%)]" />
+        {/* Soft flowing top forest-sage sheen */}
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-40 bg-[radial-gradient(circle_at_35%_0%,rgba(77,107,60,0.22),transparent_72%)]" />
 
-        {/* Editorial Brand Wordmark */}
-        <div className="relative z-10 px-6 h-16 flex items-center justify-between border-b border-white/[0.06]">
+        {/* Editorial Brand Wordmark (matching Dashboard serif style) */}
+        <div className="relative z-10 px-6 h-16 flex items-center justify-between border-b border-white/[0.08]">
           <button
             type="button"
             onClick={() => { setActiveNav('dashboard'); if (onClose) onClose(); }}
-            className="inline-flex items-center gap-1.5 text-white hover:opacity-85 transition-opacity cursor-pointer"
+            className="font-editorial text-2xl sm:text-[28px] tracking-tight text-white hover:opacity-85 transition-opacity cursor-pointer leading-none"
           >
-            <span className="font-display text-xl tracking-[0.12em] uppercase">FRIEND</span>
-            <FriendJamEmblem className="w-6 h-4 text-[#e09132]" />
-            <span className="font-display text-xl tracking-[0.12em] uppercase">JAM</span>
+            friend<span className="italic text-white/80">jam</span>
           </button>
           <button onClick={onClose} className="lg:hidden p-1 text-white/60 hover:text-white">
             <X className="w-4 h-4" />
@@ -141,7 +139,7 @@ export const Sidebar = ({
         {/* Navigation */}
         <div className="relative z-10 flex-1 overflow-y-auto px-4 py-6 space-y-7 text-[13px] font-sans no-scrollbar">
           <div className="space-y-1.5">
-            <span className="text-[10px] font-medium tracking-[0.22em] text-white/35 uppercase px-3 block mb-2.5 font-mono">
+            <span className="text-[10px] font-medium tracking-[0.22em] text-white/40 uppercase px-3 block mb-2.5 font-mono">
               Studio
             </span>
             {primaryItems.map(item => {
@@ -152,22 +150,22 @@ export const Sidebar = ({
                   key={item.id}
                   onClick={() => { setActiveNav(item.id); if (onClose) onClose(); }}
                   data-cursor="OPEN"
-                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-2xl font-medium transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e09132]/50 ${
+                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-full font-medium transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 ${
                     isActive
-                      ? 'bg-gradient-to-r from-white/[0.13] to-[#e09132]/[0.14] text-white border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_28px_-14px_rgba(224,145,50,0.55)]'
-                      : 'border border-transparent text-white/55 hover:bg-white/[0.045] hover:text-white'
+                      ? 'bg-white text-[#111613] shadow-[0_0_24px_rgba(255,255,255,0.22)]'
+                      : 'border border-transparent text-white/60 hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#e09132]' : 'text-white/40'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#111613]' : 'text-white/45'}`} />
                   <span className="tracking-wide">{item.label}</span>
-                  {isActive && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#e09132] shadow-[0_0_10px_#e09132]" />}
+                  {isActive && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#e89a48]" />}
                 </button>
               );
             })}
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-[10px] font-medium tracking-[0.22em] text-white/35 uppercase px-3 block mb-2.5 font-mono">
+            <span className="text-[10px] font-medium tracking-[0.22em] text-white/40 uppercase px-3 block mb-2.5 font-mono">
               Library
             </span>
             {personalItems.map(item => {
@@ -178,47 +176,47 @@ export const Sidebar = ({
                   key={item.id}
                   onClick={() => { setActiveNav(item.id); if (onClose) onClose(); }}
                   data-cursor="OPEN"
-                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-2xl font-medium transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e09132]/50 ${
+                  className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-full font-medium transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 ${
                     isActive
-                      ? 'bg-gradient-to-r from-white/[0.13] to-[#e09132]/[0.14] text-white border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_28px_-14px_rgba(224,145,50,0.55)]'
-                      : 'border border-transparent text-white/55 hover:bg-white/[0.045] hover:text-white'
+                      ? 'bg-white text-[#111613] shadow-[0_0_24px_rgba(255,255,255,0.22)]'
+                      : 'border border-transparent text-white/60 hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#e09132]' : 'text-white/40'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#111613]' : 'text-white/45'}`} />
                   <span className="tracking-wide">{item.label}</span>
-                  {isActive && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#e09132] shadow-[0_0_10px_#e09132]" />}
+                  {isActive && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#e89a48]" />}
                 </button>
               );
             })}
           </div>
 
-          <div className="pt-5 border-t border-white/[0.06] space-y-1.5">
+          <div className="pt-5 border-t border-white/[0.08] space-y-1.5">
             <button
               onClick={() => { setActiveNav('settings'); if (onClose) onClose(); }}
-              className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-2xl font-medium transition-all cursor-pointer ${
+              className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-full font-medium transition-all cursor-pointer ${
                 activeNav === 'settings'
-                  ? 'bg-gradient-to-r from-white/[0.13] to-[#e09132]/[0.14] text-white border border-white/[0.14]'
-                  : 'border border-transparent text-white/55 hover:bg-white/[0.045] hover:text-white'
+                  ? 'bg-white text-[#111613] shadow-[0_0_24px_rgba(255,255,255,0.22)]'
+                  : 'border border-transparent text-white/60 hover:bg-white/[0.08] hover:text-white'
               }`}
             >
-              <Settings className={`w-4 h-4 ${activeNav === 'settings' ? 'text-[#e09132]' : 'text-white/40'}`} />
+              <Settings className={`w-4 h-4 ${activeNav === 'settings' ? 'text-[#111613]' : 'text-white/45'}`} />
               <span>Settings</span>
             </button>
             <button
               onClick={() => { setActiveNav('help'); if (onClose) onClose(); }}
-              className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-2xl font-medium transition-all cursor-pointer ${
+              className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-full font-medium transition-all cursor-pointer ${
                 activeNav === 'help'
-                  ? 'bg-gradient-to-r from-white/[0.13] to-[#e09132]/[0.14] text-white border border-white/[0.14]'
-                  : 'border border-transparent text-white/55 hover:bg-white/[0.045] hover:text-white'
+                  ? 'bg-white text-[#111613] shadow-[0_0_24px_rgba(255,255,255,0.22)]'
+                  : 'border border-transparent text-white/60 hover:bg-white/[0.08] hover:text-white'
               }`}
             >
-              <HelpCircle className={`w-4 h-4 ${activeNav === 'help' ? 'text-[#e09132]' : 'text-white/40'}`} />
+              <HelpCircle className={`w-4 h-4 ${activeNav === 'help' ? 'text-[#111613]' : 'text-white/45'}`} />
               <span>Help</span>
             </button>
             {onOpenLanding && (
               <button
                 onClick={() => { onOpenLanding(); if (onClose) onClose(); }}
-                className="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-2xl font-mono text-[10px] uppercase tracking-[0.16em] text-[#e09132]/85 hover:bg-[#e09132]/10 hover:text-[#e09132] transition-all cursor-pointer"
+                className="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-full font-mono text-[10px] uppercase tracking-[0.16em] text-[#e89a48]/90 hover:bg-white/[0.08] hover:text-white transition-all cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Showcase Home</span>
@@ -229,32 +227,32 @@ export const Sidebar = ({
 
         {/* Persistent Playback Queue Popover */}
         {showQueue && (
-          <div className="relative z-10 mx-3 mb-2 bg-[#1a1410] border border-white/15 rounded-2xl p-3 max-h-56 flex flex-col text-xs shadow-2xl">
+          <div className="relative z-10 mx-3 mb-2 elixara-glass-active rounded-2xl p-3 max-h-56 flex flex-col text-xs shadow-2xl">
             <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-white/10">
-              <span className="font-bold font-mono text-[10px] uppercase tracking-[0.2em] text-[#e09132]">
+              <span className="font-bold font-mono text-[10px] uppercase tracking-[0.2em] text-[#e89a48]">
                 Queue ({queue.length})
               </span>
               <button onClick={() => setShowQueue(false)} className="text-white/60 hover:text-white">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="overflow-y-auto space-y-1 flex-1">
+            <div className="overflow-y-auto space-y-1 flex-1 no-scrollbar">
               {queue.length === 0 ? (
                 <p className="text-[11px] text-white/40 py-3 text-center font-mono">No songs queued.</p>
               ) : (
                 queue.map((song, idx) => (
                   <div
                     key={song._id}
-                    className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                    className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors ${
                       idx === currentIndex
-                        ? 'bg-[#e09132] text-[#0e0c0a] font-bold'
-                        : 'hover:bg-white/5 text-white/85'
+                        ? 'bg-white text-[#111613] font-semibold'
+                        : 'hover:bg-white/10 text-white/85'
                     }`}
                     onClick={() => jumpToIndex(idx)}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] truncate">{song.title}</div>
-                      <div className={`text-[9px] font-mono truncate ${idx === currentIndex ? 'text-[#0e0c0a]/70' : 'text-white/45'}`}>
+                      <div className={`text-[9px] font-mono truncate ${idx === currentIndex ? 'text-[#111613]/70' : 'text-white/45'}`}>
                         {song.artistName}
                       </div>
                     </div>
@@ -273,9 +271,9 @@ export const Sidebar = ({
           </div>
         )}
 
-        {/* Persistent Liquid-Glass Bottom-Left Music Player */}
-        <div className="relative z-10 p-3.5 border-t border-white/[0.06]">
-          <div className="liquid-glass p-3.5 rounded-2xl space-y-3">
+        {/* Persistent Forest-Glass Bottom-Left Music Player */}
+        <div className="relative z-10 p-3.5 border-t border-white/[0.08]">
+          <div className="elixara-glass p-3.5 rounded-3xl space-y-3">
             <div className="flex items-start justify-between gap-2">
               <button
                 onClick={handleOpenTrackRepo}
@@ -285,12 +283,12 @@ export const Sidebar = ({
                 <div className="flex items-center gap-1.5">
                   {isPlaying && (
                     <span className="inline-flex items-end gap-[2px] h-2.5 shrink-0" aria-hidden="true">
-                      <span className="w-[2px] h-full bg-[#e09132] eq-bar" style={{ animationDelay: '0s' }} />
-                      <span className="w-[2px] h-full bg-[#e09132] eq-bar" style={{ animationDelay: '0.2s' }} />
-                      <span className="w-[2px] h-full bg-[#e09132] eq-bar" style={{ animationDelay: '0.4s' }} />
+                      <span className="w-[2px] h-full bg-white eq-bar" style={{ animationDelay: '0s' }} />
+                      <span className="w-[2px] h-full bg-white eq-bar" style={{ animationDelay: '0.2s' }} />
+                      <span className="w-[2px] h-full bg-white eq-bar" style={{ animationDelay: '0.4s' }} />
                     </span>
                   )}
-                  <div className="font-bold text-xs text-white truncate hover:text-[#e09132] transition-colors">
+                  <div className="font-medium text-xs text-white truncate hover:text-[#e89a48] transition-colors">
                     {currentTrack?.title || 'No song selected'}
                   </div>
                 </div>
@@ -300,7 +298,7 @@ export const Sidebar = ({
               </button>
               <button
                 onClick={() => setShowQueue(q => !q)}
-                className={`p-1 rounded-lg transition-colors shrink-0 cursor-pointer ${showQueue ? 'bg-[#e09132] text-[#0e0c0a]' : 'text-white/55 hover:text-white'}`}
+                className={`p-1.5 rounded-full transition-colors shrink-0 cursor-pointer ${showQueue ? 'bg-white text-[#111613]' : 'text-white/55 hover:text-white'}`}
                 title="Playback Queue"
               >
                 <ListMusic className="w-3.5 h-3.5" />
@@ -308,7 +306,7 @@ export const Sidebar = ({
             </div>
 
             {playerError && (
-              <div className="text-[10px] text-[#e09132] font-mono truncate">{playerError}</div>
+              <div className="text-[10px] text-[#e89a48] font-mono truncate">{playerError}</div>
             )}
 
             {/* Seekable Progress Bar */}
@@ -320,11 +318,11 @@ export const Sidebar = ({
                   const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                   seekTo(ratio * duration);
                 }}
-                className="h-1 bg-white/15 rounded-full cursor-pointer overflow-hidden"
+                className="h-1 bg-white/20 rounded-full cursor-pointer overflow-hidden"
                 title="Seek"
               >
                 <div
-                  className="h-full bg-[#e09132] rounded-full transition-[width] duration-75"
+                  className="h-full bg-white rounded-full transition-[width] duration-75"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -338,7 +336,7 @@ export const Sidebar = ({
             <div className="flex items-center justify-between">
               <button
                 onClick={toggleShuffle}
-                className={`p-1 rounded transition-colors cursor-pointer ${shuffle ? 'text-[#e09132]' : 'text-white/45 hover:text-white'}`}
+                className={`p-1 rounded transition-colors cursor-pointer ${shuffle ? 'text-white' : 'text-white/45 hover:text-white'}`}
                 title={`Shuffle: ${shuffle ? 'On' : 'Off'}`}
               >
                 <Shuffle className="w-3 h-3" />
@@ -357,7 +355,7 @@ export const Sidebar = ({
                 onClick={togglePlay}
                 disabled={!currentTrack}
                 data-cursor={isPlaying ? 'PAUSE' : 'PLAY'}
-                className="w-8 h-8 rounded-full bg-[#f3ede3] hover:bg-[#e09132] flex items-center justify-center text-[#0e0c0a] disabled:opacity-35 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white hover:scale-105 flex items-center justify-center text-[#111613] elixara-white-glow disabled:opacity-35 transition-all cursor-pointer"
                 title={isPlaying ? 'Pause' : 'Play'}
               >
                 {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
@@ -374,7 +372,7 @@ export const Sidebar = ({
 
               <button
                 onClick={cycleRepeat}
-                className={`p-1 rounded transition-colors cursor-pointer ${repeatMode !== 'off' ? 'text-[#e09132]' : 'text-white/45 hover:text-white'}`}
+                className={`p-1 rounded transition-colors cursor-pointer ${repeatMode !== 'off' ? 'text-white' : 'text-white/45 hover:text-white'}`}
                 title={`Repeat: ${repeatMode}`}
               >
                 {repeatMode === 'one' ? <Repeat1 className="w-3 h-3" /> : <Repeat className="w-3 h-3" />}
@@ -397,13 +395,13 @@ export const Sidebar = ({
                 step="0.02"
                 value={isMuted ? 0 : volume}
                 onChange={e => setVolume(Number(e.target.value))}
-                className="flex-1 accent-[#e09132] h-1 cursor-pointer min-w-0"
+                className="flex-1 accent-white h-1 cursor-pointer min-w-0"
                 aria-label="Volume"
               />
               <select
                 value={playbackRate}
                 onChange={e => setPlaybackRate(Number(e.target.value))}
-                className="bg-[#0e0c0a] border border-white/10 text-white/80 text-[9px] font-mono rounded px-1 py-0.5 outline-none cursor-pointer"
+                className="bg-[#0e1511] border border-white/15 text-white/80 text-[9px] font-mono rounded-full px-1.5 py-0.5 outline-none cursor-pointer"
                 title="Playback Speed"
               >
                 {[0.5, 0.75, 1, 1.25, 1.5, 2].map(r => (
