@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { api, getAudioStreamUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePlayer } from '../context/PlayerContext';
 import {
   Plus,
   GitBranch,
@@ -54,13 +55,57 @@ const PageHeader = ({ eyebrow, title, subtitle, right }) => (
 /* -------------------------------------------------------------------------- */
 /* 1. SONGS & REPOSITORIES VIEW                                               */
 /* -------------------------------------------------------------------------- */
+const formatShortDuration = (sec) => {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+};
+
 export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoModal, onRefreshRepos }) => {
   const { toast } = useToast();
+  const { currentTrack, isPlaying, playSong, togglePlay, queue, refreshLibrary } = usePlayer();
   const [filterGenre, setFilterGenre] = useState('all');
   const [filterKey, setFilterKey] = useState('all');
   const [visibilityFilter, setVisibilityFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [togglingId, setTogglingId] = useState('');
+  const [playableSongs, setPlayableSongs] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    api.getPlayableSongs()
+      .then(res => {
+        if (!active) return;
+        const list = res.songs || [];
+        setPlayableSongs(list);
+        if (list.length > 0 && queue.length === 0) {
+          refreshLibrary();
+        }
+      })
+      .catch(() => {
+        // Fallback silently if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [allRepos.length]);
+
+  const songByRepoId = playableSongs.reduce((acc, song) => {
+    const rid = song.repository?._id || song.repository;
+    if (rid && !acc[rid]) acc[rid] = song;
+    return acc;
+  }, {});
+
+  const handleCardPlay = (e, song) => {
+    e.stopPropagation();
+    if (!song?.audioUrl) return;
+    if (currentTrack?._id === song._id) {
+      togglePlay();
+    } else {
+      playSong(song, playableSongs);
+    }
+  };
 
   const dynamicGenres = ['all', ...Array.from(new Set(allRepos.map(r => r.genre).filter(Boolean)))];
   const dynamicKeys = ['all', ...Array.from(new Set(allRepos.map(r => r.keySignature).filter(Boolean)))];
@@ -156,19 +201,51 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filtered.map(repo => (
+          {filtered.map(repo => {
+            const repoSong = songByRepoId[repo._id];
+            const isCurrentSong = Boolean(repoSong && currentTrack?._id === repoSong._id);
+            const isThisPlaying = isCurrentSong && isPlaying;
+            return (
             <div
               key={repo._id}
               onClick={() => onOpenRepo(repo)}
               data-cursor="OPEN"
-              className="studio-card p-5 cursor-pointer hover:border-[#e89a48]/55 hover:-translate-y-0.5 transition-all group flex flex-col justify-between"
+              className={`studio-card p-5 cursor-pointer hover:border-[#e89a48]/55 hover:-translate-y-0.5 transition-all group flex flex-col justify-between ${
+                isCurrentSong ? 'border-[#e89a48]/70 shadow-[0_0_28px_-10px_rgba(232,154,72,0.45)]' : ''
+              }`}
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2e4a36] to-[#e89a48] flex items-center justify-center text-white shrink-0">
-                    <Music className="w-4 h-4" />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => repoSong ? handleCardPlay(e, repoSong) : onOpenRepo(repo)}
+                    title={repoSong ? (isThisPlaying ? `Pause ${repo.name}` : `Play ${repo.name}`) : 'Open repo to upload audio'}
+                    aria-label={repoSong ? (isThisPlaying ? `Pause ${repo.name}` : `Play ${repo.name}`) : `Open ${repo.name}`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                      isThisPlaying
+                        ? 'bg-[#e89a48] text-[#0b0f0d] shadow-[0_0_18px_rgba(232,154,72,0.5)] scale-105'
+                        : repoSong
+                          ? 'bg-gradient-to-br from-[#2e4a36] to-[#e89a48] text-white hover:scale-105 hover:shadow-[0_0_16px_rgba(232,154,72,0.4)]'
+                          : 'bg-white/10 text-white/55 hover:bg-white/15'
+                    }`}
+                  >
+                    {repoSong ? (
+                      isThisPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />
+                    ) : (
+                      <Music className="w-4 h-4" />
+                    )}
+                  </button>
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {isThisPlaying && (
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 inline-flex items-center gap-1">
+                        <span className="inline-flex items-end gap-[1.5px] h-2" aria-hidden="true">
+                          <span className="w-[1.5px] h-full bg-emerald-300 eq-bar" style={{ animationDelay: '0s' }} />
+                          <span className="w-[1.5px] h-full bg-emerald-300 eq-bar" style={{ animationDelay: '0.2s' }} />
+                          <span className="w-[1.5px] h-full bg-emerald-300 eq-bar" style={{ animationDelay: '0.4s' }} />
+                        </span>
+                        <span>Playing</span>
+                      </span>
+                    )}
                     {repo.isPinned && (
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-[#e89a48] text-[#0b0f0d] inline-flex items-center space-x-0.5">
                         <Pin className="w-2.5 h-2.5" />
@@ -204,6 +281,11 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
                   <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/65">{repo.bpm || 120} BPM</span>
                   <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/65">{repo.keySignature || 'C Major'}</span>
                   <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/65">{repo.branchCount || 1} {(repo.branchCount || 1) === 1 ? 'branch' : 'branches'}</span>
+                  {repoSong?.duration > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-[#e89a48]/15 border border-[#e89a48]/30 text-[#f3cfa0]">
+                      {formatShortDuration(repoSong.duration)}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="pt-4 border-t border-white/10 mt-4 flex items-center justify-between gap-2">
@@ -223,13 +305,30 @@ export const SongsRepositoryView = ({ allRepos = [], onOpenRepo, onOpenNewRepoMo
                     </button>
                   )}
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-[#e89a48] flex items-center space-x-1">
-                  <span>Open</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
+                <div className="flex items-center gap-3">
+                  {repoSong && (
+                    <button
+                      type="button"
+                      onClick={(e) => handleCardPlay(e, repoSong)}
+                      className={`px-2.5 py-1 rounded-full font-mono text-[9.5px] uppercase tracking-[0.12em] font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                        isThisPlaying
+                          ? 'bg-[#e89a48] text-[#0b0f0d]'
+                          : 'border border-white/20 text-white/80 hover:border-[#e89a48] hover:text-[#e89a48]'
+                      }`}
+                    >
+                      {isThisPlaying ? <Pause className="w-2.5 h-2.5 fill-current" /> : <Play className="w-2.5 h-2.5 fill-current" />}
+                      <span>{isThisPlaying ? 'Pause' : 'Play'}</span>
+                    </button>
+                  )}
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-[#e89a48] flex items-center space-x-1">
+                    <span>Open</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -617,6 +617,40 @@ test('Scenario 10: Full artist collaboration lifecycle (onboarding, follow, invi
       body: JSON.stringify({ targetType: 'project', targetRepoId: project._id, reason: 'Test report' })
     });
     assert.equal(repRes.status, 201);
+
+    // 14. OAuth config & Google OAuth verification security checks
+    const oauthCfgRes = await fetch(`${baseUrl}/api/auth/oauth/config`);
+    assert.equal(oauthCfgRes.status, 200);
+    const oauthCfg = await oauthCfgRes.json();
+    assert.equal(typeof oauthCfg.google?.enabled, 'boolean');
+    assert.equal(oauthCfg.github?.clientSecret, undefined, 'GitHub client secret must never be exposed');
+
+    const prevGoogleId = process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_ID;
+    const uncfgRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    assert.equal(uncfgRes.status, 501);
+
+    process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+    const missingTokRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    assert.equal(missingTokRes.status, 400);
+
+    const forgedTokRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: 'not.a.valid-jwt' })
+    });
+    assert.equal(forgedTokRes.status, 401);
+
+    if (prevGoogleId !== undefined) process.env.GOOGLE_CLIENT_ID = prevGoogleId;
+    else delete process.env.GOOGLE_CLIENT_ID;
   } finally {
     if (server.closeAllConnections) server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));

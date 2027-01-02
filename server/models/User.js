@@ -27,6 +27,16 @@ const userSchema = new mongoose.Schema({
     default: null,
     index: true
   },
+  appleId: {
+    type: String,
+    default: null,
+    index: true
+  },
+  githubId: {
+    type: String,
+    default: null,
+    index: true
+  },
   emailVerified: {
     type: Boolean,
     default: false

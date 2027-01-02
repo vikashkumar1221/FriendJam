@@ -5,6 +5,7 @@ import { ToastProvider, useToast } from './context/ToastContext';
 import { PlayerProvider } from './context/PlayerContext';
 import { AuthPage } from './components/AuthPage';
 import { LandingPage } from './components/LandingPage';
+import { MacBookStage } from './components/MacBookStage';
 import { Sidebar } from './components/Sidebar';
 import { TopNavbar } from './components/TopNavbar';
 import { StudioDashboard } from './components/StudioDashboard';
@@ -694,7 +695,9 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <PlayerProvider>
-            <MainApp />
+            <MacBookStage>
+              <MainApp />
+            </MacBookStage>
           </PlayerProvider>
         </AuthProvider>
       </ToastProvider>

@@ -202,9 +202,10 @@ export const LandingPage = ({ onNavigate }) => {
     return () => clearTimeout(timer);
   }, [filterQ, filterGenre, filterKey, filterInst, openOnly]);
 
-  // Intersection Observer for smooth scroll reveals
+  // Intersection Observer for smooth scroll reveals (works fullscreen & inside MacBook screen)
   useEffect(() => {
     const els = document.querySelectorAll('.reveal-section');
+    const macRoot = document.querySelector('[data-macbook-viewport="true"]');
     const obs = new IntersectionObserver(
       (entries) => {
         entries.forEach(entry => {
@@ -214,7 +215,7 @@ export const LandingPage = ({ onNavigate }) => {
           }
         });
       },
-      { threshold: 0.14 }
+      { root: macRoot || null, threshold: 0.08 }
     );
     els.forEach(el => obs.observe(el));
     return () => obs.disconnect();

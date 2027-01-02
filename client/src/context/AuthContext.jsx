@@ -8,6 +8,14 @@ export const AuthProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
   const [token, setToken] = useState(() => {
+    const hash = window.location.hash || '';
+    const match = hash.match(/oauth_token=([^&]+)/);
+    if (match) {
+      const oauthToken = decodeURIComponent(match[1]);
+      localStorage.setItem('musiccollab_token', oauthToken);
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
+      return oauthToken;
+    }
     return localStorage.getItem('musiccollab_token') || null;
   });
   const [loading, setLoading] = useState(true);
@@ -72,6 +80,36 @@ export const AuthProvider = ({ children }) => {
     return data.user;
   };
 
+  const persistAuth = (nextToken, nextUser) => {
+    setToken(nextToken);
+    setUser(nextUser);
+    localStorage.setItem('musiccollab_token', nextToken);
+    localStorage.setItem('musiccollab_user', JSON.stringify(nextUser));
+    return nextUser;
+  };
+
+  const loginWithGoogle = async ({ idToken, accessToken }) => {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken, accessToken })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Google sign-in failed');
+    return persistAuth(data.token, data.user);
+  };
+
+  const loginWithApple = async ({ idToken, user: appleUser }) => {
+    const res = await fetch('/api/auth/apple', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken, user: appleUser })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Apple sign-in failed');
+    return persistAuth(data.token, data.user);
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -90,7 +128,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, switchDemoAccount, updateUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, loginWithApple, logout, switchDemoAccount, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

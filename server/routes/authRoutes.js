@@ -167,52 +167,401 @@ router.post('/login', validateBody(loginSchema), async (req, res) => {
   }
 });
 
-// Google OAuth endpoint (requires GOOGLE_CLIENT_ID in env for live verification)
+// --- Shared OAuth helpers ---
+let appleJwksCache = { keys: [], fetchedAt: 0 };
+let googleJwksCache = { keys: [], fetchedAt: 0 };
+
+async function getJwksPublicKey(cacheRef, url, kid, label) {
+  const now = Date.now();
+  if (!cacheRef.keys.length || now - cacheRef.fetchedAt > 60 * 60 * 1000) {
+    const jwksRes = await fetch(url);
+    if (!jwksRes.ok) throw new Error(`Unable to fetch ${label} signing keys.`);
+    const jwks = await jwksRes.json();
+    cacheRef.keys = Array.isArray(jwks.keys) ? jwks.keys : [];
+    cacheRef.fetchedAt = now;
+  }
+  let jwk = cacheRef.keys.find(k => k.kid === kid);
+  if (!jwk) {
+    // Key may have rotated — force one refresh
+    const jwksRes = await fetch(url);
+    if (!jwksRes.ok) throw new Error(`Unable to refresh ${label} signing keys.`);
+    const jwks = await jwksRes.json();
+    cacheRef.keys = Array.isArray(jwks.keys) ? jwks.keys : [];
+    cacheRef.fetchedAt = Date.now();
+    jwk = cacheRef.keys.find(k => k.kid === kid);
+  }
+  if (!jwk) throw new Error(`Matching ${label} signing key not found.`);
+  return crypto.createPublicKey({ key: jwk, format: 'jwk' }).export({ type: 'spki', format: 'pem' });
+}
+
+const getApplePublicKey = (kid) =>
+  getJwksPublicKey(appleJwksCache, 'https://appleid.apple.com/auth/keys', kid, 'Apple');
+
+const getGooglePublicKey = (kid) =>
+  getJwksPublicKey(googleJwksCache, 'https://www.googleapis.com/oauth2/v3/certs', kid, 'Google');
+
+async function generateUniqueUsername(seed) {
+  const baseSlug = String(seed || 'artist')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 22) || 'artist';
+  const padded = baseSlug.length < 3 ? `${baseSlug}jam` : baseSlug;
+  let username = padded;
+  let suffix = 1;
+  while (await User.findOne({ username })) {
+    username = `${padded.slice(0, 24)}${suffix++}`;
+  }
+  return username;
+}
+
+async function findOrCreateOAuthUser({ providerField, providerId, email, displayName, avatar, emailVerified }) {
+  const normalizedEmail = email ? String(email).trim().toLowerCase() : '';
+  const query = normalizedEmail
+    ? { $or: [{ [providerField]: providerId }, { email: normalizedEmail }] }
+    : { [providerField]: providerId };
+
+  let user = await User.findOne(query);
+  if (!user) {
+    const emailToUse = normalizedEmail || `${providerField.replace('Id', '')}_${providerId}@users.friendjam.local`;
+    const username = await generateUniqueUsername(displayName || normalizedEmail.split('@')[0] || 'artist');
+    user = await new User({
+      username,
+      email: emailToUse,
+      [providerField]: providerId,
+      passwordHash: await User.hashPassword(crypto.randomBytes(24).toString('hex')),
+      displayName: (displayName && String(displayName).trim()) || username,
+      avatar: avatar || '',
+      emailVerified: Boolean(emailVerified)
+    }).save();
+  } else {
+    let changed = false;
+    if (!user[providerField]) {
+      user[providerField] = providerId;
+      changed = true;
+    }
+    if (!user.avatar && avatar) {
+      user.avatar = avatar;
+      changed = true;
+    }
+    if (!user.emailVerified && emailVerified) {
+      user.emailVerified = true;
+      changed = true;
+    }
+    if (changed) await user.save();
+  }
+  return user;
+}
+
+function getClientRedirectBase(req) {
+  if (process.env.CLIENT_URL) return process.env.CLIENT_URL.replace(/\/+$/, '');
+  const ref = req.get('referer');
+  if (ref) {
+    try {
+      const origin = new URL(ref).origin;
+      if (origin && origin !== 'null') return origin;
+    } catch {}
+  }
+  const origins = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : [];
+  if (origins.length > 0) return origins[0].replace(/\/+$/, '');
+  if (process.env.NODE_ENV !== 'production') return 'http://localhost:5173';
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+function signOAuthState(provider) {
+  return jwt.sign(
+    { provider, nonce: crypto.randomBytes(16).toString('hex') },
+    JWT_SECRET,
+    { expiresIn: '10m' }
+  );
+}
+
+// Public OAuth capability config (only exposes public client IDs, never secrets!)
+router.get('/oauth/config', (req, res) => {
+  const clientBase = getClientRedirectBase(req);
+  const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  const appleClientId = (process.env.APPLE_CLIENT_ID || '').trim();
+  const appleRedirectUri = (process.env.APPLE_REDIRECT_URI || `${clientBase}/signup`).trim();
+  const githubClientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  const githubClientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
+
+  res.json({
+    google: {
+      enabled: Boolean(googleClientId),
+      clientId: googleClientId || null
+    },
+    apple: {
+      enabled: Boolean(appleClientId),
+      clientId: appleClientId || null,
+      redirectUri: appleRedirectUri
+    },
+    github: {
+      enabled: Boolean(githubClientId && githubClientSecret),
+      clientId: githubClientId || null
+    }
+  });
+});
+
+// Google OAuth endpoint (cryptographic RS256 JWKS verification for ID tokens + verified access token flow)
 router.post('/google', async (req, res) => {
   try {
-    if (!process.env.GOOGLE_CLIENT_ID) {
+    const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!clientId) {
       return res.status(501).json({
         error: 'Google authentication is not configured yet. Add GOOGLE_CLIENT_ID in .env to enable Google Sign-In.'
       });
     }
-    const { idToken } = req.body || {};
-    if (!idToken) return res.status(400).json({ error: 'Google ID token is required.' });
 
-    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-    if (!verifyRes.ok) return res.status(401).json({ error: 'Invalid Google token.' });
-    const payload = await verifyRes.json();
-    if (payload.aud !== process.env.GOOGLE_CLIENT_ID) {
-      return res.status(401).json({ error: 'Google token audience mismatch.' });
-    }
+    const { idToken, accessToken } = req.body || {};
+    let profile = null;
 
-    const email = String(payload.email || '').toLowerCase();
-    let user = await User.findOne({ $or: [{ googleId: payload.sub }, { email }] });
-    if (!user) {
-      const baseSlug = (email.split('@')[0] || 'artist').replace(/[^a-z0-9_-]/g, '').slice(0, 20) || 'artist';
-      let username = baseSlug;
-      let suffix = 1;
-      while (await User.findOne({ username })) {
-        username = `${baseSlug}${suffix++}`;
+    if (typeof idToken === 'string' && idToken.trim()) {
+      const decodedHeader = jwt.decode(idToken.trim(), { complete: true });
+      if (!decodedHeader?.header?.kid || decodedHeader.header.alg !== 'RS256') {
+        return res.status(401).json({ error: 'Invalid Google ID token header.' });
       }
-      user = await new User({
-        username,
-        email,
-        googleId: payload.sub,
-        passwordHash: await User.hashPassword(crypto.randomBytes(24).toString('hex')),
-        displayName: payload.name || username,
-        avatar: payload.picture || '',
-        emailVerified: payload.email_verified === 'true' || payload.email_verified === true
-      }).save();
-    } else if (!user.googleId) {
-      user.googleId = payload.sub;
-      await user.save();
+      const publicKeyPem = await getGooglePublicKey(decodedHeader.header.kid);
+      const payload = jwt.verify(idToken.trim(), publicKeyPem, {
+        algorithms: ['RS256'],
+        issuer: ['accounts.google.com', 'https://accounts.google.com'],
+        audience: clientId
+      });
+      profile = {
+        sub: payload.sub,
+        email: payload.email,
+        name: payload.name,
+        picture: payload.picture,
+        emailVerified: payload.email_verified === true || payload.email_verified === 'true'
+      };
+    } else if (typeof accessToken === 'string' && accessToken.trim()) {
+      const tokenStr = accessToken.trim();
+      const tokenInfoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(tokenStr)}`);
+      if (!tokenInfoRes.ok) return res.status(401).json({ error: 'Invalid Google access token.' });
+      const tokenInfo = await tokenInfoRes.json();
+      if (tokenInfo.aud !== clientId && tokenInfo.azp !== clientId) {
+        return res.status(401).json({ error: 'Google access token audience mismatch.' });
+      }
+      if (!Number(tokenInfo.expires_in) || Number(tokenInfo.expires_in) <= 0) {
+        return res.status(401).json({ error: 'Google access token has expired.' });
+      }
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${tokenStr}` }
+      });
+      if (!userInfoRes.ok) return res.status(401).json({ error: 'Failed to fetch Google user profile.' });
+      const payload = await userInfoRes.json();
+      profile = {
+        sub: payload.sub,
+        email: payload.email,
+        name: payload.name,
+        picture: payload.picture,
+        emailVerified: payload.email_verified === true || payload.email_verified === 'true'
+      };
+    } else {
+      return res.status(400).json({ error: 'Google ID token or access token is required.' });
     }
+
+    if (!profile?.sub || !profile?.email) {
+      return res.status(401).json({ error: 'Google account did not return a valid identity.' });
+    }
+    if (!profile.emailVerified) {
+      return res.status(401).json({ error: 'Your Google email address must be verified to sign in.' });
+    }
+
+    const user = await findOrCreateOAuthUser({
+      providerField: 'googleId',
+      providerId: String(profile.sub),
+      email: profile.email,
+      displayName: profile.name,
+      avatar: profile.picture || '',
+      emailVerified: true
+    });
 
     const token = jwt.sign({ userId: user._id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: serializeUser(user, true) });
   } catch (err) {
     console.error('Google auth error:', err);
+    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError' || err.message?.includes('signing key')) {
+      return res.status(401).json({ error: 'Invalid or expired Google ID token.' });
+    }
     res.status(500).json({ error: 'Failed to authenticate with Google.' });
+  }
+});
+
+// Apple Sign-In endpoint (verifies RS256 ID token against Apple's live JWKS)
+router.post('/apple', async (req, res) => {
+  try {
+    const clientId = (process.env.APPLE_CLIENT_ID || '').trim();
+    if (!clientId) {
+      return res.status(501).json({
+        error: 'Apple Sign-In is not configured yet. Add APPLE_CLIENT_ID in .env to enable Sign in with Apple.'
+      });
+    }
+
+    const { idToken, user: appleUserMeta } = req.body || {};
+    if (!idToken || typeof idToken !== 'string') {
+      return res.status(400).json({ error: 'Apple ID token is required.' });
+    }
+
+    const decodedHeader = jwt.decode(idToken, { complete: true });
+    if (!decodedHeader?.header?.kid || decodedHeader.header.alg !== 'RS256') {
+      return res.status(401).json({ error: 'Invalid Apple token header.' });
+    }
+
+    const publicKeyPem = await getApplePublicKey(decodedHeader.header.kid);
+    const payload = jwt.verify(idToken, publicKeyPem, {
+      algorithms: ['RS256'],
+      issuer: 'https://appleid.apple.com',
+      audience: clientId
+    });
+
+    if (!payload?.sub) {
+      return res.status(401).json({ error: 'Apple token missing subject identifier.' });
+    }
+
+    let displayName = '';
+    if (appleUserMeta?.name) {
+      displayName = [appleUserMeta.name.firstName, appleUserMeta.name.lastName].filter(Boolean).join(' ').trim();
+    }
+
+    const user = await findOrCreateOAuthUser({
+      providerField: 'appleId',
+      providerId: String(payload.sub),
+      email: payload.email || appleUserMeta?.email || '',
+      displayName,
+      avatar: '',
+      emailVerified: payload.email_verified === true || payload.email_verified === 'true'
+    });
+
+    const token = jwt.sign({ userId: user._id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: serializeUser(user, true) });
+  } catch (err) {
+    console.error('Apple auth error:', err);
+    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Invalid or expired Apple ID token.' });
+    }
+    res.status(500).json({ error: 'Failed to authenticate with Apple.' });
+  }
+});
+
+// GitHub OAuth 2.0 Authorization Code Flow
+router.get('/github/start', (req, res) => {
+  const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
+  const clientBase = getClientRedirectBase(req);
+
+  if (!clientId || !clientSecret) {
+    return res.redirect(`${clientBase}/signup#oauth_error=${encodeURIComponent('GitHub OAuth is not configured yet. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in .env.')}`);
+  }
+
+  const state = signOAuthState('github');
+  res.cookie('fj_oauth_state', state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 10 * 60 * 1000
+  });
+
+  const redirectUri = (process.env.GITHUB_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/github/callback`).trim();
+  const authorizeUrl = new URL('https://github.com/login/oauth/authorize');
+  authorizeUrl.searchParams.set('client_id', clientId);
+  authorizeUrl.searchParams.set('redirect_uri', redirectUri);
+  authorizeUrl.searchParams.set('scope', 'read:user user:email');
+  authorizeUrl.searchParams.set('state', state);
+
+  res.redirect(authorizeUrl.toString());
+});
+
+router.get('/github/callback', async (req, res) => {
+  const clientBase = getClientRedirectBase(req);
+  const redirectWithError = (msg) => res.redirect(`${clientBase}/signup#oauth_error=${encodeURIComponent(msg)}`);
+
+  try {
+    const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+    const clientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
+    if (!clientId || !clientSecret) {
+      return redirectWithError('GitHub OAuth is not configured.');
+    }
+
+    const { code, state } = req.query || {};
+    if (!code || !state) {
+      return redirectWithError('Missing GitHub authorization code or state.');
+    }
+
+    // Verify CSRF cookie + signed JWT state
+    const cookieHeader = String(req.headers.cookie || '');
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)fj_oauth_state=([^;]+)/);
+    const cookieState = cookieMatch ? decodeURIComponent(cookieMatch[1]) : '';
+    if (!cookieState || cookieState !== String(state)) {
+      return redirectWithError('Invalid OAuth state. Please try again.');
+    }
+    res.clearCookie('fj_oauth_state');
+
+    const decodedState = jwt.verify(String(state), JWT_SECRET);
+    if (decodedState.provider !== 'github') {
+      return redirectWithError('OAuth state provider mismatch.');
+    }
+
+    const redirectUri = (process.env.GITHUB_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/github/callback`).trim();
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code: String(code),
+        redirect_uri: redirectUri
+      })
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
+      return redirectWithError(tokenData.error_description || 'GitHub token exchange failed.');
+    }
+
+    const ghHeaders = {
+      Authorization: `Bearer ${tokenData.access_token}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'FriendJam-App'
+    };
+
+    const userRes = await fetch('https://api.github.com/user', { headers: ghHeaders });
+    if (!userRes.ok) return redirectWithError('Failed to fetch GitHub profile.');
+    const ghUser = await userRes.json();
+
+    let email = ghUser.email || '';
+    let emailVerified = false;
+    if (!email) {
+      const emailsRes = await fetch('https://api.github.com/user/emails', { headers: ghHeaders });
+      if (emailsRes.ok) {
+        const emails = await emailsRes.json();
+        const primaryVerified = Array.isArray(emails) && emails.find(e => e.primary && e.verified);
+        const anyVerified = Array.isArray(emails) && emails.find(e => e.verified);
+        const chosen = primaryVerified || anyVerified || (Array.isArray(emails) && emails[0]);
+        if (chosen?.email) {
+          email = chosen.email;
+          emailVerified = Boolean(chosen.verified);
+        }
+      }
+    } else {
+      emailVerified = true;
+    }
+
+    const user = await findOrCreateOAuthUser({
+      providerField: 'githubId',
+      providerId: String(ghUser.id),
+      email,
+      displayName: ghUser.name || ghUser.login,
+      avatar: ghUser.avatar_url || '',
+      emailVerified
+    });
+
+    const token = jwt.sign({ userId: user._id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
+    // Pass token in URL fragment (#) so it is never sent to server access logs
+    res.redirect(`${clientBase}/login#oauth_token=${encodeURIComponent(token)}`);
+  } catch (err) {
+    console.error('GitHub auth error:', err);
+    return redirectWithError('GitHub authentication failed. Please try again.');
   }
 });
 

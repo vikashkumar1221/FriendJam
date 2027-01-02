@@ -491,3 +491,36 @@ select {
   font-family: 'Inter', 'Space Grotesk', sans-serif;
   letter-spacing: -0.025em;
 }
+
+/* Gentle floating motion for Space Black MacBook Pro stage */
+@keyframes macbookFloatIdle {
+  0%, 100% {
+    translate: 0 0px;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+.macbook-float-idle {
+  animation: macbookFloatIdle 5.5s ease-in-out infinite;
+}
+
+/* Keep MacBook intro & GPU auto-scroll silky 60fps by pausing heavy hidden/3D blurs & hue-rotate */
+[data-macbook-perf="true"] .animate-ambient-shift,
+[data-macbook-perf="true"] .animate-ken-burns,
+[data-macbook-perf="true"] .animate-float-slow,
+[data-macbook-perf="true"] .animate-marquee-slow {
+  animation-play-state: paused !important;
+}
+
+[data-macbook-perf="true"] .reveal-section {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+[data-macbook-perf="true"] .blur-3xl {
+  filter: none !important;
+  opacity: 0.35;
+}

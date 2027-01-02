@@ -122,6 +122,189 @@ function generateSampleStemFiles() {
   }
 }
 
+// Helper: deterministic pseudo-random noise for drums/crackle
+function seededNoise(i) {
+  const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  return (x - Math.floor(x)) * 2 - 1;
+}
+
+// Generate distinct musically tailored preview WAVs for each seeded repository
+function generateRepoDemoSongFiles() {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+
+  const writeIfMissing = (filename, durationSec, generatorFn) => {
+    const filePath = path.join(UPLOADS_DIR, filename);
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, createWavBuffer(durationSec, generatorFn));
+    }
+    return filePath;
+  };
+
+  // 1. Adhoori Kahani — 96 BPM, E Minor, 4/4, Indie Folk / Rock
+  writeIfMissing('adhoori-kahani-demo.wav', 20, (t) => {
+    const beatDur = 60 / 96;
+    const bar = Math.floor(t / (beatDur * 4)) % 4;
+    const chords = [
+      [164.81, 196.00, 246.94, 329.63], // Em
+      [130.81, 196.00, 261.63, 329.63], // C
+      [196.00, 246.94, 293.66, 392.00], // G
+      [146.83, 220.00, 293.66, 369.99]  // D
+    ];
+    const bassNotes = [82.41, 65.41, 98.00, 73.42];
+    const chord = chords[bar];
+    const step = Math.floor((t / (beatDur / 2)) % 8);
+    const arpNote = chord[[0, 2, 1, 3, 2, 1, 3, 2][step]];
+    const arpEnv = Math.exp(-(((t % (beatDur / 2)) / (beatDur / 2)) * 3.8));
+    const guitar = (Math.sin(2 * Math.PI * arpNote * t) * 0.55 + Math.sin(4 * Math.PI * arpNote * t) * 0.16) * arpEnv * 0.36;
+    const bassEnv = Math.exp(-((t % (beatDur * 2)) / (beatDur * 2)) * 2.6);
+    const bass = Math.sin(2 * Math.PI * bassNotes[bar] * t) * bassEnv * 0.28;
+    const beatPhase = (t % beatDur) / beatDur;
+    const beatNum = Math.floor(t / beatDur) % 4;
+    const kick = (beatNum === 0 || beatNum === 2) ? Math.sin(2 * Math.PI * (105 * Math.exp(-beatPhase * 16) + 42) * beatPhase * beatDur) * Math.exp(-beatPhase * 9) * 0.32 : 0;
+    const rim = (beatNum === 1 || beatNum === 3) ? seededNoise(Math.floor(t * 44100)) * Math.exp(-beatPhase * 22) * 0.14 : 0;
+    const melodyNotes = [329.63, 392.00, 493.88, 440.00, 392.00, 329.63, 293.66, 329.63];
+    const melIdx = Math.floor(t / (beatDur * 2)) % melodyNotes.length;
+    const melEnv = Math.sin(Math.min(1, (t % (beatDur * 2)) / (beatDur * 2)) * Math.PI);
+    const vibrato = 1 + 0.006 * Math.sin(2 * Math.PI * 5.2 * t);
+    const lead = Math.sin(2 * Math.PI * melodyNotes[melIdx] * vibrato * t) * melEnv * 0.16;
+    return (guitar + bass + kick + rim + lead) * Math.min(1, t / 0.25) * Math.min(1, (20 - t) / 1.2);
+  });
+
+  // 2. Laal Dhun — 128 BPM, A Minor, 4/4, Alternative / Indie (fuzz rock)
+  writeIfMissing('laal-dhun-demo.wav', 16, (t) => {
+    const beatDur = 60 / 128;
+    const bar = Math.floor(t / (beatDur * 4)) % 4;
+    const roots = [110.00, 87.31, 130.81, 98.00]; // A2, F2, C3, G2
+    const root = roots[bar];
+    const eighth = (t % (beatDur / 2)) / (beatDur / 2);
+    const palmEnv = Math.exp(-eighth * 4.2) * 0.8 + 0.2;
+    const rawRiff = Math.sin(2 * Math.PI * root * t) + 0.7 * Math.sin(2 * Math.PI * root * 1.498 * t) + 0.45 * Math.sin(2 * Math.PI * root * 2 * t);
+    const fuzzGuitar = Math.tanh(rawRiff * 2.2) * palmEnv * 0.26;
+    const bass = Math.tanh(Math.sin(2 * Math.PI * (root / 2) * t) * 1.5) * palmEnv * 0.26;
+    const beatPhase = (t % beatDur) / beatDur;
+    const beatNum = Math.floor(t / beatDur) % 4;
+    const kick = (beatNum === 0 || beatNum === 2) ? Math.sin(2 * Math.PI * (120 * Math.exp(-beatPhase * 18) + 46) * beatPhase * beatDur) * Math.exp(-beatPhase * 10) * 0.36 : 0;
+    const snare = (beatNum === 1 || beatNum === 3) ? (seededNoise(Math.floor(t * 44100)) * 0.7 + Math.sin(2 * Math.PI * 190 * beatPhase * beatDur) * 0.3) * Math.exp(-beatPhase * 14) * 0.24 : 0;
+    const hat = seededNoise(Math.floor(t * 44100) + 17) * Math.exp(-eighth * 24) * 0.07;
+    const hookNotes = [440, 523.25, 493.88, 392, 440, 329.63, 392, 440];
+    const hookNote = hookNotes[Math.floor(t / beatDur) % hookNotes.length];
+    const hook = Math.tanh(Math.sin(2 * Math.PI * hookNote * t) * 1.6) * Math.exp(-beatPhase * 2.4) * 0.14;
+    return (fuzzGuitar + bass + kick + snare + hat + hook) * Math.min(1, t / 0.15) * Math.min(1, (16 - t) / 1.0);
+  });
+
+  // 3. Unreleased Midnight Vault — 92 BPM, F# Minor, 4/4, Ambient / Experimental
+  writeIfMissing('midnight-vault-demo.wav', 20, (t) => {
+    const barDur = (60 / 92) * 4;
+    const bar = Math.floor(t / barDur) % 4;
+    const chords = [
+      [185.00, 220.00, 277.18, 329.63], // F#m7
+      [146.83, 220.00, 277.18, 369.99], // Dmaj7
+      [123.47, 185.00, 220.00, 293.66], // Bm7
+      [138.59, 207.65, 246.94, 329.63]  // C#m7
+    ];
+    const chord = chords[bar];
+    const barPos = (t % barDur) / barDur;
+    const swell = Math.sin(barPos * Math.PI) * 0.85 + 0.15;
+    let pad = 0;
+    for (let i = 0; i < chord.length; i++) {
+      const f = chord[i];
+      pad += (Math.sin(2 * Math.PI * f * t) + Math.sin(2 * Math.PI * f * 1.004 * t)) * 0.06;
+    }
+    pad *= swell;
+    const sub = Math.sin(2 * Math.PI * (chord[0] / 2) * t) * swell * 0.22;
+    const bellStep = (t % (barDur / 2)) / (barDur / 2);
+    const bellNote = chord[Math.floor(t / (barDur / 2)) % chord.length] * 2;
+    const bell = Math.sin(2 * Math.PI * bellNote * t) * Math.exp(-bellStep * 4.5) * 0.14;
+    return (pad + sub + bell) * Math.min(1, t / 0.8) * Math.min(1, (20 - t) / 1.8);
+  });
+
+  // 4. Nayi Subah — 114 BPM, D Major, 4/4, Pop / Hindi
+  writeIfMissing('nayi-subah-demo.wav', 18, (t) => {
+    const beatDur = 60 / 114;
+    const bar = Math.floor(t / (beatDur * 4)) % 4;
+    const chords = [
+      [293.66, 369.99, 440.00, 587.33], // D
+      [220.00, 277.18, 329.63, 440.00], // A
+      [246.94, 293.66, 369.99, 493.88], // Bm
+      [196.00, 246.94, 293.66, 392.00]  // G
+    ];
+    const bassNotes = [73.42, 55.00, 61.74, 49.00];
+    const chord = chords[bar];
+    const subStep = Math.floor((t / (beatDur / 2)) % 8);
+    const arpFreq = chord[[0, 1, 2, 3, 2, 1, 2, 3][subStep]];
+    const arpEnv = Math.exp(-(((t % (beatDur / 2)) / (beatDur / 2)) * 4.0));
+    const synth = (Math.sin(2 * Math.PI * arpFreq * t) * 0.65 + Math.sin(4 * Math.PI * arpFreq * t) * 0.2) * arpEnv * 0.24;
+    const beatPhase = (t % beatDur) / beatDur;
+    const beatNum = Math.floor(t / beatDur) % 4;
+    const bass = Math.sin(2 * Math.PI * bassNotes[bar] * 2 * t) * Math.exp(-beatPhase * 2.5) * 0.24;
+    const kick = Math.sin(2 * Math.PI * (128 * Math.exp(-beatPhase * 20) + 48) * beatPhase * beatDur) * Math.exp(-beatPhase * 11) * 0.30;
+    const clap = (beatNum === 1 || beatNum === 3) ? seededNoise(Math.floor(t * 44100) + 99) * Math.exp(-beatPhase * 18) * 0.14 : 0;
+    const chordPad = (Math.sin(2 * Math.PI * chord[0] * t) + Math.sin(2 * Math.PI * chord[1] * t) + Math.sin(2 * Math.PI * chord[2] * t)) * 0.055;
+    return (synth + bass + kick + clap + chordPad) * Math.min(1, t / 0.2) * Math.min(1, (18 - t) / 1.2);
+  });
+
+  // 5. Raat Ke Safar — 78 BPM, D Minor, 4/4, Lo-fi / Ambient
+  writeIfMissing('raat-ke-safar-demo.wav', 20, (t) => {
+    const beatDur = 60 / 78;
+    const barDur = beatDur * 4;
+    const bar = Math.floor(t / barDur) % 4;
+    const chords = [
+      [146.83, 174.61, 220.00, 261.63], // Dm7
+      [196.00, 233.08, 293.66, 349.23], // Gm7
+      [130.81, 164.81, 196.00, 246.94], // Cmaj7
+      [110.00, 164.81, 196.00, 277.18]  // A7
+    ];
+    const chord = chords[bar];
+    const wobble = 1 + 0.0025 * Math.sin(2 * Math.PI * 1.4 * t);
+    const barEnv = Math.exp(-((t % barDur) / barDur) * 1.3);
+    let rhodes = 0;
+    for (let i = 0; i < chord.length; i++) {
+      rhodes += (Math.sin(2 * Math.PI * chord[i] * wobble * t) * 0.8 + Math.sin(4 * Math.PI * chord[i] * wobble * t) * 0.12) * 0.11;
+    }
+    rhodes *= barEnv;
+    const sub = Math.sin(2 * Math.PI * (chord[0] / 2) * t) * barEnv * 0.22;
+    const beatPhase = (t % beatDur) / beatDur;
+    const beatNum = Math.floor(t / beatDur) % 4;
+    const kick = (beatNum === 0 || beatNum === 2) ? Math.sin(2 * Math.PI * (90 * Math.exp(-beatPhase * 15) + 40) * beatPhase * beatDur) * Math.exp(-beatPhase * 9) * 0.30 : 0;
+    const snare = (beatNum === 1 || beatNum === 3) ? seededNoise(Math.floor(t * 44100) + 5) * Math.exp(-beatPhase * 18) * 0.13 : 0;
+    const crackle = Math.abs(seededNoise(Math.floor(t * 1600))) > 0.992 ? seededNoise(Math.floor(t * 44100)) * 0.08 : 0;
+    const hornNotes = [293.66, 349.23, 329.63, 261.63];
+    const horn = Math.sin(2 * Math.PI * hornNotes[bar] * wobble * t) * Math.sin(((t % (beatDur * 2)) / (beatDur * 2)) * Math.PI) * 0.10;
+    return (rhodes + sub + kick + snare + crackle + horn) * Math.min(1, t / 0.4) * Math.min(1, (20 - t) / 1.5);
+  });
+
+  // 6. Sheher Se Door — 88 BPM, G Major, 3/4, Acoustic / Chill waltz
+  writeIfMissing('sheher-se-door-demo.wav', 18, (t) => {
+    const beatDur = 60 / 88;
+    const barDur = beatDur * 3; // 3/4 waltz
+    const bar = Math.floor(t / barDur) % 4;
+    const chords = [
+      [196.00, 246.94, 293.66, 392.00], // G
+      [164.81, 196.00, 246.94, 329.63], // Em
+      [130.81, 196.00, 261.63, 329.63], // C
+      [146.83, 220.00, 293.66, 369.99]  // D
+    ];
+    const chord = chords[bar];
+    const waltzBeat = Math.floor((t % barDur) / beatDur);
+    const beatPhase = (t % beatDur) / beatDur;
+    const pluckEnv = Math.exp(-beatPhase * 4.5);
+    let acoustic = 0;
+    if (waltzBeat === 0) {
+      acoustic = (Math.sin(2 * Math.PI * (chord[0] / 2) * t) * 0.7 + Math.sin(2 * Math.PI * chord[0] * t) * 0.35) * pluckEnv * 0.34;
+    } else {
+      const f1 = chord[waltzBeat];
+      const f2 = chord[3];
+      acoustic = (Math.sin(2 * Math.PI * f1 * t) * 0.4 + Math.sin(2 * Math.PI * f2 * t) * 0.35 + Math.sin(4 * Math.PI * f1 * t) * 0.1) * pluckEnv * 0.28;
+    }
+    const warmMelody = [392.00, 493.88, 523.25, 440.00];
+    const melEnv = Math.sin(((t % barDur) / barDur) * Math.PI);
+    const topLine = Math.sin(2 * Math.PI * warmMelody[bar] * t) * melEnv * 0.12;
+    return (acoustic + topLine) * Math.min(1, t / 0.35) * Math.min(1, (18 - t) / 1.4);
+  });
+}
+
 async function seedInitialData() {
   const userCount = await User.countDocuments();
   if (userCount > 0) {
@@ -131,6 +314,7 @@ async function seedInitialData() {
 
   console.log('[Seed] Generating music stems and seeding demo repository "Adhoori-Kahani"...');
   generateSampleStemFiles();
+  generateRepoDemoSongFiles();
 
   // Create demo users
   const defaultPassword = 'Password123!';
@@ -920,7 +1104,6 @@ Adhoori kahani...`,
       draft: { rawText: item.lyrics, lastEditedBy: item.owner._id, lastSavedAt: new Date() },
       publishedCommitId: c._id
     }).save();
-    // Do NOT attach fake reused dummy audio files here — users upload the real song audio themselves.
   }
 
   // Create Song 6: Private demo repo to verify private access controls
@@ -959,6 +1142,53 @@ Adhoori kahani...`,
     draft: { rawText: '[Verse 1]\nKeeping this melody quiet until release day...', lastEditedBy: vikash._id, lastSavedAt: new Date() },
     publishedCommitId: privCommit._id
   }).save();
+
+  // Seed distinct playable demo songs (recordType: 'song') for every repository
+  // Uses older timestamps so any newly uploaded user song always leads the playable queue.
+  const demoSongSpecs = [
+    { doc: repo, owner: vikash, filename: 'adhoori-kahani-demo.wav', duration: 20, offsetHours: 48, note: '96 BPM E Minor acoustic indie-folk studio demo preview.' },
+    { doc: repo3, owner: vikash, filename: 'laal-dhun-demo.wav', duration: 16, offsetHours: 52, note: '128 BPM A Minor alt-indie fuzz rock studio demo preview.' },
+    { doc: privateRepo, owner: vikash, filename: 'midnight-vault-demo.wav', duration: 20, offsetHours: 54, note: '92 BPM F# Minor private ambient sketch preview.' },
+    { doc: repo5, owner: vikash, filename: 'nayi-subah-demo.wav', duration: 18, offsetHours: 56, note: '114 BPM D Major indie-pop studio demo preview.' },
+    { doc: repo2, owner: neha, filename: 'raat-ke-safar-demo.wav', duration: 20, offsetHours: 60, note: '78 BPM D Minor lo-fi chillhop studio demo preview.' },
+    { doc: repo4, owner: arjun, filename: 'sheher-se-door-demo.wav', duration: 18, offsetHours: 64, note: '88 BPM G Major 3/4 acoustic waltz studio demo preview.' }
+  ];
+
+  for (const spec of demoSongSpecs) {
+    const filePath = path.join(UPLOADS_DIR, spec.filename);
+    const takeId = `take-song-${crypto.randomBytes(4).toString('hex')}`;
+    const ts = new Date(Date.now() - 3600000 * spec.offsetHours);
+    const size = fs.existsSync(filePath) ? fs.statSync(filePath).size : 1411244;
+    await new Asset({
+      repository: spec.doc._id,
+      branch: 'main',
+      trackName: spec.doc.name,
+      category: 'song',
+      recordType: 'song',
+      artistName: spec.owner.displayName,
+      genre: spec.doc.genre,
+      description: spec.note,
+      uploadedBy: spec.owner._id,
+      activeTakeId: takeId,
+      takes: [{
+        takeId,
+        takeNumber: 1,
+        label: 'Studio Demo Preview',
+        audioUrl: `/uploads/audio/${spec.filename}`,
+        originalFileName: spec.filename,
+        duration: spec.duration,
+        sampleRate: 44100,
+        fileSize: size,
+        mimeType: 'audio/wav',
+        waveformData: extractWaveformPeaks(filePath, 120),
+        uploadedBy: spec.owner._id,
+        notes: spec.note,
+        createdAt: ts
+      }],
+      createdAt: ts,
+      updatedAt: ts
+    }).save();
+  }
 
   // Seed initial direct messages in MongoDB for StudioMessageBox
   const Message = require('../models/Message');
